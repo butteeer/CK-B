@@ -51,8 +51,8 @@ body {
 #checkResultContainer { scroll-margin-bottom: 90px; }
 .check-result { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-small); }
 .check-result-title { padding: 10px 14px; background: var(--ground); font-weight: 700; }
-.check-result ul { list-style: none; margin: 0; padding: 0 14px; }
-.check-result li { display: flex; gap: 10px; margin: 0; padding: 9px 0; font-size: 0.96rem; line-height: 1.45; }
+.question-body .check-result ul { list-style: none; margin: 0; padding: 0 14px; }
+.question-body .check-result li { display: flex; gap: 10px; margin: 0; padding: 9px 0; font-size: 0.96rem; line-height: 1.45; }
 .check-result li + li { border-top: 1px solid var(--line); }
 .check-result .text-success { color: var(--good) !important; }
 .check-result .text-danger { color: var(--bad) !important; }
@@ -61,7 +61,7 @@ body {
 
 /* Question buttons stay in view at the bottom */
 .action-buttons-container { position: sticky; bottom: 0; z-index: 10; margin: 0 -20px; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); }
-.action-buttons-container .btn { white-space: nowrap; }
+.action-buttons-container .btn { padding-inline: 14px; white-space: nowrap; }
 #checkQuestionBtn { flex: 1 1 auto; }
 .btn-flag { border-color: var(--line); color: var(--ink); }
 .btn-flag:hover { border-color: #d9b267; background: var(--warn-tint); }
@@ -172,7 +172,7 @@ ul.requirements li {
 .connection-status {
     position: absolute;
     top: 10px;
-    right: 10px;
+    left: 10px; /* The desktop buttons are on the right */
     padding: 5px 10px;
     border-radius: 4px;
     background-color: rgba(0, 0, 0, 0.5);
@@ -266,21 +266,6 @@ ul.requirements li {
     100% { opacity: 0; }
 }
 /* Inline code highlighting for text in single quotes */
-.inline-code {
-    background-color: rgba(0, 0, 0, 0.06);
-    border-radius: 3px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.85em;
-    padding: 2px 4px;
-    color: #d63384;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.inline-code:hover {
-    background-color: rgba(0, 0, 0, 0.12);
-}
-
 .question-body p {
     margin-bottom: 16px;
     line-height: 1.6;
@@ -422,8 +407,8 @@ ul.requirements li {
 /* Small screens: question above, environment below */
 @media (max-width: 760px) {
     .header { flex-wrap: wrap; padding: 8px 10px; }
-    .header-controls { justify-content: flex-start; }
-    .btn-custom { padding: 6px 8px; font-size: 0.86rem; }
+    .header-controls { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; }
+    .btn-custom { padding: 6px 2px; font-size: 0.86rem; white-space: nowrap; }
     .main-container { flex-direction: column; }
     .question-panel { flex: 0 0 55%; width: 100% !important; max-width: none; }
     .vnc-panel { width: 100% !important; min-width: 0; }

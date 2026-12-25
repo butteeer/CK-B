@@ -23,7 +23,7 @@ The `results.html` file serves as the results interface for the CK-B Simulator. 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Exam Results - CK-B Simulator</title>
     <!-- External Dependencies -->
-    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/results.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
