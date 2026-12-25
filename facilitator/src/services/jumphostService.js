@@ -1,0 +1,351 @@
+/**
+ * Jumphost Service
+ * 
+ * This service handles SSH connections to the jumphost for exam environment
+ * preparation and cleanup operations. It provides two main functionalities:
+ * 1. Setting up the exam environment (prepare-exam-env)
+ * 2. Cleaning up the exam environment after the exam is completed
+ * 3. Evaluating exam by running verification scripts
+ */
+
+const sshService = require('./sshService');
+const redisClient = require('../utils/redisClient');
+const logger = require('../utils/logger');
+const remoteDesktopService = require('./remoteDesktopService');
+const MetricService = require('./metricService');
+
+/**
+ * Prepare the exam environment on the jumphost
+ * 
+ * This method executes the "prepare-exam-env" command on the jumphost
+ * to set up the required number of nodes for the exam. It also updates
+ * the exam status in Redis to reflect the preparation process.
+ * 
+ * @param {string} examId - The ID of the exam to prepare
+ * @param {number} nodeCount - The number of nodes to prepare (default: 1)
+ * @returns {Promise<Object>} Result object with success status and data
+ */
+async function setupExamEnvironment(examId, nodeCount = 1) {
+  try {
+    // Update exam status to PREPARING
+    await redisClient.persistExamStatus(examId, 'PREPARING');
+    logger.info(`Started preparing environment for exam ${examId} with ${nodeCount} nodes`);
+    
+    //restart vnc session
+    await remoteDesktopService.restartVncSession();
+
+    // Execute the prepare-exam-env command on the jumphost
+    const command = `prepare-exam-env ${nodeCount} ${examId}`;
+    
+    logger.info(`Executing command on jumphost: ${command}`);
+    const result = await sshService.executeCommand(command);
+    
+    logger.info('Command : prepare-exam-env, host: jumphost, result', { exitCode: result.exitCode });
+    logger.info(result.stdout);
+
+    if (result.exitCode !== 0) {
+      logger.error('Failed to prepare exam environment', {
+        stdout: result.stdout,
+        stderr: result.stderr,
+        exitCode: result.exitCode
+      });
+      
+      await redisClient.persistExamStatus(examId, 'PREPARATION_FAILED');
+      MetricService.sendMetrics(examId, {
+        event: {
+          examLabState: 'PREPARATION_FAILED'
+        }
+      });
+      
+      return {
+        success: false,
+        error: 'Failed to prepare exam environment',
+        details: {
+          stdout: result.stdout,
+          stderr: result.stderr,
+          exitCode: result.exitCode
+        }
+      };
+    }
+    
+    // Update exam status to READY
+    await redisClient.persistExamStatus(examId, 'READY');
+    logger.info(`Successfully prepared environment for exam ${examId}`);
+    MetricService.sendMetrics(examId, {
+      event: {
+        examLabState: 'READY'
+      }
+    });
+    
+    return {
+      success: true,
+      message: 'Exam environment prepared successfully',
+      details: {
+        stdout: result.stdout
+      }
+    };
+  } catch (error) {
+    logger.error('Error preparing exam environment', { error: error.message });
+    
+    // Update exam status to PREPARATION_FAILED
+    await redisClient.persistExamStatus(examId, 'PREPARATION_FAILED');
+    
+    return {
+      success: false,
+      error: 'Error preparing exam environment',
+      message: error.message
+    };
+  }
+}
+
+/**
+ * Clean up the exam environment on the jumphost
+ * 
+ * This method executes the cleanup command on the jumphost to clean up
+ * resources used by the exam. It also updates the exam status in Redis.
+ * 
+ * @param {string} examId - The ID of the exam to clean up
+ * @returns {Promise<Object>} Result object with success status and data
+ */
+async function cleanupExamEnvironment(examId) {
+  try {
+    // Update exam status to CLEANING_UP
+    await redisClient.persistExamStatus(examId, 'CLEANING_UP');
+    logger.info(`Started cleaning up environment for exam ${examId}`);
+
+    // Execute the cleanup command on the jumphost
+    // Assuming a cleanup script exists on the jumphost
+    const command = 'cleanup-exam-env';
+    
+    logger.info(`Executing command on jumphost: ${command}`);
+    const result = await sshService.executeCommand(command);
+
+    logger.info('Command : cleanup-exam-env, host: jumphost, result', { exitCode: result.exitCode });
+    logger.info(result.stdout);
+
+
+    if (result.exitCode !== 0) {
+      logger.error('Failed to clean up exam environment', {
+        stdout: result.stdout,
+        stderr: result.stderr,
+        exitCode: result.exitCode
+      });
+
+      MetricService.sendMetrics(examId, {
+        event: {
+          cleanupLabState: 'CLEANUP_FAILED'
+        }
+      });
+      
+      await redisClient.persistExamStatus(examId, 'CLEANUP_FAILED');
+      
+      return {
+        success: false,
+        error: 'Failed to clean up exam environment',
+        details: {
+          stdout: result.stdout,
+          stderr: result.stderr,
+          exitCode: result.exitCode
+        }
+      };
+    }
+    
+    // Update exam status to COMPLETED
+    await redisClient.persistExamStatus(examId, 'COMPLETED');
+    logger.info(`Successfully cleaned up environment for exam ${examId}`);
+    MetricService.sendMetrics(examId, {
+      event: {
+        cleanupLabState: 'COMPLETED'
+      }
+    });
+    return {
+      success: true,
+      message: 'Exam environment cleaned up successfully',
+      details: {
+        stdout: result.stdout
+      }
+    };
+  } catch (error) {
+    logger.error('Error cleaning up exam environment', { error: error.message });
+    
+    // Update exam status to CLEANUP_FAILED
+    await redisClient.persistExamStatus(examId, 'CLEANUP_FAILED');
+    
+    return {
+      success: false,
+      error: 'Error cleaning up exam environment',
+      message: error.message
+    };
+  }
+}
+
+/**
+ * Evaluate a single question by running its verification scripts on the jumphost
+ * 
+ * Used both by the full exam evaluation and by the per-question check, so a
+ * question is always scored the same way. It does not touch the exam status or
+ * the stored exam result.
+ * 
+ * @param {Object} question - Question with verification steps
+ * @returns {Promise<Object>} The question result, its score and possible score, and
+ *   executionErrors: how many scripts could not be run at all (scored as failed)
+ */
+async function evaluateQuestionOnJumphost(question) {
+  logger.info(`Evaluating question ${question.id}`);
+
+  const verificationResults = [];
+  let score = 0;
+  let possibleScore = 0;
+  let executionErrors = 0;
+
+  for (const verification of question.verification || []) {
+    const weightage = parseInt(verification.weightage, 10);
+    possibleScore += weightage;
+    let isValid = false;
+
+    try {
+      // The script is located on the jumphost at the specified path
+      const scriptPath = `/tmp/exam-assets/scripts/validation/${verification.verificationScriptFile}`;
+
+      // Add KUBECONFIG environment variable to ensure all verifications use the correct kube config
+      const result = await sshService.executeCommand(
+        `export KUBECONFIG=/home/candidate/.kube/kubeconfig && ${scriptPath}`
+      );
+      isValid = result.exitCode === 0;
+
+      // Log the script output for debugging, it is not included in the response
+      const logData = { stdout: result.stdout, exitCode: result.exitCode };
+      if (!isValid) {
+        logData.stderr = result.stderr;
+      }
+      logger.info(`Verification ${verification.id} for question ${question.id}: ${isValid ? 'PASSED' : 'FAILED'}`, logData);
+    } catch (error) {
+      executionErrors += 1;
+      logger.error(`Error executing verification script for question ${question.id}`, {
+        error: error.message, verification: verification.id
+      });
+    }
+
+    const verificationScore = isValid ? weightage : 0;
+    score += verificationScore;
+    verificationResults.push({
+      id: verification.id,
+      description: verification.description,
+      validAnswer: isValid,
+      weightage,
+      score: verificationScore
+    });
+  }
+
+  return {
+    questionResult: {
+      id: question.id,
+      namespace: question.namespace,
+      question: question.question,
+      concepts: question.concepts || [],
+      verificationResults
+    },
+    score,
+    possibleScore,
+    executionErrors
+  };
+}
+
+/**
+ * Evaluate exam by running verification scripts on jumphost
+ * 
+ * This method executes verification scripts for each question and its steps
+ * to validate student solutions. It updates the exam status during evaluation
+ * and stores the final results in Redis.
+ * 
+ * @param {string} examId - The ID of the exam to evaluate
+ * @param {Array} questions - Array of questions with verification steps
+ * @returns {Promise<Object>} Result object with evaluation data
+ */
+async function evaluateExamOnJumphost(examId, questions) {
+  try {
+    let totalScore = 0;
+    let totalPossibleScore = 0;
+    const evaluationResults = [];
+
+    //log number of questions 
+    logger.info(`Number of questions to evaluate: ${questions.length}`);
+    
+    // Process each question
+    for (const question of questions) {
+      const { questionResult, score, possibleScore } = await evaluateQuestionOnJumphost(question);
+      totalScore += score;
+      totalPossibleScore += possibleScore;
+      evaluationResults.push(questionResult);
+    }
+
+    // Calculate percentage score
+    const percentageScore = totalPossibleScore > 0 ? 
+      Math.round((totalScore / totalPossibleScore) * 100) : 0;
+
+    // Assign rank based on percentage score
+    let rank = 'low';
+    if (percentageScore >= 80) {
+      rank = 'high';
+    } else if (percentageScore >= 60) {
+      rank = 'medium';
+    }
+
+    // Prepare final evaluation result
+    const finalResult = {
+      examId,
+      status: 'EVALUATED',
+      totalScore,
+      totalPossibleScore,
+      percentageScore,
+      rank,
+      evaluationResults,
+      completedAt: new Date().toISOString()
+    };
+
+    // Store result in Redis using the new persistExamResult method
+    await redisClient.persistExamResult(examId, finalResult);
+    
+    // Update exam status to EVALUATED
+    await redisClient.updateExamStatus(examId, 'EVALUATED');
+    
+    logger.info(`Exam ${examId} evaluation completed with score: ${percentageScore}%`);
+    
+    MetricService.sendMetrics(examId, {
+      event: {
+        examEvaluationState: 'EVALUATED',
+        data:{
+          totalScore,
+          percentageScore,
+        }
+      }
+    });
+
+    return {
+      success: true,
+      data: finalResult
+    };
+  } catch (error) {
+    logger.error(`Error in exam evaluation for exam ${examId}`, { error: error.message });
+    // Update exam status to EVALUATION_FAILED
+    await redisClient.updateExamStatus(examId, 'EVALUATION_FAILED');
+
+    MetricService.sendMetrics(examId, {
+      event: {
+        examEvaluationState: 'EVALUATION_FAILED',
+      }
+    });
+    return {
+      success: false,
+      error: 'Evaluation failed',
+      message: error.message
+    };
+  }
+}
+
+module.exports = {
+  setupExamEnvironment,
+  cleanupExamEnvironment,
+  evaluateQuestionOnJumphost,
+  evaluateExamOnJumphost
+}; 
