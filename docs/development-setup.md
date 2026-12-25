@@ -1,6 +1,6 @@
-# CK-X Simulator: Development Setup Guide
+# CK-B Simulator: Development Setup Guide
 
-This document provides step-by-step instructions for setting up and running the CK-X Simulator locally for development purposes.
+This document provides step-by-step instructions for setting up and running the CK-B Simulator locally for development purposes.
 
 ## Prerequisites
 
@@ -19,8 +19,8 @@ This document provides step-by-step instructions for setting up and running the 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-org/ck-x-simulator.git
-cd ck-x-simulator
+git clone https://github.com/butteeer/CK-B.git
+cd CK-B
 ```
 
 ### 2. Configure the Environment
@@ -80,7 +80,7 @@ The SSH service is not directly exposed outside the container network and is acc
 ```yaml
 # From compose.yaml
 remote-desktop:
-  image: nishanb/ck-x-simulator-remote-desktop:latest
+  image: ck-b-remote-desktop:latest
   hostname: terminal
   expose:
     - "5901"  # VNC port (internal only)
@@ -99,7 +99,7 @@ The remote desktop provides a graphical interface for the exam environment.
 ```yaml
 # From compose.yaml
 webapp:
-  image: nishanb/ck-x-simulator-webapp:latest
+  image: ck-b-webapp:latest
   expose:
     - "3000"  # Only exposed to internal network
   environment:
@@ -119,7 +119,7 @@ The web application serves as the frontend interface for the simulator.
 ```yaml
 # From compose.yaml
 nginx:
-  image: nishanb/ck-x-simulator-nginx:latest
+  image: ck-b-nginx:latest
   ports:
     - "30080:80"  # Expose Nginx on port 30080
 ```
@@ -131,7 +131,7 @@ Nginx is the only service directly exposed to users and handles routing to inter
 ```yaml
 # From compose.yaml
 k8s-api-server:
-  image: nishanb/ck-x-simulator-cluster:latest
+  image: ck-b-cluster:latest
   container_name: kind-cluster
   hostname: k8s-api-server
   privileged: true  # Required for running containers inside KIND
@@ -149,7 +149,7 @@ The Kubernetes cluster runs in a KIND container with shared kube-config volume.
 ```yaml
 # From compose.yaml
 facilitator:
-  image: nishanb/ck-x-simulator-facilitator:latest
+  image: ck-b-facilitator:latest
   hostname: facilitator
   expose:
     - "3000"

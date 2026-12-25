@@ -1,4 +1,4 @@
-# CK-X Simulator: exam.html Functionality Documentation
+# CK-B Simulator: exam.html Functionality Documentation
 
 This document provides a detailed technical overview of the `exam.html` file, focusing on its structure, interactions, and API calls.
 
@@ -14,14 +14,14 @@ This document provides a detailed technical overview of the `exam.html` file, fo
 
 ## HTML Structure
 
-The `exam.html` file serves as the main exam interface for the CK-X Simulator. Here's a detailed breakdown of its structure:
+The `exam.html` file serves as the main exam interface for the CK-B Simulator. Here's a detailed breakdown of its structure:
 
 ### 1. Head Section
 ```html
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CK-X Simulator - Exam</title>
+    <title>CK-B Simulator - Exam</title>
     <!-- External Dependencies -->
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -94,7 +94,7 @@ The `exam.html` file serves as the main exam interface for the CK-X Simulator. H
 ```html
 <div class="header">
     <div class="header-title-section">
-        <div class="header-title">CK-X Simulator</div>
+        <div class="header-title">CK-B Simulator</div>
         <div class="timer" id="examTimer">120:00</div>
     </div>
     <div class="header-controls">
@@ -130,7 +130,7 @@ The `exam.html` file serves as the main exam interface for the CK-X Simulator. H
 
 ## Functionality Overview
 
-The `exam.html` file provides the core exam interface for the CK-X Simulator. Here's a detailed breakdown of its functionality:
+The `exam.html` file provides the core exam interface for the CK-B Simulator. Here's a detailed breakdown of its functionality:
 
 ### 1. Exam Interface Components
 
@@ -782,7 +782,7 @@ function handleSessionTimeout() {
 
 ## Conclusion
 
-The `exam.html` file provides a comprehensive exam interface for the CK-X Simulator, implementing robust features for exam delivery, environment management, and user interaction. The modular design ensures maintainability and extensibility while providing a secure and reliable exam experience.
+The `exam.html` file provides a comprehensive exam interface for the CK-B Simulator, implementing robust features for exam delivery, environment management, and user interaction. The modular design ensures maintainability and extensibility while providing a secure and reliable exam experience.
 
 Key aspects of the implementation include:
 - Split-panel interface for questions and environment

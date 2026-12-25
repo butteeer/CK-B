@@ -1,7 +1,7 @@
 {
-  "name": "killer-sh-clone-webapp",
+  "name": "ck-b-webapp",
   "version": "1.0.0",
-  "description": "Web application for killer.sh clone with VNC access",
+  "description": "CK-B web application with VNC access",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Exam Answers - CK-X Simulator</title>
-    <link rel="stylesheet" href="/css/styles.css">
+    <title>Exam Answers - CK-B Simulator</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/results.css">
     <link rel="stylesheet" href="/css/answers.css">
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <!-- Marked.js for Markdown rendering -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <!-- Highlight.js for code syntax highlighting -->
@@ -16,49 +16,50 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
 </head>
 <body>
-    <div class="container">
-        <main class="answers-container">
-            <!-- Loading state -->
-            <div id="pageLoader" class="page-loader">
-                <div class="spinner"></div>
-                <p>Loading exam answers...</p>
-            </div>
+    <header class="site-nav">
+        <div class="wrap">
+            <a class="brand" href="/">CK-B</a>
+            <nav class="site-links" aria-label="Main">
+                <a href="/#exams">Exams</a>
+                <a href="/#contribute">Contribute</a>
+            </nav>
+        </div>
+    </header>
 
-            <!-- Error message -->
-            <div id="errorMessage" class="error-message" style="display: none;">
-                <i class="fas fa-exclamation-circle"></i>
-                <p id="errorText">An error occurred while loading the answers.</p>
-                <button id="retryButton" class="button">Retry</button>
-            </div>
+    <main class="wrap answers-container">
+        <!-- Loading state -->
+        <div id="pageLoader" class="page-loader">
+            <div class="spinner"></div>
+            <p>Loading exam answers...</p>
+        </div>
 
-            <!-- Answers content -->
-            <div id="answersContent" class="answers-content" style="display: none;">
-                <div class="answers-header">
-                    <h2>Exam Answers</h2>
-                    <div class="answers-actions">
-                        <button id="backToResultsBtn" class="btn btn-outline-secondary">
-                            <i class="fas fa-arrow-left me-2"></i> Back to Results
-                        </button>
-                    </div>
-                </div>
-                <div id="examInfoBox" class="exam-info-box">
-                    <p id="examId">Exam ID: Loading...</p>
-                </div>
-                <div id="markdownContent" class="markdown-content">
-                    <!-- Markdown content will be rendered here -->
-                </div>
-            </div>
-        </main>
+        <!-- Error message -->
+        <div id="errorMessage" class="error-message" style="display: none;">
+            <p id="errorText">An error occurred while loading the answers.</p>
+            <button id="retryButton" class="btn btn-secondary">Retry</button>
+        </div>
 
-        <footer class="app-footer">
-            <p style="text-align: center;">&copy; <span id="currentYear"></span> CK-X Simulator.</p>
-        </footer>
-    </div>
+        <!-- Answers content -->
+        <div id="answersContent" style="display: none;">
+            <div class="answers-header">
+                <div>
+                    <h1>Exam answers</h1>
+                    <p class="exam-info" id="examId">Exam ID: Loading...</p>
+                </div>
+                <button id="backToResultsBtn" class="btn btn-secondary">Back to results</button>
+            </div>
+            <div id="markdownContent" class="markdown-content">
+                <!-- Markdown content will be rendered here -->
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <p>Based on CK-X, made by <a href="https://play.sailor.sh" target="_blank" rel="noopener">sailor.sh</a></p>
+        </div>
+    </footer>
 
     <script src="/js/answers.js"></script>
-    <script>
-        // Set the current year for copyright
-        document.getElementById('currentYear').textContent = new Date().getFullYear();
-    </script>
 </body>
 </html> 

@@ -1,6 +1,6 @@
-# CK-X Simulator Scripts
+# CK-B Simulator Scripts
 
-This directory contains utility scripts for the CK-X Simulator project.
+This directory contains utility scripts for the CK-B Simulator project.
 
 ## Build and Push Script
 
@@ -58,13 +58,13 @@ If you encounter problems with the Docker login check:
 4. Lists all images that will be built and pushed with the specified tag
 5. Asks for confirmation before proceeding
 6. Builds and pushes each image in sequence:
-   - ck-x-simulator-remote-desktop
-   - ck-x-simulator-webapp
-   - ck-x-simulator-nginx
-   - ck-x-simulator-jumphost
-   - ck-x-simulator-remote-terminal
-   - ck-x-simulator-cluster
-   - ck-x-simulator-facilitator
+   - ck-b-remote-desktop
+   - ck-b-webapp
+   - ck-b-nginx
+   - ck-b-jumphost
+   - ck-b-remote-terminal
+   - ck-b-cluster
+   - ck-b-facilitator
 
 ### Examples
 

@@ -3,233 +3,160 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="mobile-web-app-capable" content="yes">
-    <title>CK-X Cloud | Kubernetes Certification Simulator</title>
-    <!-- Bootstrap CSS -->
+    <title>CK-B | Practice Kubernetes exams on a real cluster</title>
+    <meta name="description" content="Hands-on CKA, CKAD and CKS practice exams. Solve each question in a live cluster and check your answer right away.">
+    <!-- Link previews. {{origin}} is filled in by the server, previews need absolute addresses -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="CK-B">
+    <meta property="og:title" content="Practice Kubernetes exams on a real cluster">
+    <meta property="og:description" content="Hands-on CKA, CKAD and CKS practice exams. Solve each question in a live cluster and check your answer right away.">
+    <meta property="og:url" content="{{origin}}/">
+    <meta property="og:image" content="{{origin}}/assets/social-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/index.css">
 </head>
 <body>
-    <!-- Loader -->
-    <div class="loader" id="pageLoader">
-        <div class="spinner-border text-light" role="status">
-            <span class="visually-hidden">Loading...</span>
+    <header class="site-nav">
+        <div class="wrap">
+            <a class="brand" href="/">CK-B</a>
+            <nav class="site-links" aria-label="Main">
+                <a href="#exams">Exams</a>
+                <a href="#contribute">Contribute</a>
+                <a href="https://github.com/butteeer/CK-B" target="_blank" rel="noopener">GitHub</a>
+            </nav>
         </div>
-        <div class="loader-message" id="loaderMessage">Lab is getting ready...</div>
-    </div>
+    </header>
 
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
-        <div class="container">
-            <a class="navbar-brand" href="/">CK-X Cloud</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item me-3 view-results-btn-container" style="display: none;">
-                        <a class="nav-link" href="#" id="viewPastResultsBtn">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-clipboard-check" viewBox="0 0 16 16">
-                                <path fill-rule="evenodd" d="M10.854 7.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 9.793l2.646-2.647a.5.5 0 0 1 .708 0z"/>
-                                <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
-                                <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
-                            </svg>
-                            View Result
-                        </a>
-                    </li>
-                </ul>
+    <!-- Shown when an exam session already exists -->
+    <aside class="session-bar" id="sessionBar" aria-label="Current exam" hidden>
+        <div class="wrap">
+            <p><span id="sessionState"></span> <strong id="sessionName"></strong></p>
+            <div class="session-actions">
+                <a class="btn btn-secondary btn-sm" id="sessionOpen">Open exam</a>
+                <a class="btn btn-primary btn-sm" id="sessionResults" hidden>View results</a>
             </div>
         </div>
-    </nav>
+    </aside>
 
-    <!-- Hero Section - Full Height -->
-    <section class="hero-section full-height d-flex align-items-center text-center position-relative">
-        <div class="container hero-content">
-            <h1 class="display-4 mb-4">Kubernetes Certification Exam Simulator</h1>
-            <p class="lead mb-5">Practice in a realistic environment that mirrors the actual CKA, CKAD, and other Kubernetes certification exams</p>
-            <a href="#" class="btn btn-light btn-lg start-exam-btn" id="startExamBtn">START EXAM</a>
-        </div>
-        
-        <div class="scroll-indicator">
-            <p>SCROLL TO EXPLORE</p>
-            <i class="fas fa-chevron-down"></i>
-        </div>
-    </section>
-
-    <!-- Features Section -->
-    <section id="features">
-        <div class="container">
-            <div class="features-wrapper">
-                <div class="features-header">
-                    <h2 class="section-title">Key Features</h2>
-                    <p class="section-subtitle">Everything you need to prepare for your Kubernetes certification exams</p>
+    <main>
+        <section class="hero">
+            <div class="wrap">
+                <div class="hero-copy">
+                    <h1>Practice Kubernetes exams on a real cluster</h1>
+                    <p>Pick an exam, solve each question in a live environment, and check your answer before you move on.</p>
+                    <a class="btn btn-primary btn-lg" href="#exams">Browse exams</a>
                 </div>
-                <div class="row">
-                    <div class="col-lg-4 col-md-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-container">
-                                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M26 4H6C4.89543 4 4 4.89543 4 6V22C4 23.1046 4.89543 24 6 24H26C27.1046 24 28 23.1046 28 22V6C28 4.89543 27.1046 4 26 4Z" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M12 28H20" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M16 24V28" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M13 16L15 18L19 14" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </div>
-                            <h4>Real Exam Environment</h4>
-                            <p>Practice in a simulated environment that closely resembles the actual Kubernetes certification exam interface.</p>
-                        </div>
+                <figure class="sample">
+                    <div class="sample-card">
+                        <div class="sample-head"><span>Question 1</span><span class="sample-score">5/7</span></div>
+                        <p>Create a deployment called <code>nginx-deployment</code> in the namespace <code>dev</code> with <code>3</code> replicas.</p>
+                        <ul>
+                            <li class="pass">Namespace is created <span>1/1</span></li>
+                            <li class="pass">Deployment is created <span>2/2</span></li>
+                            <li class="pass">Deployment uses the correct image <span>2/2</span></li>
+                            <li class="fail">Deployment has 3 replicas <span>0/2</span></li>
+                        </ul>
                     </div>
-                    <div class="col-lg-4 col-md-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-container">
-                                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M16 4V6" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M7.51471 7.51472L8.92893 8.92894" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M4 16H6" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M7.51471 24.4853L8.92893 23.0711" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M16 26V28" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M24.4853 24.4853L23.0711 23.0711" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M26 16H28" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M24.4853 7.51472L23.0711 8.92894" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M16 20C18.2091 20 20 18.2091 20 16C20 13.7909 18.2091 12 16 12C13.7909 12 12 13.7909 12 16C12 18.2091 13.7909 20 16 20Z" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </div>
-                            <h4>Multiple Certification Support</h4>
-                            <p>Practice for CKA, CKAD, and other Kubernetes certification exams with tailored scenarios for each exam type.</p>
-                        </div>
-                    </div>
-                    <div class="col-lg-4 col-md-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-container">
-                                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <circle cx="16" cy="16" r="12" stroke="#4f46e5" stroke-width="2.5"/>
-                                    <path d="M16 10V16L20 20" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round"/>
-                                </svg>
-                            </div>
-                            <h4>Timed Practice</h4>
-                            <p>Prepare for the time pressure of the actual exams with our realistic timer functionality.</p>
-                        </div>
-                    </div>
-                    <div class="col-lg-4 col-md-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-container">
-                                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M6 16H26" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M6 8H26" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M6 24H26" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <circle cx="10" cy="8" r="2" fill="#4f46e5"/>
-                                    <circle cx="22" cy="16" r="2" fill="#4f46e5"/>
-                                    <circle cx="14" cy="24" r="2" fill="#4f46e5"/>
-                                </svg>
-                            </div>
-                            <h4>Detailed Scoring & Solutions</h4>
-                            <p>Review your performance with comprehensive exam scores and access detailed solutions to enhance your learning.</p>
-                        </div>
-                    </div>
-                    <div class="col-lg-4 col-md-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-container">
-                                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M16 28C22.6274 28 28 22.6274 28 16C28 9.37258 22.6274 4 16 4C9.37258 4 4 9.37258 4 16C4 22.6274 9.37258 28 16 28Z" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M11 16L15 20L22 13" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </div>
-                            <h4>Realistic Kubernetes Cluster</h4>
-                            <p>Practice on actual Kubernetes infrastructure that mimics the exam environment with pre-configured namespaces and resources.</p>
-                        </div>
-                    </div>
-                    <div class="col-lg-4 col-md-6">
-                        <div class="feature-card">
-                            <div class="feature-icon-container">
-                                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M26 28V25C26 23.9391 25.5786 22.9217 24.8284 22.1716C24.0783 21.4214 23.0609 21 22 21H10C8.93913 21 7.92172 21.4214 7.17157 22.1716C6.42143 22.9217 6 23.9391 6 25V28" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    <path d="M16 17C18.7614 17 21 14.7614 21 12C21 9.23858 18.7614 7 16 7C13.2386 7 11 9.23858 11 12C11 14.7614 13.2386 17 16 17Z" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </div>
-                            <h4>User-Focused Experience</h4>
-                            <p>Enjoy a streamlined and accessible interface designed to help you focus on mastering Kubernetes concepts without distractions.</p>
-                        </div>
-                    </div>
+                    <figcaption>Every question shows what passed and what to fix.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="catalogue" id="exams" aria-labelledby="examsTitle">
+            <div class="wrap">
+                <div class="catalogue-head">
+                    <h2 id="examsTitle">Exams</h2>
+                    <input type="search" id="examSearch" placeholder="Search by topic, like networking" aria-label="Search exams">
+                </div>
+                <div class="chips" id="categoryChips" role="group" aria-label="Filter by certification"></div>
+                <div class="exam-grid" id="examGrid" aria-live="polite">
+                    <p class="grid-note">Loading exams...</p>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Add loading overlay -->
-    <div class="loading-overlay" id="loadingOverlay">
-        <div class="loading-content">
-            <h2>Preparing Your Lab Environment</h2>
-            <div class="custom-progress-bar">
-                <div class="custom-progress" id="progressBar"></div>
+        <section class="contribute" id="contribute" aria-labelledby="contributeTitle">
+            <div class="wrap">
+                <div>
+                    <h2 id="contributeTitle">Add your own exam</h2>
+                    <p>An exam is a folder of questions with a script that checks each answer. Write one, open a pull request on GitHub, and it appears in this list for everyone.</p>
+                </div>
+                <div class="contribute-actions">
+                    <a class="btn btn-primary" href="https://github.com/butteeer/CK-B/blob/master/docs/how-to-add-new-labs.md" target="_blank" rel="noopener">Read the exam guide</a>
+                    <a class="btn btn-secondary" href="https://github.com/butteeer/CK-B/issues/new?template=lab-proposal.md" target="_blank" rel="noopener">Suggest an exam</a>
+                </div>
             </div>
-            <div class="loading-message" id="loadingMessage">Initializing environment...</div>
-            <div class="exam-info" id="examInfo"></div>
-            <hr>
-            <div class="text-muted text-center w-100" style="font-size: 0.8 rem;">
-                Lab environment setup may take 3-5 minutes. Please wait patiently. Once preparation is complete, you'll be automatically redirected to the exam interface.
-            </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
-    <!-- Exam Selection Modal -->
-    <div class="modal fade" id="examSelectionModal" tabindex="-1" aria-labelledby="examSelectionModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" style="max-width: 650px;">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="examSelectionModalLabel">Select Your Exam</h5>
+    <footer class="site-footer">
+        <div class="wrap">
+            <p>Based on CK-X, made by <a href="https://play.sailor.sh" target="_blank" rel="noopener">sailor.sh</a></p>
+            <p>Not affiliated with CNCF or the Linux Foundation. <a href="https://github.com/butteeer/CK-B/blob/master/docs/PRIVACY_POLICY.md" target="_blank" rel="noopener">Privacy policy</a></p>
+        </div>
+    </footer>
+
+    <!-- Exam details -->
+    <div class="modal fade" id="examModal" tabindex="-1" aria-labelledby="examModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" id="examModalContent">
+                <div class="exam-cover">
+                    <span class="exam-code" id="examModalCode"></span>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form id="examSelectionForm">
-                        <div class="mb-3">
-                            <label for="examCategory" class="form-label">Certification Type</label>
-                            <select class="form-select" id="examCategory" required>
-                                <option value="">Select certification type</option>
-                                <option value="CKAD" selected>CKAD - Certified Kubernetes Application Developer</option>
-                                <option value="CKA">CKA - Certified Kubernetes Administrator</option>
-                                <option value="CKS">CKS - Certified Kubernetes Security Specialist</option>
-                                <option value="KCNA">KCNA - Kubernetes and Cloud Native Associate</option>
-                                <option value="KCSA">KCSA - Kubernetes and Cloud Native Security Associate</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label for="examName" class="form-label">Exam</label>
-                            <select class="form-select" id="examName" required disabled>
-                                <option value="">Select an exam</option>
-                            </select>
-                        </div>
-                        <div class="mb-2">
-                            <div class="alert alert-info" id="examDescription">
-                                Select an exam to see its description.
-                            </div>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer flex-column align-items-stretch py-1">
-                    <div class="d-flex justify-content-end gap-2 mb-1">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">CANCEL</button>
-                        <button type="button" class="btn btn-primary" id="startSelectedExam" disabled>START EXAM</button>
+                    <h2 id="examModalTitle"></h2>
+                    <p id="examModalDescription"></p>
+                    <dl class="exam-facts">
+                        <div><dt>Time</dt><dd id="examModalTime"></dd></div>
+                        <div><dt>Difficulty</dt><dd id="examModalDifficulty"></dd></div>
+                        <div><dt>Setup</dt><dd id="examModalSetup"></dd></div>
+                    </dl>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-primary" id="startExamBtn">Start exam</button>
+                        <button type="button" class="btn btn-secondary" id="shareExamBtn">Share</button>
                     </div>
-                    <div class="text-muted text-center w-100" style="font-size: 0.65rem;">
-                        By clicking on Start exam, you accept our <a href="https://github.com/sailor-sh/CK-X/blob/master/docs/PRIVACY_POLICY.md" target="_blank">Privacy Policy</a>
+                    <p class="fine-print">By starting, you accept the <a href="https://github.com/butteeer/CK-B/blob/master/docs/PRIVACY_POLICY.md" target="_blank" rel="noopener">privacy policy</a>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shown when starting an exam while another one exists -->
+    <div class="modal fade" id="activeExamModal" tabindex="-1" aria-labelledby="activeExamTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <h2 id="activeExamTitle">You already have an exam open</h2>
+                    <p><strong id="activeExamName"></strong> is still open, and only one exam can run at a time. Ending it deletes its environment and progress.</p>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-primary" id="continueSessionBtn">Go to open exam</button>
+                        <button type="button" class="btn btn-outline-danger" id="terminateAndProceedBtn">End it and start the new one</button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Custom JS -->
-    <script src="/js/index.js"></script>
+    <!-- Environment setup progress -->
+    <div class="loading-overlay" id="loadingOverlay" role="status">
+        <div class="loading-content">
+            <h2>Setting up your exam</h2>
+            <p class="loading-exam" id="examInfo"></p>
+            <div class="custom-progress-bar"><div class="custom-progress" id="progressBar"></div></div>
+            <p id="loadingMessage">Preparing the environment...</p>
+            <p class="fine-print">This can take 3 to 5 minutes. The exam opens by itself when it is ready.</p>
+        </div>
+    </div>
 
-    <!-- Footer -->
-    <footer class="text-center py-4 mt-4">
-        <p>Made with <span style="color: #ff3366;">❤️</span> | <a href="https://play.sailor.sh" target="_blank">sailor.sh</a></p>
-    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/share.js"></script>
+    <script src="/js/index.js"></script>
 </body>
-</html> 
+</html>

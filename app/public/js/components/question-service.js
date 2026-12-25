@@ -116,48 +116,36 @@ function generateQuestionContent(question) {
         const machineHostname = originalData.machineHostname || 'N/A';
         const namespace = originalData.namespace || 'N/A';
         const concepts = originalData.concepts || [];
-        const conceptsString = concepts.join(', ');
         
         // Format question content with improved styling
         const formattedQuestionContent = processQuestionContent(question.content);
         
         // Create formatted content with minimal layout
         return `
-            <div class="d-flex flex-column" style="height: 100%;">
-                <div class="question-header">
-                    
-                    <div class="mb-3">
-                        <strong>Solve this question on instance:</strong> <span class="inline-code">ssh ${machineHostname}</span></span>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <strong>Namespace:</strong> <span class="text-primary">${namespace}</span>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <strong>Concepts:</strong> <span class="text-primary">${conceptsString}</span>
-                    </div>
-                    
-                    <hr class="my-3">
-                </div>
+            <div class="question-layout">
+                <dl class="question-facts">
+                    <div><dt>Solve on</dt><dd><span class="inline-code" title="Click to copy">ssh ${machineHostname}</span></dd></div>
+                    <div><dt>Namespace</dt><dd><span class="inline-code" title="Click to copy">${namespace}</span></dd></div>
+                    <div><dt>Topics</dt><dd>${concepts.join(', ')}</dd></div>
+                </dl>
                 
                 <div class="question-body">
                     ${formattedQuestionContent}
                     <div id="checkResultContainer" class="mt-3" aria-live="polite"></div>
                 </div>
                 
-                <div class="action-buttons-container mt-auto">
-                    <div class="d-flex flex-wrap justify-content-between gap-2 py-2">
-                        <button class="btn ${question.flagged ? 'btn-warning' : 'btn-outline-warning'}" id="flagQuestionBtn">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-flag${question.flagged ? '-fill' : ''} me-2" viewBox="0 0 16 16">
+                <div class="action-buttons-container">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-flag" aria-pressed="${question.flagged}" id="flagQuestionBtn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-flag${question.flagged ? '-fill' : ''}" viewBox="0 0 16 16">
                                 <path d="M14.778.085A.5.5 0 0 1 15 .5V8a.5.5 0 0 1-.314.464L14.5 8l.186.464-.003.001-.006.003-.023.009a12.435 12.435 0 0 1-.397.15c-.264.095-.631.223-1.047.35-.816.252-1.879.523-2.71.523-.847 0-1.548-.28-2.158-.525l-.028-.01C7.68 8.71 7.14 8.5 6.5 8.5c-.7 0-1.638.23-2.437.477A19.626 19.626 0 0 0 3 9.342V15.5a.5.5 0 0 1-1 0V.5a.5.5 0 0 1 1 0v.282c.226-.079.496-.17.79-.26C4.606.272 5.67 0 6.5 0c.84 0 1.524.277 2.121.519l.043.018C9.286.788 9.828 1 10.5 1c.7 0 1.638-.23 2.437-.477a19.587 19.587 0 0 0 1.349-.476l.019-.007.004-.002h.001"/>
                             </svg>
-                            ${question.flagged ? 'Flagged' : 'Flag for review'}
+                            ${question.flagged ? 'Flagged' : 'Flag'}
                         </button>
                         <button class="btn btn-primary" id="checkQuestionBtn">Check answer</button>
-                        <button class="btn btn-success" id="nextQuestionBtn">
-                            Satisfied with answer
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-right ms-2" viewBox="0 0 16 16">
+                        <button class="btn btn-secondary" id="nextQuestionBtn">
+                            Next question
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-right" viewBox="0 0 16 16">
                                 <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/>
                             </svg>
                         </button>

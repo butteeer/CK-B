@@ -55,6 +55,8 @@ sshIO.on('connection', (socket) => {
 // Initialize Route Service
 const routeService = new RouteService(publicService, vncService);
 
+routeService.setupIndexRoute(app);
+
 // Serve static files from the public directory
 app.use(express.static(publicService.getPublicDir()));
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Script to build and push Docker images for CK-X Simulator
+# Script to build and push Docker images for CK-B Simulator
 # This script builds all images defined in the compose.yaml file and pushes them to Docker Hub
 # Supports multi-architecture builds (linux/amd64 and linux/arm64)
 
@@ -23,7 +23,7 @@ NC='\033[0m' # No Color
 
 # Print header
 echo -e "${GREEN}=======================================${NC}"
-echo -e "${GREEN}  CK-X Simulator - Build & Push Tool  ${NC}"
+echo -e "${GREEN}  CK-B Simulator - Build & Push Tool  ${NC}"
 echo -e "${GREEN}=======================================${NC}"
 echo
 
@@ -36,7 +36,7 @@ fi
 echo -e "${GREEN}Docker buildx is available.${NC}"
 
 # Create a new builder instance if it doesn't exist
-BUILDER_NAME="ck-x-multiarch-builder"
+BUILDER_NAME="ck-b-multiarch-builder"
 if ! docker buildx inspect ${BUILDER_NAME} > /dev/null 2>&1; then
     echo -e "${YELLOW}Creating new buildx builder: ${BUILDER_NAME}${NC}"
     docker buildx create --name ${BUILDER_NAME} --use --bootstrap
@@ -106,7 +106,7 @@ echo
 build_and_push() {
     local COMPONENT=$1
     local CONTEXT_PATH=$2
-    local IMAGE_NAME="${REGISTRY}/ck-x-simulator-${COMPONENT}:${TAG}"
+    local IMAGE_NAME="${REGISTRY}/ck-b-${COMPONENT}:${TAG}"
     
     echo -e "${YELLOW}Building multi-architecture image: ${IMAGE_NAME}${NC}"
     echo -e "Context path: ${CONTEXT_PATH}"
@@ -138,13 +138,13 @@ build_and_push() {
 
 # Confirm before proceeding
 echo -e "${YELLOW}This script will build and push the following multi-architecture images (${PLATFORMS}) with tag '${TAG}':${NC}"
-echo " - ${REGISTRY}/ck-x-simulator-remote-desktop:${TAG}"
-echo " - ${REGISTRY}/ck-x-simulator-webapp:${TAG}"
-echo " - ${REGISTRY}/ck-x-simulator-nginx:${TAG}"
-echo " - ${REGISTRY}/ck-x-simulator-jumphost:${TAG}"
-echo " - ${REGISTRY}/ck-x-simulator-remote-terminal:${TAG}"
-echo " - ${REGISTRY}/ck-x-simulator-cluster:${TAG}"
-echo " - ${REGISTRY}/ck-x-simulator-facilitator:${TAG}"
+echo " - ${REGISTRY}/ck-b-remote-desktop:${TAG}"
+echo " - ${REGISTRY}/ck-b-webapp:${TAG}"
+echo " - ${REGISTRY}/ck-b-nginx:${TAG}"
+echo " - ${REGISTRY}/ck-b-jumphost:${TAG}"
+echo " - ${REGISTRY}/ck-b-remote-terminal:${TAG}"
+echo " - ${REGISTRY}/ck-b-cluster:${TAG}"
+echo " - ${REGISTRY}/ck-b-facilitator:${TAG}"
 echo
 read -p "Do you want to continue? (y/N) " -n 1 -r
 echo

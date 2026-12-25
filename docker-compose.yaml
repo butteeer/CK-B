@@ -1,7 +1,7 @@
 services:
   # VNC Server (Ubuntu)
   remote-desktop:
-    image: nishanb/ck-x-simulator-remote-desktop:latest
+    image: ck-b-remote-desktop:latest
     build:
       context: ./remote-desktop
     hostname: terminal
@@ -32,7 +32,7 @@ services:
 
   # Web Application (not directly exposed to users)
   webapp:
-    image: nishanb/ck-x-simulator-webapp:latest
+    image: ck-b-webapp:latest
     build:
       context: ./app
     expose:
@@ -63,7 +63,7 @@ services:
 
   # Nginx Reverse Proxy - ONLY SERVICE EXPOSED TO USERS
   nginx:
-    image: nishanb/ck-x-simulator-nginx:latest
+    image: ck-b-nginx:latest
     build:
       context: ./nginx
     depends_on:
@@ -92,7 +92,7 @@ services:
 
   # Jump Host (ckad9999 and ckad9988)
   jumphost:
-    image: nishanb/ck-x-simulator-jumphost:latest
+    image: ck-b-jumphost:latest
     build:
       context: ./jumphost
     hostname: ckad9999
@@ -119,7 +119,7 @@ services:
 
   # Remote Terminal Service
   remote-terminal:
-    image: nishanb/ck-x-simulator-remote-terminal:latest
+    image: ck-b-remote-terminal:latest
     build:
       context: ./remote-terminal
     hostname: remote-terminal
@@ -143,7 +143,7 @@ services:
 
   # KIND Kubernetes Cluster
   k8s-api-server: # Service name that will be used for DNS resolution
-    image: nishanb/ck-x-simulator-cluster:latest
+    image: ck-b-cluster:latest
     build:
       context: ./kind-cluster
     container_name: kind-cluster
@@ -197,7 +197,7 @@ services:
 
   # Facilitator Service
   facilitator:
-    image: nishanb/ck-x-simulator-facilitator:latest
+    image: ck-b-facilitator:latest
     build:
       context: ./facilitator
       dockerfile: Dockerfile

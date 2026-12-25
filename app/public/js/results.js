@@ -17,6 +17,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const currentExamBtn = document.getElementById('currentExamBtn');
     const terminateBtn = document.getElementById('terminateBtn');
     const viewAnswersBtn = document.getElementById('viewAnswersBtn');
+    const shareResultBtn = document.getElementById('shareResultBtn');
+    const examNameElement = document.getElementById('examName');
+    const questionMap = document.getElementById('questionMap');
     
     // Configuration for polling
     const POLLING_INTERVAL = 2000; // 5 seconds
@@ -155,7 +158,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .catch(error => {
             console.error('Error starting re-evaluation:', error);
             reEvaluateBtn.disabled = false;
-            reEvaluateBtn.innerHTML = '<i class="fas fa-sync-alt me-2"></i>Re-evaluate Exam';
+            reEvaluateBtn.innerHTML = 'Re-evaluate exam';
             showError('Failed to start re-evaluation: ' + error.message);
         });
     }
@@ -313,7 +316,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // Reset the Re-evaluate button state if it was disabled
                     if (reEvaluateBtn.disabled) {
                         reEvaluateBtn.disabled = false;
-                        reEvaluateBtn.innerHTML = '<i class="fas fa-sync-alt me-2"></i>Re-evaluate Exam';
+                        reEvaluateBtn.innerHTML = 'Re-evaluate exam';
                     }
                 } else if (data && data.status === 'polling_started') {
                     // This is a special status returned by checkResultsStatus
@@ -329,7 +332,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Reset the Re-evaluate button state if it was disabled
                 if (reEvaluateBtn.disabled) {
                     reEvaluateBtn.disabled = false;
-                    reEvaluateBtn.innerHTML = '<i class="fas fa-sync-alt me-2"></i>Re-evaluate Exam';
+                    reEvaluateBtn.innerHTML = 'Re-evaluate exam';
                 }
             });
     }
@@ -361,8 +364,45 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
     
+    // Descriptions come from exam files, so they must not be treated as HTML
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Show the exam name, which is not part of the results
+    function showExamName(examId) {
+        fetch('/facilitator/api/v1/exams/current')
+            .then(response => response.ok ? response.json() : null)
+            .then(exam => {
+                if (exam && exam.id === examId && exam.info?.name) {
+                    examNameElement.textContent = exam.info.name;
+                }
+            })
+            .catch(error => console.error('Error loading the exam name:', error));
+    }
+    
+    shareResultBtn.addEventListener('click', () => {
+        const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+        const name = examNameElement.textContent === 'Exam results' ? 'a Kubernetes practice exam' : examNameElement.textContent;
+        window.ckbShare({
+            title: 'My CK-B result',
+            text: `I scored ${document.getElementById('scorePercent').textContent} on ${name}, solved on a real cluster.`,
+            // A localhost address is of no use to anyone else
+            url: isLocal ? undefined : window.location.origin
+        });
+    });
+    
     // Render exam results
     function renderExamResults(results) {
+        showExamName(results.examId);
+        document.getElementById('scorePercent').textContent = `${results.percentageScore}%`;
+        const scoreRing = document.getElementById('scoreRing');
+        scoreRing.style.setProperty('--score', results.percentageScore);
+        scoreRing.className = `score-ring rank-${results.rank}`;
+        questionMap.innerHTML = '';
+        
         // Update basic info
         examIdElement.textContent = `Exam ID: ${results.examId}`;
         completedAtElement.textContent = `Completed: ${formatDate(results.completedAt)}`;
@@ -372,8 +412,8 @@ document.addEventListener('DOMContentLoaded', function() {
         totalPossibleScoreElement.textContent = results.totalPossibleScore;
         
         // Update rank
-        rankTextElement.textContent = results.rank === 'high' ? 'High Score' : 
-                                    results.rank === 'medium' ? 'Medium Score' : 'Low Score';
+        rankTextElement.textContent = results.rank === 'high' ? 'High score' : 
+                                    results.rank === 'medium' ? 'Medium score' : 'Low score';
         
         // Apply rank class
         rankBadgeElement.className = 'rank-badge';
@@ -404,14 +444,22 @@ document.addEventListener('DOMContentLoaded', function() {
                 const questionPossibleScore = sortedVerifications.reduce((total, v) => total + v.weightage, 0);
                 
                 // Create question card
-                const questionCard = document.createElement('div');
+                const questionCard = document.createElement('section');
                 questionCard.className = 'question-card';
+                questionCard.id = `question-${question.id}`;
+                
+                // Add the question to the overview
+                const mapLink = document.createElement('a');
+                mapLink.href = `#question-${question.id}`;
+                mapLink.className = questionScore === questionPossibleScore ? 'full' : questionScore > 0 ? 'partial' : 'none';
+                mapLink.innerHTML = `<span>Q${escapeHtml(question.id)}</span><strong>${questionScore}/${questionPossibleScore}</strong>`;
+                questionMap.appendChild(mapLink);
                 
                 // Create question header
                 const questionHeader = document.createElement('div');
                 questionHeader.className = 'question-header';
                 questionHeader.innerHTML = `
-                    <h3 class="question-title">Question ${question.id}</h3>
+                    <h2 class="question-title">Question ${escapeHtml(question.id)}</h2>
                     <div class="question-score">${questionScore} of ${questionPossibleScore}</div>
                 `;
                 
@@ -424,13 +472,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     const item = document.createElement('li');
                     item.className = 'verification-item';
                     
+                    item.classList.add(verification.validAnswer ? 'status-success' : 'status-failure');
                     item.innerHTML = `
-                        <div class="verification-description">${verification.description}</div>
-                        <div class="verification-status ${verification.validAnswer ? 'status-success' : 'status-failure'}">
-                            ${verification.validAnswer ? 
-                                '<i class="fas fa-check-circle"></i>' : 
-                                '<i class="fas fa-times-circle"></i>'}
-                        </div>
+                        <span aria-hidden="true">${verification.validAnswer ? '✓' : '✗'}</span>
+                        <span class="visually-hidden">${verification.validAnswer ? 'Passed:' : 'Failed:'}</span>
+                        <span class="verification-description">${escapeHtml(verification.description)}</span>
+                        <span class="verification-score">${verification.score}/${verification.weightage}</span>
                     `;
                     
                     verificationList.appendChild(item);

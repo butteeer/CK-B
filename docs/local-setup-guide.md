@@ -1,16 +1,16 @@
-# Local Setup Guide for CK-X Simulator
+# Local Setup Guide for CK-B Simulator
 
 ## Quick Setup
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/@sailor-sh/CK-X.git
-cd ck-x
+git clone https://github.com/butteeer/CK-B.git
+cd CK-B
 ```
 
 2. Run the deployment script:
 ```bash
-./scripts/compose-deploy.sh
+./compose-deploy.sh
 ```
 
 Alternatively,
@@ -21,7 +21,7 @@ The script will deploy all services locally and open the application in your bro
 
 After making any changes to the code, you can redeploy with:
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
 This setup has been tested on Mac and Linux environments. 

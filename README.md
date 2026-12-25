@@ -1,11 +1,11 @@
 
 ![Master Kubernetes the Right Way (2)](https://github.com/user-attachments/assets/16edd8d8-5f96-4422-8659-3bb490b77204)
 
-# CK-X Simulator 🚀
+# CK-B Simulator 🚀
 
 > **Cloned from [sailor-sh/CK-X](https://github.com/sailor-sh/CK-X)** at commit [`fef44a7`](https://github.com/sailor-sh/CK-X/commit/fef44a7f4421c144ad33db7635e18f7196b8f5b0). All credit for the original project goes to its authors.
 >
-> Changes in this copy: questions can be scored one at a time during the exam, and the premium mock exam bundle is removed. The install commands below install the original project, not this copy.
+> Changes in this copy: questions can be scored one at a time during the exam, and the premium mock exam bundle is removed.
 
 
 A powerful Kubernetes certification practice environment that provides a realistic exam-like experience for kubernetess exam preparation.
@@ -21,24 +21,23 @@ A powerful Kubernetes certification practice environment that provides a realist
 
 ## 
 
-Watch live demo video showcasing the CK-X Simulator in action:
+Demo video of the original CK-X Simulator:
 
 [![CK-X Simulator Demo](https://img.youtube.com/vi/EQVGhF8x7R4/0.jpg)](https://www.youtube.com/watch?v=EQVGhF8x7R4)
 
 ## Installation
 
-#### Linux & macOS
+You need Docker with Docker Compose. On Windows, enable WSL2 in Docker Desktop.
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/sailor-sh/CK-X/master/scripts/install.sh | bash
+git clone https://github.com/butteeer/CK-B.git
+cd CK-B
+docker compose up -d --build
 ```
 
-#### Windows ( make sure WSL2 is enabled in the docker desktop )
-```powershell
-irm  https://raw.githubusercontent.com/sailor-sh/CK-X/master/scripts/install.ps1 | iex
-```
+The first build takes a while. Then open http://localhost:30080.
 
-### Manual Installation
-For detailed installation instructions, please refer to our [Deployment Guide](scripts/COMPOSE-DEPLOY.md).
+More details are in the [Deployment Guide](scripts/COMPOSE-DEPLOY.md).
 
 ## Community & Support
 
@@ -60,7 +59,7 @@ We welcome contributions! Whether you want to:
 
 ## Disclaimer
 
-CK-X is an independent tool, not affiliated with CNCF, Linux Foundation, or PSI. We do not guarantee exam success. Please read our [Privacy Policy](docs/PRIVACY_POLICY.md) and [Terms of Service](docs/TERMS_OF_SERVICE.md) for more details about data collection, usage, and limitations.
+CK-B is an independent tool, not affiliated with CNCF, Linux Foundation, or PSI. We do not guarantee exam success. Please read our [Privacy Policy](docs/PRIVACY_POLICY.md) and [Terms of Service](docs/TERMS_OF_SERVICE.md) for more details about data collection, usage, and limitations.
 
 ## Acknowledgments
 

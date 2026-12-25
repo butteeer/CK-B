@@ -1,4 +1,4 @@
-# CK-X Simulator: results.html Functionality Documentation
+# CK-B Simulator: results.html Functionality Documentation
 
 This document provides a detailed technical overview of the `results.html` file, focusing on its structure, interactions, and API calls.
 
@@ -14,14 +14,14 @@ This document provides a detailed technical overview of the `results.html` file,
 
 ## HTML Structure
 
-The `results.html` file serves as the results interface for the CK-X Simulator. Here's a detailed breakdown of its structure:
+The `results.html` file serves as the results interface for the CK-B Simulator. Here's a detailed breakdown of its structure:
 
 ### 1. Head Section
 ```html
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Exam Results - CK-X Simulator</title>
+    <title>Exam Results - CK-B Simulator</title>
     <!-- External Dependencies -->
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/results.css">
@@ -104,7 +104,7 @@ The `results.html` file serves as the results interface for the CK-X Simulator. 
 
 ## Functionality Overview
 
-The `results.html` file provides a comprehensive results interface for the CK-X Simulator. Here's a detailed breakdown of its functionality:
+The `results.html` file provides a comprehensive results interface for the CK-B Simulator. Here's a detailed breakdown of its functionality:
 
 ### 1. Results Display Components
 
@@ -560,7 +560,7 @@ function handleSessionTimeout() {
 
 ## Conclusion
 
-The `results.html` file provides a comprehensive results interface for the CK-X Simulator, implementing robust features for displaying exam results, managing sessions, and facilitating review and re-evaluation. The modular design ensures maintainability and extensibility while providing a clear and informative results experience.
+The `results.html` file provides a comprehensive results interface for the CK-B Simulator, implementing robust features for displaying exam results, managing sessions, and facilitating review and re-evaluation. The modular design ensures maintainability and extensibility while providing a clear and informative results experience.
 
 Key aspects of the implementation include:
 - Detailed score and performance display

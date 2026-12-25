@@ -1,4 +1,4 @@
-# CK-X Simulator: index.html Functionality Documentation
+# CK-B Simulator: index.html Functionality Documentation
 
 This document provides a detailed technical overview of the `index.html` file, focusing on its structure, interactions, and API calls.
 
@@ -14,7 +14,7 @@ This document provides a detailed technical overview of the `index.html` file, f
 
 ## HTML Structure
 
-The `index.html` file serves as the main landing page for the CK-X Simulator. Here's a detailed breakdown of its structure:
+The `index.html` file serves as the main landing page for the CK-B Simulator. Here's a detailed breakdown of its structure:
 
 ### 1. Head Section
 ```html
@@ -22,7 +22,7 @@ The `index.html` file serves as the main landing page for the CK-X Simulator. He
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>CK-X | Kubernetes Certification Simulator</title>
+    <title>CK-B | Kubernetes Certification Simulator</title>
     <!-- External Dependencies -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -50,7 +50,7 @@ The `index.html` file serves as the main landing page for the CK-X Simulator. He
 ```html
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
     <div class="container">
-        <a class="navbar-brand" href="/">CK-X</a>
+        <a class="navbar-brand" href="/">CK-B</a>
         <div class="collapse navbar-collapse" id="navbarNav">
             <ul class="navbar-nav ms-auto">
                 <li class="nav-item me-3 view-results-btn-container" style="display: none;">
@@ -60,7 +60,7 @@ The `index.html` file serves as the main landing page for the CK-X Simulator. He
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="https://github.com/sailor-sh/CK-X" target="_blank">
+                    <a class="nav-link" href="https://github.com/butteeer/CK-B" target="_blank">
                         <!-- GitHub Icon -->
                         GitHub
                     </a>
@@ -146,7 +146,7 @@ The `index.html` file serves as the main landing page for the CK-X Simulator. He
 
 ## Functionality Overview
 
-The `index.html` file serves as the main entry point for the CK-X Simulator, providing a comprehensive interface for exam selection and management. Here's a detailed breakdown of its functionality:
+The `index.html` file serves as the main entry point for the CK-B Simulator, providing a comprehensive interface for exam selection and management. Here's a detailed breakdown of its functionality:
 
 ### 1. User Interface Flow
 
@@ -158,7 +158,7 @@ The `index.html` file serves as the main entry point for the CK-X Simulator, pro
    - Sets up event listeners
 
 2. **Navigation Bar**
-   - Displays CK-X branding
+   - Displays CK-B branding
    - Shows/hides "View Result" button based on exam state
    - Provides GitHub repository link
    - Fixed position for easy access
@@ -608,7 +608,7 @@ window.addEventListener('offline', () => {
 
 ## Conclusion
 
-The `index.html` file serves as the entry point for the CK-X Simulator, providing a user-friendly interface for exam selection and management. It implements robust error handling, state management, and API integration to ensure a smooth user experience. The modular design allows for easy maintenance and future enhancements.
+The `index.html` file serves as the entry point for the CK-B Simulator, providing a user-friendly interface for exam selection and management. It implements robust error handling, state management, and API integration to ensure a smooth user experience. The modular design allows for easy maintenance and future enhancements.
 
 Key aspects of the implementation include:
 - Clean separation of concerns between UI and business logic
