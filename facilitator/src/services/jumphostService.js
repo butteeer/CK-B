@@ -23,9 +23,10 @@ const MetricService = require('./metricService');
  * 
  * @param {string} examId - The ID of the exam to prepare
  * @param {number} nodeCount - The number of nodes to prepare (default: 1)
+ * @param {string} questionId - Prepare only this question, for practice (default: all)
  * @returns {Promise<Object>} Result object with success status and data
  */
-async function setupExamEnvironment(examId, nodeCount = 1) {
+async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
   try {
     // Update exam status to PREPARING
     await redisClient.persistExamStatus(examId, 'PREPARING');
@@ -35,7 +36,7 @@ async function setupExamEnvironment(examId, nodeCount = 1) {
     await remoteDesktopService.restartVncSession();
 
     // Execute the prepare-exam-env command on the jumphost
-    const command = `prepare-exam-env ${nodeCount} ${examId}`;
+    const command = `prepare-exam-env ${nodeCount} ${examId} ${questionId}`.trim();
     
     logger.info(`Executing command on jumphost: ${command}`);
     const result = await sshService.executeCommand(command);
@@ -96,6 +97,30 @@ async function setupExamEnvironment(examId, nodeCount = 1) {
       message: error.message
     };
   }
+}
+
+/**
+ * Prepare a question on the cluster of a running practice session
+ *
+ * Removes everything left over from the question before it. Updates the exam
+ * status, so the caller can follow the progress there.
+ *
+ * @param {string} examId - The ID of the practice session
+ * @param {string} questionId - The question to prepare
+ */
+async function prepareQuestion(examId, questionId) {
+  let status = 'PREPARATION_FAILED';
+  try {
+    const result = await sshService.executeCommand(`prepare-question-env ${examId} ${questionId}`);
+    if (result.exitCode === 0) {
+      status = 'READY';
+    } else {
+      logger.error(`Failed to prepare question ${questionId}`, { exitCode: result.exitCode, stderr: result.stderr });
+    }
+  } catch (error) {
+    logger.error(`Error preparing question ${questionId}`, { error: error.message });
+  }
+  await redisClient.persistExamStatus(examId, status);
 }
 
 /**
@@ -345,6 +370,7 @@ async function evaluateExamOnJumphost(examId, questions) {
 
 module.exports = {
   setupExamEnvironment,
+  prepareQuestion,
   cleanupExamEnvironment,
   evaluateQuestionOnJumphost,
   evaluateExamOnJumphost

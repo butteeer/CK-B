@@ -160,9 +160,13 @@ body {
     height: 100%;
     background-color: rgba(0, 0, 0, 0.7);
     z-index: 9999;
+    flex-direction: column;
+    gap: 16px;
     justify-content: center;
     align-items: center;
 }
+.loader-text { margin: 0; padding: 0 20px; color: #fff; font-weight: 600; text-align: center; }
+.loader-text:empty { display: none; }
 ul.requirements {
     padding-left: 1.5rem;
 }
@@ -403,6 +407,17 @@ ul.requirements li {
     from { opacity: 0; transform: translateY(-5px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+/* Practice by question */
+.practice-mode .question-nav { display: none; }
+.practice-title { margin: 0 0 14px; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+.solution { scroll-margin-top: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.solution h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 800; }
+.solution h3 { font-size: 1rem; font-weight: 700; }
+.solution :not(pre) > code { padding: 2px 6px; border-radius: 5px; background: var(--primary-tint); color: var(--primary-strong); font: 500 0.9em var(--mono); }
+.solution pre, .question-code { overflow-x: auto; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--ground); font: 500 0.88rem/1.55 var(--mono); }
+.solution pre code { color: inherit; font: inherit; }
+.question-code { margin: 8px 0 18px; }
 
 /* Small screens: question above, environment below */
 @media (max-width: 760px) {

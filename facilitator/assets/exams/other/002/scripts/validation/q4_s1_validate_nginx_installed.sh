@@ -18,7 +18,8 @@ if [ $? -ne 0 ] || ! echo "$release_info" | grep -q "web-server"; then
 fi
 
 # Check if it's using the Bitnami nginx chart
-if ! helm get values web-server -n default | grep -q "nginx"; then
+chart=$(helm list -n default -f "^web-server$" -o json | jq -r '.[0].chart')
+if [[ "$chart" != nginx-* ]]; then
   echo "❌ Release 'web-server' does not appear to be using the nginx chart"
   echo "Release information:"
   echo "$release_info"

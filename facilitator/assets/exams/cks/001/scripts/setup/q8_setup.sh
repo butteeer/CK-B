@@ -4,8 +4,9 @@
 # Create namespace if it doesn't exist
 kubectl create namespace api-restrict 2>/dev/null || true
 
-# Create a ConfigMap containing API server IP for reference
-# Note: In a Kind setup, the API server is typically available at 10.96.0.1
+# Create a ConfigMap containing the addresses of the API server for reference
+SERVICE_IP=$(kubectl get service kubernetes -n default -o jsonpath='{.spec.clusterIP}')
+ENDPOINT=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}:{.subsets[0].ports[0].port}')
 kubectl apply -f - <<EOF
 apiVersion: v1
 kind: ConfigMap
@@ -13,8 +14,9 @@ metadata:
   name: api-server-info
   namespace: api-restrict
 data:
-  api-server-ip: "10.96.0.1"
+  api-server-ip: "$SERVICE_IP"
   api-server-port: "443"
+  api-server-endpoint: "$ENDPOINT"
 EOF
 
 # Create a pod to test API server access

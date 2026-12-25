@@ -7,7 +7,7 @@ Create a namespace named `app-team1` and create a pod named `nginx-pod` with the
 - Namespace: app-team1
 - Label: run=nginx-pod
 
-```yaml
+```bash
 # Create namespace
 kubectl create namespace app-team1
 
@@ -21,7 +21,7 @@ Create a static pod named `static-web` on ckad9999 with the following specificat
 - Image: nginx:1.19
 - Port: 80
 
-```yaml
+```bash
 # Create static pod manifest
 cat << EOF > /etc/kubernetes/manifests/static-web.yaml
 apiVersion: v1
@@ -53,7 +53,7 @@ PVC:
 - Namespace: storage
 - Access Mode: ReadWriteOnce
 
-```yaml
+```bash
 # Create storage namespace
 kubectl create namespace storage
 
@@ -90,7 +90,7 @@ Create a pod named `logger` in the monitoring namespace with the following speci
 - Container 2: fluentd (reads logs from the same location)
 - Use emptyDir volume to share logs between containers
 
-```yaml
+```bash
 # Create monitoring namespace
 kubectl create namespace monitoring
 
@@ -129,7 +129,7 @@ EOF
 
 Create a ServiceAccount named `app-sa` and configure RBAC to allow it to read pods in the default namespace.
 
-```yaml
+```bash
 # Create ServiceAccount
 kubectl create serviceaccount app-sa
 
@@ -165,7 +165,7 @@ EOF
 
 Create a NetworkPolicy named `db-policy` in the networking namespace to allow only frontend pods to access the database pods on port 3306.
 
-```yaml
+```bash
 # Create networking namespace
 kubectl create namespace networking
 
@@ -208,7 +208,7 @@ Service:
 - Port: 80
 - Target Port: 80
 
-```yaml
+```bash
 # Create Deployment
 cat << EOF | kubectl apply -f -
 apiVersion: apps/v1
@@ -254,7 +254,7 @@ Create a pod named `resource-pod` in the monitoring namespace with the following
 - CPU Limit: 200m
 - Memory Limit: 256Mi
 
-```yaml
+```bash
 # Create pod
 cat << EOF | kubectl apply -f -
 apiVersion: v1
@@ -280,7 +280,7 @@ EOF
 
 Create a ConfigMap named `app-config` with a key `APP_COLOR` set to `blue` and create a pod named `config-pod` that mounts this ConfigMap at `/etc/config`.
 
-```yaml
+```bash
 # Create ConfigMap
 cat << EOF | kubectl apply -f -
 apiVersion: v1
@@ -318,7 +318,7 @@ Create a pod named `health-check` with the following health check specifications
 - Readiness Probe: HTTP GET / on port 80
 - Initial Delay: 5 seconds for both probes
 
-```yaml
+```bash
 # Create pod
 cat << EOF | kubectl apply -f -
 apiVersion: v1

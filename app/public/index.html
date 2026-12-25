@@ -19,6 +19,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/session.css">
     <link rel="stylesheet" href="/css/index.css">
 </head>
 <body>
@@ -26,6 +27,7 @@
         <div class="wrap">
             <a class="brand" href="/">CK-B</a>
             <nav class="site-links" aria-label="Main">
+                <a href="/practice">Practice</a>
                 <a href="#exams">Exams</a>
                 <a href="#contribute">Contribute</a>
                 <a href="https://github.com/butteeer/CK-B" target="_blank" rel="noopener">GitHub</a>
@@ -34,7 +36,7 @@
     </header>
 
     <!-- Shown when an exam session already exists -->
-    <aside class="session-bar" id="sessionBar" aria-label="Current exam" hidden>
+    <aside class="session-bar" id="sessionBar" aria-label="Current session" hidden>
         <div class="wrap">
             <p><span id="sessionState"></span> <strong id="sessionName"></strong></p>
             <div class="session-actions">
@@ -49,8 +51,11 @@
             <div class="wrap">
                 <div class="hero-copy">
                     <h1>Practice Kubernetes exams on a real cluster</h1>
-                    <p>Pick an exam, solve each question in a live environment, and check your answer before you move on.</p>
-                    <a class="btn btn-primary btn-lg" href="#exams">Browse exams</a>
+                    <p>Practice one question at a time, or take a full exam. Solve it in a live environment and check your answer right away.</p>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary btn-lg" href="/practice">Practice a question</a>
+                        <a class="btn btn-secondary btn-lg" href="#exams">Browse exams</a>
+                    </div>
                 </div>
                 <figure class="sample">
                     <div class="sample-card">
@@ -128,35 +133,9 @@
         </div>
     </div>
 
-    <!-- Shown when starting an exam while another one exists -->
-    <div class="modal fade" id="activeExamModal" tabindex="-1" aria-labelledby="activeExamTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-body">
-                    <h2 id="activeExamTitle">You already have an exam open</h2>
-                    <p><strong id="activeExamName"></strong> is still open, and only one exam can run at a time. Ending it deletes its environment and progress.</p>
-                    <div class="modal-actions">
-                        <button type="button" class="btn btn-primary" id="continueSessionBtn">Go to open exam</button>
-                        <button type="button" class="btn btn-outline-danger" id="terminateAndProceedBtn">End it and start the new one</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Environment setup progress -->
-    <div class="loading-overlay" id="loadingOverlay" role="status">
-        <div class="loading-content">
-            <h2>Setting up your exam</h2>
-            <p class="loading-exam" id="examInfo"></p>
-            <div class="custom-progress-bar"><div class="custom-progress" id="progressBar"></div></div>
-            <p id="loadingMessage">Preparing the environment...</p>
-            <p class="fine-print">This can take 3 to 5 minutes. The exam opens by itself when it is ready.</p>
-        </div>
-    </div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/js/share.js"></script>
+    <script src="/js/session.js"></script>
     <script src="/js/index.js"></script>
 </body>
 </html>

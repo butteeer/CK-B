@@ -98,6 +98,45 @@ function evaluateQuestion(examId, questionId) {
     });
 }
 
+// Function to list all practice questions
+function fetchPracticeQuestions() {
+    return fetch('/facilitator/api/v1/practice/questions').then(response => {
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+        return response.json();
+    });
+}
+
+// Function to get the solution of a practice question as Markdown
+function fetchSolution(practiceId) {
+    return fetch(`/facilitator/api/v1/practice/questions/${encodeURIComponent(practiceId)}/solution`).then(async response => {
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+        return (await response.json()).solution;
+    });
+}
+
+// Function to prepare another practice question on the same cluster.
+// Resolves when the environment is ready.
+async function changePracticeQuestion(examId, practiceId) {
+    const response = await fetch(`/facilitator/api/v1/practice/${examId}/question`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionId: practiceId })
+    });
+    if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || 'The question could not be prepared. Please try again.');
+    }
+    while (true) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        // A short connection problem should not end the wait
+        const status = await checkExamStatus(examId).catch(() => null);
+        if (status === 'READY') return;
+        if (status === 'PREPARATION_FAILED') {
+            throw new Error('The environment could not be prepared. End this session and start the question again.');
+        }
+    }
+}
+
 // Function to terminate session
 function terminateSession(examId) {
     return fetch(`/facilitator/api/v1/exams/${examId}/terminate`, {
@@ -175,6 +214,9 @@ export {
     fetchCurrentExamInfo,
     evaluateExam,
     evaluateQuestion,
+    fetchPracticeQuestions,
+    fetchSolution,
+    changePracticeQuestion,
     terminateSession,
     getVncInfo,
     trackExamEvent,

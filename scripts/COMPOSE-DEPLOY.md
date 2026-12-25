@@ -72,6 +72,11 @@ docker compose up -d --build
    - Check logs: `docker compose logs -f`
    - Ensure sufficient system resources
 
+5. **Pods Stay in `ImagePullBackOff`**
+   - Look at the reason: `kubectl describe pod <name>`
+   - `429 Too Many Requests` means that Docker Hub's download limit is reached. Without an account, it is 100 downloads per hour for your internet connection
+   - Wait up to an hour, then start the exam again. Every full exam begins with a new cluster that downloads its images again, so practicing single questions uses far fewer downloads
+
 ### Getting Help
 
 If you encounter issues:

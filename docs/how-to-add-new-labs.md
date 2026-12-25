@@ -123,9 +123,17 @@ Each question should include:
 - `question`: The actual task description with formatting:
   - Use `\n` for line breaks to improve readability
   - Put code references, commands, or file paths in backtick (e.g., `nginx:1.19`) which will be highlighted in the UI
+  - Put the contents of files and other longer code between two lines with three backticks. HTML is not supported, it is shown as text
   - Structure your question with clear paragraphs separated by blank lines
 - `concepts`: Array of concepts/topics covered
 - `verification`: Array of verification steps
+
+These fields are optional. They are used on the Practice page, where every question can be solved on its own:
+- `title`: Short title. Without it, the title comes from `answers.md` (`## Question 1: Title`)
+- `topic`: Topic to filter by. Use one that exists if it fits: `Cluster maintenance`, `Configuration`, `Docker`, `Helm and Kustomize`, `Networking`, `Observability`, `Scheduling`, `Security`, `Storage`, `Supply chain`, `Threat detection`, `Troubleshooting` or `Workloads`. Without it, the topic is chosen from `concepts`
+- `category` and `difficulty`: Only needed when they differ from the lab's own
+- `source`: Only if the question is based on someone else's work: `{ "name": "owner/project", "url": "https://...", "license": "MIT" }`. The app shows it with the question
+- `practice`: Set to `false` if the question needs the result of another question. It is then only used in the full exam
 
 Each verification step includes:
 - `id`: Unique step identifier
@@ -238,6 +246,25 @@ Parameters:
 - `description`: Brief description of the lab content
 - `warmUpTimeInSeconds`: Preparation time before exam starts
 - `difficulty`: Difficulty level (easy, medium, hard)
+
+## Adding a Single Practice Question
+
+You don't need a whole exam to contribute. Add your question to one of these sets: `facilitator/assets/exams/practice/002` for CKA, `003` for CKS, and `001` for everything else:
+
+1. Add it to `assessment.json` with its own `title`, `category`, `difficulty` and `topic`
+2. Add `scripts/setup/qN_setup.sh` and the validation scripts
+3. Add the solution to `answers.md` under `## Question N: Title`, with commands that can be run as they are
+
+Labs with `"practiceOnly": true` in `labs.json` appear on the Practice page but not in the list of exams.
+
+A practice question must work by itself:
+- The setup script creates everything the question needs. The cluster is cleaned before each question
+- It scores 0 before anything is solved. Watch out for checks that also pass when an object does not exist
+- It gets the full score after running your solution
+- Files belong in `/tmp/exam/<topic>/`, or in `/opt/practice/` if they cannot be in `/tmp`. Both are removed before the next question, and so are programs that were started from `/opt/practice/`
+- If the setup changes the configuration of CoreDNS, it first saves a copy as the ConfigMap `coredns-original` in `kube-system`. The original is then restored before the next question
+
+Write your own questions. Don't copy them from other platforms or from the real exams. If you adapt an exercise from a project whose license allows it (MIT or Apache-2.0, for example), fill in `source` and add the project to `THIRD_PARTY_NOTICES.md`. A public repository without a license does not allow it.
 
 ## Best Practices
 

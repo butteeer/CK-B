@@ -1,0 +1,34 @@
+/* Dialogs, setup progress and lists shared by the home page and the Practice page */
+.session-bar { background: var(--ink); color: #fff; }
+.session-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 10px; padding-bottom: 10px; }
+.session-bar p { margin: 0; }
+.session-actions { display: flex; gap: 8px; }
+
+.grid-note { grid-column: 1 / -1; margin: 0; padding: 40px 20px; border: 1px dashed #bac5d1; border-radius: var(--radius); color: var(--ink-soft); text-align: center; }
+.grid-note .btn { margin-top: 14px; }
+
+/* Difficulty as filled bars, always next to its name */
+.level { display: inline-flex; align-items: center; gap: 8px; }
+.level-bars { display: inline-flex; align-items: flex-end; gap: 3px; }
+.level-bars i { width: 5px; border-radius: 2px; background: #c9d2dc; }
+.level-bars i:nth-child(1) { height: 7px; }
+.level-bars i:nth-child(2) { height: 11px; }
+.level-bars i:nth-child(3) { height: 15px; }
+.level-bars i.on { background: var(--ink); }
+
+/* Dialogs */
+.modal-content { overflow: hidden; border: 0; border-radius: var(--radius); }
+.modal-body { padding: 24px; }
+.modal-body h2 { margin: 0 0 10px; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.modal-actions .btn-primary { flex: 1 1 auto; }
+.fine-print { margin: 14px 0 0; color: var(--ink-soft); font-size: 0.86rem; }
+.fine-print:empty { display: none; }
+
+/* Environment setup */
+.loading-overlay { position: fixed; inset: 0; z-index: 1100; display: none; align-items: center; justify-content: center; padding: 20px; background: rgb(22 32 46 / 0.82); }
+.loading-content { width: 100%; max-width: 480px; padding: 30px; border-radius: var(--radius); background: var(--surface); }
+.loading-content h2 { margin: 0; font-size: 1.45rem; font-weight: 800; }
+.loading-exam { margin: 6px 0 0; color: var(--ink-soft); }
+.custom-progress-bar { overflow: hidden; height: 10px; margin: 20px 0 12px; border-radius: 5px; background: var(--line); }
+.custom-progress { width: 0; height: 100%; background: var(--primary); transition: width 0.3s ease; }

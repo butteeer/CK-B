@@ -34,6 +34,7 @@
     },
     {
       "id": "3",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Search for the nginx chart in the Bitnami repository.\n\nStore the search results in a file at `/tmp/exam/q3/nginx-charts.txt`.",
@@ -50,6 +51,7 @@
     },
     {
       "id": "4",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Install the Bitnami nginx chart with the release name `web-server` in the `default` namespace.\n\nEnsure the service type is set to `NodePort` and the port is set to `30080`. Only modify the necessary values without changing other default settings.",
@@ -73,6 +75,7 @@
     },
     {
       "id": "5",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "List all Helm releases across all namespaces.\n\nSave the output to a file at `/tmp/exam/q5/releases.txt`.",
@@ -89,6 +92,7 @@
     },
     {
       "id": "6",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Get the status of the `web-server` release and save the output to a file at `/tmp/exam/q6/web-server-status.txt`.\n\nAlso, get a summary of the manifests rendered by the chart and save them to `/tmp/exam/q6/web-server-manifests.txt`.",
@@ -112,6 +116,7 @@
     },
     {
       "id": "7",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Upgrade the `web-server` release to set replica count to 3.\n\nVerify the update was successful by checking the number of pods.",
@@ -135,6 +140,7 @@
     },
     {
       "id": "8",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Create a new values file at `/tmp/exam/q8/redis-values.yaml` for a Redis installation with the following configurations:\n\n- Password: \"password123\"\n- Persistence enabled\n- Resource limits: 256Mi memory and 100m CPU\n\nThen install the Bitnami Redis chart using this values file, with the release name `cache-db` in the `default` namespace.",
@@ -181,9 +187,10 @@
     },
     {
       "id": "10",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Package the `webapp` chart you created into a `.tgz` file.\n\nThen create a local chart repository by:\n1. Creating a directory at `/tmp/exam/q10/charts`\n2. Moving the packaged chart to this directory\n3. Creating an index file for this repository\n4. Adding this local repository to Helm with the name `localrepo`",
+      "question": "Package the `webapp` chart you created into a `.tgz` file.\n\nThen create a local chart repository by:\n1. Creating a directory at `/tmp/exam/q10/charts`\n2. Moving the packaged chart to this directory\n3. Creating an index file for this repository\n4. Serving this directory on port `8879`, for example with `python3 -m http.server`\n5. Adding this local repository to Helm with the name `localrepo`",
       "concepts": ["helm", "chart packaging", "repository management"],
       "verification": [
         {
@@ -204,6 +211,7 @@
     },
     {
       "id": "11",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Roll back the `web-server` release to its first revision (the original installation).\n\nVerify the rollback was successful by checking the revision number and that the replica count is back to the original value.",
@@ -229,7 +237,7 @@
       "id": "12",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Debug an existing problematic release named `buggy-app` in the `default` namespace.\n\n1. Use Helm's debug capabilities to identify the issue\n2. Create a file at `/tmp/exam/q12/diagnosis.txt` explaining the problem\n3. Fix the release by performing the necessary upgrade or reinstallation",
+      "question": "Debug an existing problematic release named `buggy-app` in the `default` namespace. Its chart is in `/tmp/exam/q12/buggy-app`.\n\n1. Use Helm's debug capabilities to identify the issue\n2. Create a file at `/tmp/exam/q12/diagnosis.txt` explaining the problem\n3. Fix the release by performing the necessary upgrade or reinstallation",
       "concepts": ["helm", "debugging", "troubleshooting"],
       "verification": [
         {

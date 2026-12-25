@@ -25,11 +25,19 @@ if [ "$POD_LABEL" != "restricted" ]; then
   exit 1
 fi
 
-# Test if the pod can access the API server - it should fail due to NetworkPolicy
-API_SERVER_IP=$(kubectl get endpoints kubernetes -o jsonpath='{.subsets[0].addresses[0].ip}')
-TEST_RESULT=$(kubectl exec -n $NAMESPACE $POD_NAME -- wget -T 3 -q -O- "https://$API_SERVER_IP:443" 2>&1)
+# The test needs a running pod, otherwise it would fail for another reason
+if ! kubectl exec -n $NAMESPACE $POD_NAME -- true &> /dev/null; then
+  echo "❌ Pod '$POD_NAME' is not running"
+  exit 1
+fi
 
-if ! echo "$TEST_RESULT" | grep -q "Connection refused\|timed out\|Unable to connect"; then
+# Test if the pod can access the API server, through its Service and directly
+SERVICE_IP=$(kubectl get service kubernetes -n default -o jsonpath='{.spec.clusterIP}')
+ENDPOINT_IP=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}')
+ENDPOINT_PORT=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].ports[0].port}')
+
+if kubectl exec -n $NAMESPACE $POD_NAME -- nc -z -w 3 "$SERVICE_IP" 443 &> /dev/null \
+  || kubectl exec -n $NAMESPACE $POD_NAME -- nc -z -w 3 "$ENDPOINT_IP" "$ENDPOINT_PORT" &> /dev/null; then
   echo "❌ Restricted pod can access API server when it should be blocked"
   exit 1
 fi

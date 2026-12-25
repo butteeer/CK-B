@@ -25,9 +25,12 @@ async function getAssessments(req, res) {
     const labsData = fs.readFileSync(labsFilePath, 'utf8');
     const labs = JSON.parse(labsData);
     
-    logger.info(`Successfully retrieved ${labs.labs ? labs.labs.length : 0} labs`);
+    // Labs marked practiceOnly are collections of single questions, not exams
+    const exams = (labs.labs || []).filter(lab => !lab.practiceOnly);
     
-    return res.status(200).json(labs.labs || []);
+    logger.info(`Successfully retrieved ${exams.length} labs`);
+
+    return res.status(200).json(exams);
   } catch (error) {
     logger.error('Error reading labs data', { error: error.message });
     return res.status(500).json({

@@ -66,26 +66,37 @@ helm get manifest web-server > /tmp/exam/q6/web-server-manifests.txt
 ## Question 7: Upgrade Release with New Replica Count
 
 ```bash
-# Upgrade the release to set 3 replicas
-helm upgrade web-server bitnami/nginx --set replicaCount=3
+# Upgrade the release to set 3 replicas, and keep the NodePort from the installation
+helm upgrade web-server bitnami/nginx --reuse-values --set replicaCount=3
 
 # Verify the update
+kubectl rollout status deployment web-server-nginx --timeout=120s
 kubectl get pods -l app.kubernetes.io/instance=web-server
 ```
 
+Without `--reuse-values`, Helm would set the Service type and its port back to the defaults of the chart.
+
 ## Question 8: Create Custom Values File and Install Redis
 
-First, create the values file for Redis:
+First, find the names of the settings:
+
+```bash
+helm show values bitnami/redis | less
+```
+
+The chart ignores settings that it does not know, so the names must be right. Create the values file for Redis:
 
 ```bash
 cat > /tmp/exam/q8/redis-values.yaml << EOF
-password: "password123"
-persistence:
-  enabled: true
-resources:
-  limits:
-    memory: 256Mi
-    cpu: 100m
+auth:
+  password: "password123"
+master:
+  persistence:
+    enabled: true
+  resources:
+    limits:
+      memory: 256Mi
+      cpu: 100m
 EOF
 ```
 
@@ -115,7 +126,8 @@ EOF
 ## Question 10: Package Chart and Create Local Repository
 
 ```bash
-# Package the chart
+# Package the chart from Question 9
+cd /home/candidate
 helm package webapp
 
 # Create a charts directory
@@ -127,8 +139,13 @@ mv webapp-*.tgz /tmp/exam/q10/charts/
 # Create an index file
 helm repo index /tmp/exam/q10/charts/
 
-# Add the local repo
-helm repo add localrepo /tmp/exam/q10/charts
+# Serve the directory. Helm needs a URL and cannot add a directory by its path
+nohup python3 -m http.server 8879 --directory /tmp/exam/q10/charts > /dev/null 2>&1 &
+sleep 2
+
+# Add the local repo and look for the chart
+helm repo add localrepo http://localhost:8879
+helm search repo localrepo
 ```
 
 ## Question 11: Roll Back a Release
@@ -178,18 +195,8 @@ Fix the issue:
 
 ```bash
 # Upgrade the release with a valid image tag
-helm upgrade buggy-app buggy-app --set image.tag=latest
+helm upgrade buggy-app /tmp/exam/q12/buggy-app --set image.tag=latest
+
+# Check that the new pod is running
+kubectl rollout status deployment buggy-app --timeout=60s
 ```
-
-Alternatively, if you don't have access to the original chart:
-
-```bash
-# Create a new values file to override the problematic values
-cat > /tmp/fixed-values.yaml << EOF
-image:
-  tag: latest
-EOF
-
-# Upgrade using the new values file
-helm upgrade buggy-app buggy-app -f /tmp/fixed-values.yaml
-``` 

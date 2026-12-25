@@ -122,6 +122,7 @@
     },
     {
       "id": "5",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Configure the Docker daemon to use the systemd cgroup driver and restart the Docker service. Then verify the configuration.\n\nEdit the Docker daemon configuration file at `/etc/docker/daemon.json`.",
@@ -290,7 +291,7 @@
       "id": "11",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a Docker Compose file at `/tmp/exam/q11/docker-compose.yml` that defines a simple web application with two services:\n\n- Service `web`: Using nginx:alpine, exposed on port 8080\n- Service `db`: Using postgres:13, with environment variables for database credentials\n- Define a volume for the database data\n- Define a custom network for the services\n\nThen use Docker Compose to start the services in detached mode.",
+      "question": "Create a Docker Compose file at `/tmp/exam/q11/docker-compose.yml` that defines a simple web application with two services:\n\n- Service `web`: Using nginx:alpine, exposed on port 8081\n- Service `db`: Using postgres:13, with environment variables for database credentials\n- Define a volume for the database data\n- Define a custom network for the services\n\nThen use Docker Compose to start the services in detached mode.",
       "concepts": ["docker", "docker-compose", "multi-container", "networking"],
       "verification": [
         {
@@ -394,6 +395,7 @@
     },
     {
       "id": "15",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Optimize an existing Docker image at `/tmp/exam/q15/Dockerfile` to improve build efficiency and reduce size:\n\n- Improve the ordering of layers for better caching\n- Add appropriate `.dockerignore` file\n- Minimize the number of layers\n- Reduce the final image size\n\nBuild the optimized image with tag `optimized-app:latest`.",
@@ -424,6 +426,7 @@
     },
     {
       "id": "16",
+      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
       "question": "Configure and use Docker Content Trust (DCT) to sign and verify images:\n\n- Enable Docker Content Trust\n- Pull a signed image (docker.io/library/alpine:latest)\n- Configure a passphrase for signing\n- Build, sign and push a custom image to a local registry\n\nDocument your commands in `/tmp/exam/q16/dct-commands.sh`.",

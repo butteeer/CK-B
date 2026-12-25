@@ -21,6 +21,8 @@ ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-ap
 
 #cleanup docker env
 log "Cleaning up docker environment"
+# Prune skips running containers. They would keep their names and ports in the next exam.
+docker ps -aq | xargs -r docker rm -f
 docker system prune -a --volumes -fa
 docker network prune -fa
 docker image prune -fa
@@ -33,6 +35,13 @@ rm -rf /tmp/exam
 # Remove the exam assets directory
 log "Removing exam assets directory"
 rm -rf /tmp/exam-assets
+
+# Solutions left in /tmp would score points in the next exam
+log "Removing files and programs left by questions"
+pkill -x etcd
+pkill -f /opt/practice/
+rm -rf /opt/practice
+find /tmp -mindepth 1 -maxdepth 1 ! -name '.*' ! -name 'ssh-*' -exec rm -rf {} +
 
 log "Exam environment cleanup completed successfully"
 exit 0 

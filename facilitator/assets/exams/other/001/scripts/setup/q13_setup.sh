@@ -13,26 +13,32 @@ cat > /tmp/exam/q13/app/app.js << EOF
 const fs = require('fs');
 const http = require('http');
 
-// Try to read the config file
-try {
-  const config = JSON.parse(fs.readFileSync('/app/config.json', 'utf8'));
+// Try to read the config file until it works
+function start() {
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync('/app/config.json', 'utf8'));
+  } catch (error) {
+    console.error('ERROR: Failed to load config file:', error.message);
+    console.error('The application requires a valid /app/config.json file to run');
+    setTimeout(start, 5000);
+    return;
+  }
   console.log('Config loaded successfully:', config);
-  
+
   // Create a simple HTTP server
   const server = http.createServer((req, res) => {
     res.statusCode = 200;
     res.setHeader('Content-Type', 'text/plain');
     res.end('App is running correctly with config: ' + JSON.stringify(config));
   });
-  
+
   server.listen(3000, () => {
     console.log('Server running on port 3000');
   });
-} catch (error) {
-  console.error('ERROR: Failed to load config file:', error.message);
-  console.error('The application requires a valid /app/config.json file to run');
-  process.exit(1);
 }
+
+start();
 EOF
 
 # Create Dockerfile

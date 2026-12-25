@@ -274,22 +274,24 @@ spec:
 
 ## Question 8: API Server Access Restriction
 
-Create NetworkPolicy and test pods:
+Create the NetworkPolicy and the two pods. The policy applies to all pods except those with the label `role=admin`, and allows every address except the two of the API server:
 
 ```bash
-API_SERVER_IP=$(kubectl get svc kubernetes -n default -o jsonpath='{.spec.clusterIP}')
-```
+SERVICE_IP=$(kubectl get service kubernetes -n default -o jsonpath='{.spec.clusterIP}')
+ENDPOINT_IP=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}')
 
-```yaml
-cat <<EOF > api-server-policy.yaml
-# 1. Deny access to API server for all pods
+cat > api-server-policy.yaml << EOF
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: api-server-policy
   namespace: api-restrict
 spec:
-  podSelector: {}
+  podSelector:
+    matchExpressions:
+    - key: role
+      operator: NotIn
+      values: ["admin"]
   policyTypes:
   - Egress
   egress:
@@ -297,31 +299,9 @@ spec:
     - ipBlock:
         cidr: 0.0.0.0/0
         except:
-        - ${API_SERVER_IP}/32
-
+        - $SERVICE_IP/32
+        - $ENDPOINT_IP/32
 ---
-# 2. Allow access to API server for pods with label role=admin
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: allow-admin-api-egress
-  namespace: api-restrict
-spec:
-  podSelector:
-    matchLabels:
-      role: admin
-  policyTypes:
-  - Egress
-  egress:
-  - to:
-    - ipBlock:
-        cidr: ${API_SERVER_IP}/32
-    ports:
-    - protocol: TCP
-      port: 443
-
----
-# admin-pod (can access API server)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -334,9 +314,7 @@ spec:
   - name: busybox
     image: busybox
     command: ["sleep", "3600"]
-
 ---
-# restricted-pod (blocked from API server)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -350,10 +328,18 @@ spec:
     image: busybox
     command: ["sleep", "3600"]
 EOF
+
+kubectl apply -f api-server-policy.yaml
 ```
 
+Both addresses are needed. Pods use the IP of the Service `kubernetes`, but most network plugins check the policy after this IP has been replaced by the address of the API server itself.
+
+Test it. Only the first command succeeds:
+
 ```bash
-kubectl apply -f api-server-policy.yaml
+kubectl wait pod admin-pod restricted-pod -n api-restrict --for=condition=Ready --timeout=60s
+kubectl exec -n api-restrict admin-pod -- nc -z -w 3 $SERVICE_IP 443 && echo "admin-pod has access"
+kubectl exec -n api-restrict restricted-pod -- nc -z -w 3 $SERVICE_IP 443 || echo "restricted-pod is blocked"
 ```
 
 ## Question 9: Secure Container Configuration
@@ -460,9 +446,10 @@ spec:
       allowPrivilegeEscalation: false
 ```
 
-Try to create a non-compliant pod and document the error:
+Try to create a non-compliant pod and save the error to `/tmp/violation.txt`:
 
-```yaml
+```bash
+cat << 'EOF' | kubectl apply -f - 2> /tmp/violation.txt
 apiVersion: v1
 kind: Pod
 metadata:
@@ -473,7 +460,11 @@ spec:
   - name: nginx
     image: nginx
     securityContext:
+      runAsUser: 0
       privileged: true
+EOF
+
+cat /tmp/violation.txt
 ```
 
 ## Question 12: Secrets Management

@@ -55,16 +55,18 @@ docker run --rm -v data-volume:/app/data alpine:latest cat /app/data/test.txt
 **Task**: Create a multi-stage Dockerfile to build a Go application with a minimal final image.
 
 **Solution**:
-```
+```bash
+cat > /tmp/exam/q4/Dockerfile << 'EOF'
 FROM golang:1.17-alpine AS builder
 WORKDIR /app
-COPY /tmp/exam/q4/main.go .
-RUN go build -o app .
+COPY main.go .
+RUN go build -o app main.go
 
 FROM alpine:latest
 WORKDIR /root/
 COPY --from=builder /app/app .
 ENTRYPOINT ["./app"]
+EOF
 ```
 
 Build command:
@@ -138,7 +140,8 @@ docker network inspect app-network
 **Task**: Create a Dockerfile with healthcheck for a web application.
 
 **Solution**:
-```
+```bash
+cat > /tmp/exam/q8/Dockerfile << 'EOF'
 FROM nginx:alpine
 
 # Install curl for the healthcheck
@@ -151,6 +154,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]
+EOF
 ```
 
 Build and run command:
@@ -201,14 +205,15 @@ docker inspect limited-resources --format '{{.HostConfig.Memory}}'
 **Task**: Create a Docker Compose file for a web and database application.
 
 **Solution**:
-```yaml
+```bash
+cat > /tmp/exam/q11/docker-compose.yml << 'EOF'
 version: '3'
 
 services:
   web:
     image: nginx:alpine
     ports:
-      - "8080:80"
+      - "8081:80"
     networks:
       - app-network
     depends_on:
@@ -231,6 +236,7 @@ networks:
 
 volumes:
   db-data:
+EOF
 ```
 
 Start services:
@@ -272,15 +278,15 @@ mkdir -p /tmp/exam/q13
 docker logs broken-container > /tmp/exam/q13/container-logs.txt
 
 # Examine the container
-docker exec -it broken-container ls -la /app
+docker exec broken-container ls -la /app
 
 # Fix the issue by creating the missing file
-docker exec -it broken-container sh -c 'echo "{\"config\": \"fixed\"}" > /app/config.json'
+docker exec broken-container sh -c 'echo "{\"config\": \"fixed\"}" > /app/config.json'
 
 # Document the diagnosis
 cat > /tmp/exam/q13/diagnosis.txt << EOF
 Issue: The container was missing a required configuration file at /app/config.json
-Symptoms: Container was failing to start properly due to missing configuration
+Symptoms: The logs repeat that the configuration could not be loaded
 Solution: Created the missing config.json file with basic configuration
 EOF
 ```
@@ -290,7 +296,8 @@ EOF
 **Task**: Create a Dockerfile that runs as a non-root user for improved security.
 
 **Solution**:
-```
+```bash
+cat > /tmp/exam/q14/Dockerfile << 'EOF'
 FROM python:3.9-slim
 
 # Create a non-root user
@@ -300,7 +307,7 @@ RUN useradd -u 1001 -m appuser
 WORKDIR /app
 
 # Copy the application code
-COPY /tmp/exam/q14/app.py .
+COPY app.py .
 
 # Change ownership to the non-root user
 RUN chown -R appuser:appuser /app
@@ -310,6 +317,7 @@ USER appuser
 
 # Set the entrypoint
 ENTRYPOINT ["python", "app.py"]
+EOF
 ```
 
 Build and run:

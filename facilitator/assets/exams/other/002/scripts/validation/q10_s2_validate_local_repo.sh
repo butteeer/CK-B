@@ -44,10 +44,9 @@ if ! echo "$repo_list" | grep -q "localrepo"; then
   exit 1
 fi
 
-# Check if the URL is set to the correct path
-local_path="/tmp/exam/q10/charts"
-if ! echo "$repo_list" | grep -q "localrepo.*$local_path"; then
-  echo "❌ Local repository URL is not set to $local_path"
+# Check if Helm finds the chart in this repository
+if ! helm search repo localrepo/webapp -o json | jq -e 'length > 0' > /dev/null; then
+  echo "❌ Helm does not find the chart 'webapp' in the repository 'localrepo'"
   echo "Current repositories:"
   echo "$repo_list"
   exit 1

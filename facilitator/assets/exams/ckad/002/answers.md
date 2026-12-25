@@ -402,26 +402,16 @@ EOF
 
 ## Question 9: Troubleshooting a Deployment
 
-Fix a broken deployment (assuming it's already created but not working):
+Fix a broken deployment:
 
 ```bash
-# First check what's wrong with the deployment
-kubectl describe deployment broken-deployment -n troubleshooting
+# The Pods cannot start, because the tag of the image does not exist
+kubectl get pods -n troubleshooting
+kubectl describe pods -l app=nginx -n troubleshooting
 
-# Common fixes might include:
-
-# Fix 1: Correct the image if it's incorrect
+# Use the correct image and the required number of replicas
 kubectl set image deployment/broken-deployment nginx=nginx:1.19 -n troubleshooting
-
-# Fix 2: If resource requests are too high
-kubectl patch deployment broken-deployment -n troubleshooting --patch '{"spec":{"template":{"spec":{"containers":[{"name":"nginx","resources":{"requests":{"cpu":"100m","memory":"128Mi"},"limits":{"cpu":"200m","memory":"256Mi"}}}]}}}}'
-
-# Fix 3: If there's a configuration issue in the pod template
-kubectl edit deployment broken-deployment -n troubleshooting
-
-# Fix 4: If a network policy is blocking traffic
-kubectl get networkpolicies -n troubleshooting
-kubectl delete networkpolicy restrictive-policy -n troubleshooting
+kubectl scale deployment broken-deployment --replicas=3 -n troubleshooting
 
 # Verify the fix
 kubectl rollout status deployment/broken-deployment -n troubleshooting

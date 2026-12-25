@@ -4,6 +4,10 @@
 # Create necessary directories
 mkdir -p /tmp/exam/q10/charts
 
+# Remove a repository and its web server that are left over from an earlier attempt
+helm repo remove localrepo &> /dev/null
+pkill -f "http.server 8879" &> /dev/null
+
 # No other specific setup needed for this question
 # The student needs to package the webapp chart into a .tgz file
 # Create a local chart repository at /tmp/exam/q10/charts

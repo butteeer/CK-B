@@ -17,6 +17,10 @@ const runningQuestionChecks = new Map();
 // Exam statuses in which the environment is up and not being evaluated
 const CHECKABLE_STATUSES = ['READY', 'EVALUATION_FAILED'];
 
+// Some questions need two worker nodes. Practice sessions always have them, so
+// the cluster can be reused for every question.
+const PRACTICE_WORKER_NODES = 2;
+
 /**
  * Create a new exam
  * @param {Object} examData - The exam data
@@ -59,11 +63,11 @@ async function createExam(examData) {
     logger.info(`Exam created successfully with ID: ${examId}`);
     
     // Determine number of nodes required for the exam (default to 1 if not specified)
-    const nodeCount = examData.config.workerNodes || 1;
+    const nodeCount = examData.practice ? PRACTICE_WORKER_NODES : examData.config.workerNodes || 1;
     
     // Set up the exam environment asynchronously
     // This will happen in the background while the response is sent back to the client
-    setupExamEnvironmentAsync(examId, nodeCount);
+    setupExamEnvironmentAsync(examId, nodeCount, examData.practice?.questionId);
     
     // send metrics to metric server
     MetricService.sendMetrics(examId, {
@@ -99,11 +103,12 @@ async function createExam(examData) {
  * 
  * @param {string} examId - The exam ID
  * @param {number} nodeCount - Number of nodes to prepare
+ * @param {string} [questionId] - Prepare only this question
  */
-async function setupExamEnvironmentAsync(examId, nodeCount) {
+async function setupExamEnvironmentAsync(examId, nodeCount, questionId) {
   try {
     // Call the jumphost service to set up the exam environment
-    const result = await jumphostService.setupExamEnvironment(examId, nodeCount);     
+    const result = await jumphostService.setupExamEnvironment(examId, nodeCount, questionId);
     
     if (!result.success) {
       logger.error(`Failed to set up exam environment for exam ${examId}`, {
@@ -132,6 +137,56 @@ async function setupExamEnvironmentAsync(examId, nodeCount) {
         error: statusError.message
       });
     }
+  }
+}
+
+// The exam data of a practice session. "practice" is what tells it apart from an exam.
+function toPracticeData({ lab, questionId, summary }) {
+  return { ...lab, name: summary.title, practice: { id: summary.id, questionId } };
+}
+
+/**
+ * Start a practice session with one question
+ * @param {Object} entry - Question from questionService.findQuestion
+ * @param {string} [userAgent] - Browser of the user
+ * @returns {Promise<Object>} Result object with success status and data
+ */
+function createPractice(entry, userAgent) {
+  return createExam({ ...toPracticeData(entry), userAgent });
+}
+
+/**
+ * Move a practice session to another question, or prepare the same one again
+ *
+ * Keeps the cluster, so this is much faster than starting a new session.
+ *
+ * @param {string} examId - The ID of the practice session
+ * @param {Object} entry - Question from questionService.findQuestion
+ * @returns {Promise<Object>} Result object with success status and data
+ */
+async function changePracticeQuestion(examId, entry) {
+  try {
+    const examInfo = await redisClient.getExamInfo(examId);
+    if (!examInfo?.practice) {
+      return { success: false, error: 'Not Found', message: 'Practice session not found' };
+    }
+
+    const status = await redisClient.getExamStatus(examId);
+    if (status !== 'READY' || runningQuestionChecks.has(examId)) {
+      return { success: false, error: 'Conflict', message: 'The environment is busy. Please wait a moment and try again.' };
+    }
+
+    await redisClient.persistExamStatus(examId, 'PREPARING');
+    await redisClient.persistExamInfo(examId, { ...toPracticeData(entry), createdAt: examInfo.createdAt, config: examInfo.config });
+
+    // Runs in the background, the client polls the status
+    jumphostService.prepareQuestion(examId, entry.questionId)
+      .catch(error => logger.error(`Error preparing a question for ${examId}`, { error: error.message }));
+
+    return { success: true, data: { id: examId, status: 'PREPARING' } };
+  } catch (error) {
+    logger.error('Error changing the practice question', { error: error.message });
+    return { success: false, error: 'Failed to change the question', message: error.message };
   }
 }
 
@@ -277,6 +332,11 @@ async function getExamQuestions(examId) {
     const questionsData = fs.readFileSync(fullQuestionsPath, 'utf8');
     const questions = JSON.parse(questionsData);
     
+    // A practice session has only one of the lab's questions
+    if (examInfo.practice) {
+      questions.questions = questions.questions.filter(q => String(q.id) === examInfo.practice.questionId);
+    }
+
     logger.info(`Successfully retrieved questions for exam ${examId}`);
     
     return {
@@ -528,6 +588,8 @@ async function endExam(examId) {
 
 module.exports = {
   createExam,
+  createPractice,
+  changePracticeQuestion,
   getCurrentExam,
   getExamAssets,
   getExamQuestions,

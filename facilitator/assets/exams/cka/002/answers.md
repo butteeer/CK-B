@@ -285,9 +285,9 @@ spec:
 ## Question 8: StatefulSet and Headless Service
 
 ### Solution
-``bash
+```bash
 kubectl create namespace stateful
-``
+```
 
 ```yaml
 apiVersion: v1
@@ -493,10 +493,10 @@ mkdir -p /tmp/exam/kustomize/base
 mkdir -p /tmp/exam/kustomize/overlays/production
 ```
 
-Create base files:
+Create the files:
 
-```yaml
-# /tmp/exam/kustomize/base/deployment.yaml
+```bash
+cat > /tmp/exam/kustomize/base/deployment.yaml << 'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -521,14 +521,16 @@ spec:
       - name: nginx-index
         configMap:
           name: nginx-config
+EOF
 
-# /tmp/exam/kustomize/base/kustomization.yaml
+cat > /tmp/exam/kustomize/base/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - deployment.yaml
+EOF
 
-# /tmp/exam/kustomize/overlays/production/kustomization.yaml
+cat > /tmp/exam/kustomize/overlays/production/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: kustomize
@@ -548,6 +550,7 @@ configMapGenerator:
 - name: nginx-config
   literals:
   - index.html=Welcome to Production
+EOF
 ```
 
 Apply the configuration:
@@ -567,7 +570,7 @@ kubectl get pods -n kustomize
 
 ### Solution
 ```yaml
-apiVersion: gateway.networking.k8s.io/v1beta1
+apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: main-gateway
@@ -579,7 +582,7 @@ spec:
     port: 80
     protocol: HTTP
 ---
-apiVersion: gateway.networking.k8s.io/v1beta1
+apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: app-routes
@@ -977,14 +980,19 @@ spec:
 ```
 
 ```bash
+# Wait for the first version
+kubectl rollout status deployment/app-v1 -n upgrade
+
 # Perform update
 kubectl set image deployment/app-v1 nginx=nginx:1.20 -n upgrade --record
+kubectl rollout status deployment/app-v1 -n upgrade
 
 # Save rollout history
 kubectl rollout history deployment app-v1 -n upgrade > /tmp/exam/rollout-history.txt
 
 # Rollback
 kubectl rollout undo deployment/app-v1 -n upgrade
+kubectl rollout status deployment/app-v1 -n upgrade
 ```
 
 ## Question 19: Pod Priority and Anti-affinity

@@ -2,12 +2,6 @@
 html { scroll-behavior: smooth; }
 section[id] { scroll-margin-top: 62px; }
 
-/* Current session */
-.session-bar { background: var(--ink); color: #fff; }
-.session-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 10px; padding-bottom: 10px; }
-.session-bar p { margin: 0; }
-.session-actions { display: flex; gap: 8px; }
-
 /* Hero */
 .hero { background: var(--surface); border-bottom: 1px solid var(--line); }
 .hero .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; padding-top: 64px; padding-bottom: 64px; }
@@ -41,9 +35,6 @@ section[id] { scroll-margin-top: 62px; }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 .exam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
-.grid-note { grid-column: 1 / -1; margin: 0; padding: 40px 20px; border: 1px dashed #bac5d1; border-radius: var(--radius); color: var(--ink-soft); text-align: center; }
-.grid-note .btn { margin-top: 14px; }
-
 .exam-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); transition: border-color 0.15s, box-shadow 0.15s; }
 .exam-card:hover, .exam-card:focus-within { border-color: var(--cat); box-shadow: 0 6px 20px rgb(22 32 46 / 0.09); }
 .exam-cover { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; background: var(--cat-tint); color: var(--cat); }
@@ -57,38 +48,16 @@ section[id] { scroll-margin-top: 62px; }
 .exam-card p { display: -webkit-box; overflow: hidden; margin: 0 0 18px; color: var(--ink-soft); font-size: 0.96rem; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .exam-meta { display: flex; justify-content: space-between; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.92rem; font-weight: 600; }
 
-/* Difficulty as filled bars, always next to its name */
-.level { display: inline-flex; align-items: center; gap: 8px; }
-.level-bars { display: inline-flex; align-items: flex-end; gap: 3px; }
-.level-bars i { width: 5px; border-radius: 2px; background: #c9d2dc; }
-.level-bars i:nth-child(1) { height: 7px; }
-.level-bars i:nth-child(2) { height: 11px; }
-.level-bars i:nth-child(3) { height: 15px; }
-.level-bars i.on { background: var(--ink); }
-
 /* Contribute */
 .contribute .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 48px; }
 .contribute .wrap > div:first-child { flex: 1 1 380px; }
 .contribute p { max-width: 62ch; margin: 10px 0 0; color: var(--ink-soft); }
-.contribute-actions, .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.contribute-actions, .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* Dialogs */
-.modal-content { overflow: hidden; border: 0; border-radius: var(--radius); }
-.modal-body { padding: 24px; }
-.modal-body h2 { margin: 0 0 10px; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
+/* Exam details dialog */
 .exam-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 24px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .exam-facts dt { color: var(--ink-soft); font-size: 0.88rem; font-weight: 500; }
 .exam-facts dd { margin: 2px 0 0; font-weight: 700; }
-.modal-actions .btn-primary { flex: 1 1 auto; }
-.fine-print { margin: 14px 0 0; color: var(--ink-soft); font-size: 0.86rem; }
-
-/* Environment setup */
-.loading-overlay { position: fixed; inset: 0; z-index: 1100; display: none; align-items: center; justify-content: center; padding: 20px; background: rgb(22 32 46 / 0.82); }
-.loading-content { width: 100%; max-width: 480px; padding: 30px; border-radius: var(--radius); background: var(--surface); }
-.loading-content h2 { margin: 0; font-size: 1.45rem; font-weight: 800; }
-.loading-exam { margin: 6px 0 0; color: var(--ink-soft); }
-.custom-progress-bar { overflow: hidden; height: 10px; margin: 20px 0 12px; border-radius: 5px; background: var(--line); }
-.custom-progress { width: 0; height: 100%; background: var(--primary); transition: width 0.3s ease; }
 
 @media (max-width: 860px) {
     .hero .wrap { grid-template-columns: 1fr; gap: 36px; padding-top: 44px; padding-bottom: 44px; }

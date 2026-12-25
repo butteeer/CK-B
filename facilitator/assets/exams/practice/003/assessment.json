@@ -1,0 +1,1811 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Write an audit policy",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "source": {
+        "name": "zeborg/kubekosh",
+        "url": "https://github.com/zeborg/kubekosh",
+        "license": "Apache-2.0"
+      },
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The API server can log who did what. An audit policy decides which requests are logged and in how much detail. The first rule that matches a request counts.\n\nWrite an audit policy to `/tmp/exam/audit/policy.yaml` with exactly these rules, in this order:\n\n- Do not log requests by the user `system:kube-proxy` that `watch` something.\n- Log all requests for Secrets and ConfigMaps with the level `Metadata`, so that their content never ends up in the log.\n- Log changes to Pods (`create`, `update`, `patch`, `delete`) with the level `RequestResponse`.\n- Log everything else with the level `Metadata`.\n\nYou only write the file. The API server of this cluster is not changed.",
+      "concepts": [
+        "audit",
+        "security"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The file is an audit policy with 4 rules",
+          "verificationScriptFile": "q1_s1_valid.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Contents of Secrets and ConfigMaps are never logged",
+          "verificationScriptFile": "q1_s2_secrets.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Changes to Pods and everything else are logged as asked",
+          "verificationScriptFile": "q1_s3_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Let Pods talk to one namespace only",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Networking",
+      "source": {
+        "name": "zeborg/kubekosh",
+        "url": "https://github.com/zeborg/kubekosh",
+        "license": "Apache-2.0"
+      },
+      "namespace": "shopfront",
+      "machineHostname": "ckad9999",
+      "question": "Pods in the namespace `shopfront` may only open connections to Pods in the namespace `orders`.\n\nCreate a NetworkPolicy named `orders-only` in `shopfront` that applies to all its Pods. It allows outgoing traffic to all Pods in `orders`, and to port `53` (`UDP` and `TCP`) in the namespace `kube-system` for looking up names. Nothing else is allowed.",
+      "concepts": [
+        "network-policies",
+        "egress"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The policy applies to all outgoing traffic of the namespace",
+          "verificationScriptFile": "q2_s1_scope.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Names can only be looked up in kube-system",
+          "verificationScriptFile": "q2_s2_dns.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "orders can be reached, other namespaces cannot",
+          "verificationScriptFile": "q2_s3_traffic.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Run untrusted code in a sandbox",
+      "category": "CKS",
+      "difficulty": "Easy",
+      "topic": "Security",
+      "source": {
+        "name": "zeborg/kubekosh",
+        "url": "https://github.com/zeborg/kubekosh",
+        "license": "Apache-2.0"
+      },
+      "namespace": "sandbox",
+      "machineHostname": "ckad9999",
+      "question": "Containers normally share the kernel of their node. gVisor adds a layer between them, and is used through a RuntimeClass.\n\n- Create a RuntimeClass named `gvisor` with the handler `runsc`.\n- Change the Deployment `untrusted` in the namespace `sandbox` so that its Pods use this RuntimeClass.\n\ngVisor is not installed on the nodes of this cluster, so the new Pod will not start. That is expected.",
+      "concepts": [
+        "runtime-class",
+        "security",
+        "gvisor"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "RuntimeClass gvisor uses the handler runsc",
+          "verificationScriptFile": "q3_s1_class.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The Deployment uses the RuntimeClass",
+          "verificationScriptFile": "q3_s2_used.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Make a Deployment meet the restricted standard",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "source": {
+        "name": "zeborg/kubekosh",
+        "url": "https://github.com/zeborg/kubekosh",
+        "license": "Apache-2.0"
+      },
+      "namespace": "vault",
+      "machineHostname": "ckad9999",
+      "question": "The namespace `vault` enforces the Pod Security Standard `restricted`. The Deployment `signer` in it has no Pods, because they are rejected.\n\nChange the Deployment so that its Pod is accepted and runs. Do not change the labels of the namespace. The container must run as user `1000`.",
+      "concepts": [
+        "pod-security-standards",
+        "security-context"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Pod runs while the namespace still enforces restricted",
+          "verificationScriptFile": "q4_s1_namespace.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The container runs as user 1000",
+          "verificationScriptFile": "q4_s2_user.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Give a Pod a token that expires",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "namespace": "tokens",
+      "machineHostname": "ckad9999",
+      "question": "The application in the namespace `tokens` signs in to an external service with a ServiceAccount token. It must not get the default token, which works for the Kubernetes API.\n\nCreate a Pod named `caller` in this namespace with the image `busybox:1.36`, the command `sleep 3600` and the ServiceAccount `caller`:\n\n- The default token is not mounted.\n- A token for the audience `https://vault.example` that expires after `600` seconds is mounted at `/var/run/vault/token`.",
+      "concepts": [
+        "service-accounts",
+        "projected-volumes",
+        "tokens"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The default token is not mounted",
+          "verificationScriptFile": "q5_s1_default.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The token expires after 600 seconds",
+          "verificationScriptFile": "q5_s2_settings.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The mounted token is only valid for vault.example",
+          "verificationScriptFile": "q5_s3_token.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Find the account with too much power",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "source": {
+        "name": "miltlima/kubelearn",
+        "url": "https://github.com/miltlima/kubelearn",
+        "license": "Apache-2.0"
+      },
+      "namespace": "dev",
+      "machineHostname": "ckad9999",
+      "question": "One of the ServiceAccounts in the namespace `dev` can do everything in the whole cluster. Nobody knows why.\n\n- Find it and write its name to `/tmp/exam/admin/account.txt`.\n- Delete the ClusterRoleBinding that gives it this power.\n- The account still has to read Pods in the namespace `dev`. Bind it to the existing ClusterRole `view` with a RoleBinding named `dev-view` in `dev`.",
+      "concepts": [
+        "rbac",
+        "least-privilege",
+        "cluster-admin"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The account is found",
+          "verificationScriptFile": "q6_s1_found.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The account is no longer an administrator, other bindings are untouched",
+          "verificationScriptFile": "q6_s2_removed.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The account can read Pods in dev only",
+          "verificationScriptFile": "q6_s3_view.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Make a web server read-only",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "source": {
+        "name": "zeborg/kubekosh",
+        "url": "https://github.com/zeborg/kubekosh",
+        "license": "Apache-2.0"
+      },
+      "namespace": "static",
+      "machineHostname": "ckad9999",
+      "question": "An attacker who gets into a container should not be able to change its files.\n\nChange the Deployment `pages` in the namespace `static` so that the root file system of its container is read-only. nginx still has to write to `/var/cache/nginx` and `/var/run`, so mount an `emptyDir` volume at each of them. The Pod must run.",
+      "concepts": [
+        "security-context",
+        "immutability"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The root file system is read-only",
+          "verificationScriptFile": "q7_s1_readonly.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Only the two folders are writable",
+          "verificationScriptFile": "q7_s2_mounts.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "nginx runs and its files cannot be changed",
+          "verificationScriptFile": "q7_s3_running.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Only allow images from your registry",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "namespace": "production",
+      "machineHostname": "ckad9999",
+      "question": "In namespaces with the label `images=trusted`, all containers of a Pod must use images from `registry.k8s.io/`. The namespace `production` has this label.\n\nEnforce this without any extra software:\n\n- Create a ValidatingAdmissionPolicy named `trusted-images` that checks Pods when they are created or updated.\n- Create a ValidatingAdmissionPolicyBinding named `trusted-images` that rejects (`Deny`) Pods in namespaces with this label. Other namespaces are not affected.",
+      "concepts": [
+        "admission-control",
+        "supply-chain",
+        "security"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Policy and binding exist, and the binding denies",
+          "verificationScriptFile": "q8_s1_policy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Other images are rejected in production",
+          "verificationScriptFile": "q8_s2_blocked.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Trusted images and other namespaces still work",
+          "verificationScriptFile": "q8_s3_allowed.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Pin an image to its digest",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "pinned",
+      "machineHostname": "ckad9999",
+      "question": "A tag like `1.27-alpine` can point to a different image tomorrow. A digest always means the same image.\n\nChange the Deployment `gateway` in the namespace `pinned` so that its container uses the image that is running right now, given by its `sha256` digest instead of a tag. The Pod must run.",
+      "concepts": [
+        "supply-chain",
+        "images",
+        "security"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Deployment uses the digest of the running image",
+          "verificationScriptFile": "q9_s1_digest.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Pod with the digest runs",
+          "verificationScriptFile": "q9_s2_running.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Take a password out of a Deployment",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "mailer",
+      "machineHostname": "ckad9999",
+      "question": "Everyone who can read the Deployment `mailer` in the namespace `mailer` can also read the password in its environment variable `SMTP_PASSWORD`.\n\n- Move the password to a Secret named `smtp` with the key `password`.\n- Mount this Secret in the container, so that the password is in the file `/etc/smtp/password` and only its owner can read it (mode `0400`).\n- Remove the environment variable.",
+      "concepts": [
+        "secrets",
+        "security"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Secret has the password",
+          "verificationScriptFile": "q10_s1_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The password is gone from the Deployment",
+          "verificationScriptFile": "q10_s2_removed.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The file has the password and mode 0400",
+          "verificationScriptFile": "q10_s3_file.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Allow access to a single Secret",
+      "category": "CKS",
+      "difficulty": "Easy",
+      "topic": "Security",
+      "namespace": "apps",
+      "machineHostname": "ckad9999",
+      "question": "The ServiceAccount `web` in the namespace `apps` needs the Secret `web-tls`. The namespace also has the Secret `root-password`, which it must never see.\n\nCreate a Role `web-tls-reader` and a RoleBinding `web-tls-reader` that let the ServiceAccount `get` the Secret `web-tls` and no other. Listing Secrets must not be possible.",
+      "concepts": [
+        "rbac",
+        "secrets",
+        "least-privilege"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "web can read the Secret web-tls",
+          "verificationScriptFile": "q11_s1_allowed.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "web cannot read or list other Secrets",
+          "verificationScriptFile": "q11_s2_denied.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Replace a certificate that is about to expire",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "source": {
+        "name": "Saif-hadd/Kubernetes-Troubleshooting-Lab",
+        "url": "https://github.com/Saif-hadd/Kubernetes-Troubleshooting-Lab",
+        "license": "MIT"
+      },
+      "namespace": "checkout-tls",
+      "machineHostname": "ckad9999",
+      "question": "The certificate in the Secret `checkout-tls` in the namespace `checkout-tls` expires tomorrow. The Ingress `checkout` uses it for the host `checkout.example`.\n\n- Create a new self-signed certificate and key for `checkout.example` that is valid for `365` days. The host must also be a subject alternative name (SAN).\n- Put them into the existing Secret. Do not change the Ingress.",
+      "concepts": [
+        "tls",
+        "ingress",
+        "certificates"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The new certificate is valid for about a year",
+          "verificationScriptFile": "q12_s1_valid.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "It is made for checkout.example and matches its key",
+          "verificationScriptFile": "q12_s2_host.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The Ingress still uses the Secret",
+          "verificationScriptFile": "q12_s3_ingress.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "Take rights away from users who are not signed in",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "A review of the permissions in this cluster has found that everybody may list Pods and Services, even without signing in. At the moment, the API server refuses such requests anyway. But if somebody turns on anonymous access, the door is open.\n\nFind the ClusterRoleBinding that gives this right, and delete it. The standard binding `system:public-info-viewer` also applies to users who are not signed in. It is harmless and must stay.",
+      "concepts": [
+        "rbac",
+        "authentication",
+        "anonymous-access"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Users who are not signed in may not list Pods or Services",
+          "verificationScriptFile": "q13_s1_closed.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The other bindings are untouched",
+          "verificationScriptFile": "q13_s2_kept.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Harden the settings of an API server",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The file `/tmp/exam/apiserver/kube-apiserver.yaml` is a copy of the manifest of an API server. Correct its settings:\n\n- Requests without valid credentials are refused.\n- The authorization modes are `Node` and `RBAC`, in this order.\n- The admission plugin `NodeRestriction` is active, in addition to those that already are.\n- Profiling is turned off.\n- Connections need at least TLS 1.2.\n\nDo not change anything else. The file is only a copy, and nothing is restarted. On a kubeadm cluster, you would edit `/etc/kubernetes/manifests/kube-apiserver.yaml`, and the kubelet would restart the API server by itself.",
+      "concepts": [
+        "api-server",
+        "cis-benchmark",
+        "authentication",
+        "admission-control"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Only known users get in, and their rights are checked",
+          "verificationScriptFile": "q14_s1_access.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "NodeRestriction is active together with the other plugins",
+          "verificationScriptFile": "q14_s2_plugins.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Profiling is off, TLS is at least 1.2, and the rest is unchanged",
+          "verificationScriptFile": "q14_s3_rest.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "Harden the settings of a kubelet",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The file `/tmp/exam/kubelet/config.yaml` is a copy of a kubelet's configuration. Anybody who reaches the node can use this kubelet to run commands in its containers. Correct the settings:\n\n- Requests without credentials are refused.\n- The kubelet asks the API server if a token is valid, and if the user may do what they ask for.\n- The port that offers information without any protection is closed.\n- The kubelet stops if the settings of the kernel are not the ones it expects.\n\nDo not change the other settings. The file is only a copy. On a kubeadm cluster, it would be `/var/lib/kubelet/config.yaml`, followed by `systemctl restart kubelet`.",
+      "concepts": [
+        "kubelet",
+        "cis-benchmark",
+        "authentication"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Only known users are accepted",
+          "verificationScriptFile": "q15_s1_authentication.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The API server decides what users may do",
+          "verificationScriptFile": "q15_s2_authorization.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The open port is closed, and kernel settings are checked",
+          "verificationScriptFile": "q15_s3_port.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "title": "Work through a CIS benchmark report",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "A scan with `kube-bench` has found problems on a control plane node. The report is in `/tmp/exam/cis/report.txt`, and `/tmp/exam/cis/node` holds a copy of the affected files of the node.\n\nCorrect everything that the report marks with `[FAIL]` in this copy. The paths in the report start at the root of the node, so `/etc/kubernetes/manifests/etcd.yaml` is `/tmp/exam/cis/node/etc/kubernetes/manifests/etcd.yaml` here. Leave the points with `[WARN]` alone.",
+      "concepts": [
+        "cis-benchmark",
+        "kube-bench",
+        "etcd",
+        "file-permissions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The files can only be read by their owner",
+          "verificationScriptFile": "q16_s1_permissions.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "etcd asks clients for a certificate",
+          "verificationScriptFile": "q16_s2_etcd.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Controller manager and scheduler are hardened",
+          "verificationScriptFile": "q16_s3_components.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "title": "Change the key that encrypts Secrets",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The API server encrypts Secrets before it stores them in etcd. Its configuration is in `/tmp/exam/encryption/config.yaml`, but new Secrets are still stored as plain text. Correct the file:\n\n- New Secrets are encrypted with a new key named `key-2026`, with the provider `aescbc`. Create this key from `32` random bytes.\n- Secrets that were encrypted with `key-2025` can still be read.\n- Secrets that were never encrypted can still be read.\n\nOnly Secrets are encrypted. You only change the file, and no API server is restarted.",
+      "concepts": [
+        "secrets",
+        "encryption",
+        "etcd"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "New Secrets are encrypted with key-2026",
+          "verificationScriptFile": "q17_s1_new.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Secrets with the old key can be read",
+          "verificationScriptFile": "q17_s2_old.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Plain Secrets can be read, and only Secrets are affected",
+          "verificationScriptFile": "q17_s3_plain.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "title": "Let a service decide which images may run",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Supply chain",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "An API server should ask a service before it runs an image. The files are prepared in `/tmp/exam/image-policy`, but not finished. On the node, this folder will be `/etc/kubernetes/image-policy`.\n\n- `backend.yaml` tells the API server where the service is. Set its address to `https://images.guard.example:8443/check`.\n- `admission.yaml` configures the plugin. It has to use `backend.yaml` at its place on the node. Images must be refused when the service does not answer.\n- `kube-apiserver.yaml` is a copy of the manifest of the API server. Activate the plugin `ImagePolicyWebhook` in addition to the one that is already active, pass `admission.yaml` to the API server, and mount the folder read-only at the same path.\n\nYou only change the files. Nothing is restarted.",
+      "concepts": [
+        "image-policy-webhook",
+        "admission-control",
+        "api-server"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The address of the service is set",
+          "verificationScriptFile": "q18_s1_backend.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Without an answer, images are refused",
+          "verificationScriptFile": "q18_s2_admission.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The API server uses the plugin and its configuration",
+          "verificationScriptFile": "q18_s3_flags.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "The folder is mounted read-only",
+          "verificationScriptFile": "q18_s4_mount.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "title": "Set Pod security rules for a whole cluster",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Labels on namespaces decide which Pods are accepted. For namespaces without such labels, the API server can have defaults. Write a configuration for them to `/tmp/exam/pod-security/admission.yaml`:\n\n- It is an `AdmissionConfiguration` for the plugin `PodSecurity`.\n- Pods that do not meet the standard `baseline` are refused.\n- For Pods that do not meet the standard `restricted`, there is a warning and an entry in the audit log.\n- All three always follow the `latest` version of the standards.\n- The namespace `kube-system` is exempt.\n\nYou only write the file. The API server of this cluster is not changed.",
+      "concepts": [
+        "pod-security-standards",
+        "pod-security-admission",
+        "admission-control"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The file configures the plugin PodSecurity",
+          "verificationScriptFile": "q19_s1_plugin.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "The defaults are correct",
+          "verificationScriptFile": "q19_s2_defaults.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Only kube-system is exempt",
+          "verificationScriptFile": "q19_s3_exempt.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "title": "Follow an attacker through the audit log",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Threat detection",
+      "namespace": "treasury",
+      "machineHostname": "ckad9999",
+      "question": "Somebody has stolen the token of a ServiceAccount and used it from outside. The audit log of the API server is in `/tmp/exam/audit-log/audit.log`, with one JSON object per line. The programs of the company only use addresses that start with `10.`.\n\n- Write the IP address of the attacker to `/tmp/exam/audit-log/ip.txt`.\n- The attacker tried to read several Secrets. Write the namespace and the name of the one that they really got to `/tmp/exam/audit-log/secret.txt`, like `namespace/name`.\n- To keep a way in, the attacker created a ClusterRoleBinding. It still exists in this cluster. Find it in the log and delete it.",
+      "concepts": [
+        "audit",
+        "incident-response",
+        "rbac"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The address of the attacker is correct",
+          "verificationScriptFile": "q20_s1_ip.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The stolen Secret is correct",
+          "verificationScriptFile": "q20_s2_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Only the ClusterRoleBinding of the attacker is gone",
+          "verificationScriptFile": "q20_s3_binding.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "21",
+      "title": "Stop the workload behind a Falco alert",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Threat detection",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "thumbnails",
+      "machineHostname": "ckad9999",
+      "question": "Falco watches the containers in the namespace `thumbnails`. Its alerts are in `/tmp/exam/falco/alerts.json`, with one JSON object per line. Falco does not run in this cluster, so the file was prepared for you, but the Pods in it are real.\n\nOne container has read the passwords of the system in `/etc/shadow`.\n\n- Write the name of the rule that found this to `/tmp/exam/falco/rule.txt`.\n- Scale the Deployment that the container belongs to to `0`. The other Deployments must keep running.",
+      "concepts": [
+        "falco",
+        "runtime-security",
+        "incident-response"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The name of the rule is correct",
+          "verificationScriptFile": "q21_s1_rule.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Only the right Deployment is stopped",
+          "verificationScriptFile": "q21_s2_stopped.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "22",
+      "title": "Write a Falco rule",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Threat detection",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Nobody should install software in a running container. Write a rule for Falco that reports it. The file `/tmp/exam/falco/rules.yaml` already has some building blocks (macros). Use them, and add a rule at the end:\n\n- Its name is `Package manager in container`, and its priority is `WARNING`.\n- It reports when one of the programs `apk`, `apt`, `apt-get`, `dnf` or `yum` starts in a container. Put these names into a list named `package_managers`.\n- The message contains the name of the Pod, its namespace and the whole command (`%k8s.pod.name`, `%k8s.ns.name` and `%proc.cmdline`).\n\nFalco itself can check the file. The image is about 300 MB:\n\n- `docker run --rm -v /tmp/exam/falco:/rules --entrypoint falco falcosecurity/falco:0.41.3 -V /rules/rules.yaml`",
+      "concepts": [
+        "falco",
+        "runtime-security",
+        "threat-detection"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Falco accepts the file",
+          "verificationScriptFile": "q22_s1_valid.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The rule reacts to the package managers in containers",
+          "verificationScriptFile": "q22_s2_rule.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Priority and message are correct",
+          "verificationScriptFile": "q22_s3_message.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "23",
+      "title": "Isolate a compromised Pod",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Threat detection",
+      "namespace": "portal",
+      "machineHostname": "ckad9999",
+      "question": "One of the three Pods of the Deployment `portal` in the namespace `portal` was attacked. It runs a program that does not belong there and tries to connect to `198.51.100.7`.\n\nFind this Pod and isolate it, but keep it running, so that the security team can examine it:\n\n- Give it the label `quarantine=true`, and make sure that it no longer belongs to the Deployment and gets no more visitors through the Service `portal`. The Deployment then starts a new Pod by itself.\n- Create a NetworkPolicy `quarantine` that forbids all connections to and from Pods with the label `quarantine=true`.",
+      "concepts": [
+        "incident-response",
+        "network-policies",
+        "labels",
+        "runtime-security"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The right Pod is in quarantine and still running",
+          "verificationScriptFile": "q23_s1_found.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "It is no longer part of the Deployment and the Service",
+          "verificationScriptFile": "q23_s2_replaced.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The NetworkPolicy cuts it off",
+          "verificationScriptFile": "q23_s3_policy.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "24",
+      "title": "Use your own seccomp profile",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "converter",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `converter` in the namespace `converter` never has to create folders. The security team has written a seccomp profile that blocks this, and has put it on every node:\n\n- `/var/lib/kubelet/seccomp/profiles/converter.json`\n\nLet the container `converter` run with this profile. Every few seconds, the container tries to create a folder, and its log tells whether that was possible.",
+      "concepts": [
+        "seccomp",
+        "security-context",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The container uses the profile",
+          "verificationScriptFile": "q24_s1_profile.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "It runs and can no longer create folders",
+          "verificationScriptFile": "q24_s2_blocked.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "25",
+      "title": "Prepare an AppArmor profile for a Pod",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "scans",
+      "machineHostname": "ckad9999",
+      "question": "The container `scanner` must not write any files. AppArmor can enforce this. The nodes of this cluster do not support it, so you only prepare the two files:\n\n- `/tmp/exam/apparmor/scanner-readonly` is an AppArmor profile. It still allows everything. Add a rule that denies writing to all files, and name the profile `scanner-readonly`.\n- `/tmp/exam/apparmor/pod.yaml` is a manifest for the namespace `scans`. Let the container `scanner` use this profile, which will be loaded on the nodes. The container `report` uses the default profile of the container runtime.\n\nUse the field for AppArmor in the security context, not the old annotation. The manifest must be accepted by the API server: `kubectl apply --dry-run=server -f /tmp/exam/apparmor/pod.yaml`.",
+      "concepts": [
+        "apparmor",
+        "security-context",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The profile denies writing and has the right name",
+          "verificationScriptFile": "q25_s1_profile.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Both containers use the right profile",
+          "verificationScriptFile": "q25_s2_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "26",
+      "title": "Take away the access to the node",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "agents",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `inventory` in the namespace `agents` only sends a list of installed programs once a day. But its Pod could take over the whole node: it shares the network and the processes of the node, can read all its files and has all privileges.\n\nRemove everything that gives the Pod access to the node. In addition:\n\n- The container cannot get more privileges than it has at the start.\n- All Linux capabilities are dropped.\n- It runs as the user `10001`, not as root.\n\nChange the Deployment in place. Its image and command stay the same.",
+      "concepts": [
+        "security-context",
+        "host-namespaces",
+        "privileged-containers",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Pod shares nothing with the node",
+          "verificationScriptFile": "q26_s1_node.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The container has no special privileges",
+          "verificationScriptFile": "q26_s2_context.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "It still does its work",
+          "verificationScriptFile": "q26_s3_running.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "27",
+      "title": "Replace a token that never expires",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "deploy-bot",
+      "machineHostname": "ckad9999",
+      "question": "The ServiceAccount `deployer` in the namespace `deploy-bot` has a token that never expires. It is stored in a Secret, and somebody has posted a copy of it in a chat.\n\n- Make this token invalid. The ServiceAccount itself must stay.\n- Create a new token for `deployer` that is valid for one hour, and write it to `/tmp/exam/tokens/deployer.txt`.\n- Pods in this namespace that use the ServiceAccount `default` must not get a token automatically any more.",
+      "concepts": [
+        "service-accounts",
+        "tokens",
+        "secrets"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The old token is invalid, and the ServiceAccount is still the same",
+          "verificationScriptFile": "q27_s1_revoked.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The new token belongs to deployer and is valid for one hour",
+          "verificationScriptFile": "q27_s2_new.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Pods do not get a token of default automatically",
+          "verificationScriptFile": "q27_s3_default.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "28",
+      "title": "Take away rights that lead to more rights",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The group `helpdesk` needs to look at Pods, their logs, events, Roles, RoleBindings and ServiceAccounts, and to delete Pods. It does not need anything else.\n\nBut its ClusterRole `helpdesk` also has rights with which a member could become an administrator, for example by acting as somebody else. Remove all rights that go beyond the list above.\n\nThe rules of this ClusterRole are put together from others. If you change it directly, your change disappears after a moment.",
+      "concepts": [
+        "rbac",
+        "privilege-escalation",
+        "aggregated-cluster-roles"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Members can no longer become administrators",
+          "verificationScriptFile": "q28_s1_removed.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Members can still do everything they need",
+          "verificationScriptFile": "q28_s2_kept.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "29",
+      "title": "Separate two teams in one cluster",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "namespace": "team-red",
+      "machineHostname": "ckad9999",
+      "question": "The teams red and blue share this cluster. Their namespaces are `team-red` and `team-blue`. Each one has a web server named `web` and a Pod named `client`. Separate the two teams, with the same rules in both namespaces:\n\n- Pods must meet the Pod Security Standard `baseline`, otherwise they are refused.\n- A ResourceQuota named `team` allows at most `10` Pods, which together request at most `2` CPUs and `2Gi` of memory.\n- A LimitRange named `team` gives containers that do not say what they need a request of `50m` CPU and `64Mi` of memory.\n- A NetworkPolicy named `same-namespace` makes sure that Pods only accept connections from Pods in their own namespace.",
+      "concepts": [
+        "multi-tenancy",
+        "network-policies",
+        "resource-quotas",
+        "pod-security-standards"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Both namespaces only accept Pods that meet baseline",
+          "verificationScriptFile": "q29_s1_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Quota and default requests apply in both namespaces",
+          "verificationScriptFile": "q29_s2_resources.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Pods only accept connections from their own namespace",
+          "verificationScriptFile": "q29_s3_network.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "30",
+      "title": "Only deploy what the publisher has signed",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Supply chain",
+      "namespace": "release",
+      "machineHostname": "ckad9999",
+      "question": "The publisher of an application signs each of its manifests. The folder `/tmp/exam/release` has three versions, each with its signature in a `.sig` file, and the public key of the publisher, `publisher.pub`. The signatures use SHA-256.\n\nOnly one of the three manifests is genuine. The others were changed, or signed by somebody else.\n\n- Write the names of the two manifests that you cannot trust to `/tmp/exam/release/rejected.txt`, one per line.\n- Apply the genuine manifest to the cluster.",
+      "concepts": [
+        "signatures",
+        "openssl",
+        "software-supply-chain"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The two manifests without a valid signature are named",
+          "verificationScriptFile": "q30_s1_rejected.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The genuine version is running",
+          "verificationScriptFile": "q30_s2_applied.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "31",
+      "title": "Find an image with a vulnerable library",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Supply chain",
+      "namespace": "catalog",
+      "machineHostname": "ckad9999",
+      "question": "A new hole in the library `libxml2` has just been published. Vulnerability scanners do not know it yet. Three Deployments with different images run in the namespace `catalog`, and one of these images contains the library.\n\nAn SBOM is a list of everything that is in an image. The tool Syft can create one:\n\n- `docker run --rm anchore/syft:v1.32.0 -q registry:<image> -o spdx-json`\n\nYour tasks:\n\n- Write the SBOM of the affected image in the format SPDX JSON to `/tmp/exam/sbom/affected.json`.\n- Write the version of `libxml2` in this image to `/tmp/exam/sbom/version.txt`.\n- Scale the affected Deployment to `0`. Leave the others alone.",
+      "concepts": [
+        "sbom",
+        "syft",
+        "software-supply-chain"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The SBOM of the affected image is saved",
+          "verificationScriptFile": "q31_s1_sbom.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The version of the library is correct",
+          "verificationScriptFile": "q31_s2_version.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Only the affected Deployment is scaled to 0",
+          "verificationScriptFile": "q31_s3_stopped.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "32",
+      "title": "Update the images with a known hole",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Supply chain",
+      "namespace": "storefront",
+      "machineHostname": "ckad9999",
+      "question": "The security team warns about the hole `CVE-2021-3711` in OpenSSL. Three Deployments in the namespace `storefront` run different old versions of nginx. Use Trivy to find out which of their images have this hole. The first scan also downloads its database, which takes about a minute:\n\n- `docker run --rm -v trivy:/root/.cache aquasec/trivy:0.67.2 image --scanners vuln --severity CRITICAL <image>`\n\nThen:\n\n- Write the names of all affected Deployments to `/tmp/exam/trivy/affected.txt`, one per line.\n- Update the affected Deployments to the image `nginx:1.27-alpine`. Leave the others alone.",
+      "concepts": [
+        "trivy",
+        "vulnerability-scanning",
+        "images"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The affected Deployments are named",
+          "verificationScriptFile": "q32_s1_names.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Only the affected Deployments have the new image",
+          "verificationScriptFile": "q32_s2_updated.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "33",
+      "title": "Correct a manifest with KubeLinter",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Supply chain",
+      "namespace": "feedback",
+      "machineHostname": "ckad9999",
+      "question": "KubeLinter checks manifests before they get to the cluster. It finds several problems in `/tmp/exam/lint/feedback.yaml`:\n\n- `docker run --rm -v /tmp/exam/lint:/lint stackrox/kube-linter:v0.8.3 lint /lint/feedback.yaml`\n\nCorrect the file until KubeLinter has no more complaints, and apply it. Do not switch off any of its checks. Afterwards, the application must be reachable through its Service. It does not need to write any files, and works as any user.",
+      "concepts": [
+        "static-analysis",
+        "kube-linter",
+        "security-context"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "KubeLinter finds no more problems",
+          "verificationScriptFile": "q33_s1_lint.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The application is reachable through its Service",
+          "verificationScriptFile": "q33_s2_works.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "34",
+      "title": "Judge manifests with Kubesec",
+      "category": "CKS",
+      "difficulty": "Easy",
+      "topic": "Supply chain",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Kubesec gives a manifest points for its security settings. Settings that are very dangerous make the score negative. Check the three manifests in `/tmp/exam/kubesec`:\n\n- `docker run --rm -i kubesec/kubesec:v2 scan /dev/stdin < /tmp/exam/kubesec/api.yaml`\n\nThen:\n\n- Write the name of the file with a negative score to `/tmp/exam/kubesec/critical.txt`.\n- Remove the settings that Kubesec calls `critical` from this file. Do not change anything else in it.\n- Write the new report for this file to `/tmp/exam/kubesec/report.json`.",
+      "concepts": [
+        "static-analysis",
+        "kubesec",
+        "security-context"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The file with a negative score is named",
+          "verificationScriptFile": "q34_s1_found.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The critical settings are gone, the others are unchanged",
+          "verificationScriptFile": "q34_s2_repaired.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The new report is saved",
+          "verificationScriptFile": "q34_s3_report.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "35",
+      "title": "Build an image without secrets",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Supply chain",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The folder `/tmp/exam/build` has a Dockerfile for a small status page. Whoever gets the image also gets the API key of the company. Improve the Dockerfile, and build the image `status-page:2.0` from it:\n\n- The base image has a fixed version: `busybox:1.36`.\n- From this folder, the image only contains `server.sh` and the folder `public`, in `/app` as before.\n- The API key is nowhere in the image: not in a file, not in a variable, and not in the history. It is passed when a container starts.\n- Containers run as the user `10001`.",
+      "concepts": [
+        "dockerfile",
+        "images",
+        "secrets",
+        "least-privilege"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The API key is nowhere in the image",
+          "verificationScriptFile": "q35_s1_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The image only contains the files it needs",
+          "verificationScriptFile": "q35_s2_files.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Fixed base image, and not running as root",
+          "verificationScriptFile": "q35_s3_user.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "The status page still works",
+          "verificationScriptFile": "q35_s4_works.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "36",
+      "title": "Only allow encrypted connections with Istio",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "mesh-shop",
+      "machineHostname": "ckad9999",
+      "question": "The company is going to use the service mesh Istio. This cluster already has its resource type `PeerAuthentication`, but not Istio itself. So you prepare the objects, and nothing will act on them yet.\n\n- In the namespace `mesh-shop`, all Pods only accept connections with mutual TLS. Name the object `default`.\n- There is one exception. A monitoring system outside of the mesh reads the port `9090` of the Pods with the label `app: payment`. This port also accepts connections without encryption, but their other ports do not. Name the object `payment`.\n\n`kubectl explain peerauthentication.spec --recursive` shows the fields.",
+      "concepts": [
+        "istio",
+        "mutual-tls",
+        "service-mesh",
+        "pod-to-pod-encryption"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "All Pods of the namespace need mutual TLS",
+          "verificationScriptFile": "q36_s1_namespace.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Only the port 9090 of payment is an exception",
+          "verificationScriptFile": "q36_s2_payment.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "37",
+      "title": "Let Pods prove who they are with Cilium",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "mesh-bank",
+      "machineHostname": "ckad9999",
+      "question": "Cilium is a network plugin with its own type of network policies. This cluster has the resource type `CiliumNetworkPolicy`, but not Cilium itself. So you prepare the policy, and nothing will act on it yet.\n\nCreate a CiliumNetworkPolicy named `ledger` in the namespace `mesh-bank`:\n\n- It applies to the Pods with the label `app: ledger`.\n- Only Pods with the label `app: payments` in the same namespace may connect to them, and only to the TCP port `8443`.\n- Both sides have to prove who they are (mutual authentication).\n\n`kubectl explain ciliumnetworkpolicy.spec --recursive` shows the fields.",
+      "concepts": [
+        "cilium",
+        "network-policies",
+        "mutual-authentication",
+        "pod-to-pod-encryption"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Only payments may connect to ledger",
+          "verificationScriptFile": "q37_s1_who.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Only the port 8443 is open",
+          "verificationScriptFile": "q37_s2_port.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Both sides have to prove who they are",
+          "verificationScriptFile": "q37_s3_authentication.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "38",
+      "title": "Close what a machine does not need",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Some things on this machine make it easier to attack. They are all in the folder `/opt/practice`:\n\n- A program that nobody needs any more listens on the TCP port `7070`. Find out which file it was started from, stop the program, and delete this file. The other programs in the same folder are not running. Leave them there.\n- One of the programs in `/opt/practice/tools` always runs with the rights of root, no matter who starts it. Take this special right away, but keep the program.\n- `/opt/practice/etc/mail.conf` contains a password. Only its owner may read and change this file, and nobody else has any rights.",
+      "concepts": [
+        "system-hardening",
+        "attack-surface",
+        "linux",
+        "file-permissions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The program is stopped, and its file is deleted",
+          "verificationScriptFile": "q38_s1_port.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "No program runs with special rights",
+          "verificationScriptFile": "q38_s2_suid.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Only the owner may use the file with the password",
+          "verificationScriptFile": "q38_s3_file.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "39",
+      "title": "Harden the settings of a container engine",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The file `/tmp/exam/engine/daemon.json` is a copy of the settings of Docker on a build machine. Improve it:\n\n- Containers in the default network cannot reach each other.\n- Programs in a container can never get more privileges than they have at the start.\n- Containers keep running while Docker itself is restarted.\n- Docker only talks to registries over encrypted connections.\n- The log of a container has at most `3` files with `10` megabytes each.\n\nThe other settings stay as they are. You do not have to restart anything. This command tells you if Docker accepts the file:\n\n- `dockerd --validate --config-file=/tmp/exam/engine/daemon.json`",
+      "concepts": [
+        "docker",
+        "cis-benchmark",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Containers are separated and cannot get more privileges",
+          "verificationScriptFile": "q39_s1_containers.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Docker only uses encrypted connections to registries",
+          "verificationScriptFile": "q39_s2_registries.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Containers survive a restart, and their logs stay small",
+          "verificationScriptFile": "q39_s3_running.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "Docker accepts the file, and the other settings are the same",
+          "verificationScriptFile": "q39_s4_valid.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "40",
+      "title": "Decide who gets a certificate",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Three people have asked for a certificate to access this cluster, each with a CertificateSigningRequest. The names of the requests do not say who has sent them.\n\nOne of the three would become an administrator, because they have added a group to their request that has all rights in this cluster.\n\n- Find this request and deny it.\n- Approve the other two.\n- Write the certificate that `mia` gets to `/tmp/exam/requests/mia.crt`.",
+      "concepts": [
+        "certificate-signing-requests",
+        "authentication",
+        "rbac"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The dangerous request is denied",
+          "verificationScriptFile": "q40_s1_denied.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The other two requests are approved",
+          "verificationScriptFile": "q40_s2_approved.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The certificate of mia is saved",
+          "verificationScriptFile": "q40_s3_certificate.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "41",
+      "title": "Forbid shells in production",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Threat detection",
+      "namespace": "bakery-prod",
+      "machineHostname": "ckad9999",
+      "question": "Nobody should open a shell in a container of a production system any more. The namespaces of these systems have the label `stage=production`. Create a ValidatingAdmissionPolicy and a ValidatingAdmissionPolicyBinding, both with the name `no-shells`:\n\n- In all namespaces with the label `stage=production`, `kubectl exec` and `kubectl attach` are refused.\n- The message is `Shells are not allowed in production`.\n- Everything else still works there, and nothing changes in other namespaces.\n\nYou can test it with the Pod `oven`, which exists in the namespaces `bakery-prod` and `bakery-test`.",
+      "concepts": [
+        "validating-admission-policy",
+        "runtime-security",
+        "admission-control"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "kubectl exec is refused in production",
+          "verificationScriptFile": "q41_s1_exec.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "kubectl attach is refused in production",
+          "verificationScriptFile": "q41_s2_attach.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Everything else still works",
+          "verificationScriptFile": "q41_s3_others.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "42",
+      "title": "Clean up before you enforce a standard",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "legacy",
+      "machineHostname": "ckad9999",
+      "question": "From now on, the namespace `legacy` should only accept Pods that meet the Pod Security Standard `baseline`. Some of its five Deployments do not. Nobody needs those any more.\n\n- Find the Deployments whose Pods violate `baseline`, and delete them. Keep all others, even if they look suspicious.\n- Then set up the namespace so that `baseline` is enforced.",
+      "concepts": [
+        "pod-security-standards",
+        "pod-security-admission"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Only the Deployments that violate the standard are gone",
+          "verificationScriptFile": "q42_s1_deleted.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The namespace refuses Pods that violate baseline",
+          "verificationScriptFile": "q42_s2_enforced.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "43",
+      "title": "Give a container only the secret it needs",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "mailing",
+      "machineHostname": "ckad9999",
+      "question": "The application `sender` in the namespace `mailing` only needs the key `password` of the Secret `smtp`. But it gets the whole Secret, as files and also as environment variables. Change the Deployment:\n\n- The folder `/etc/smtp` only contains the file `password`.\n- Only the group of the Pod can read this file, together with its owner. Its mode is `0440`.\n- No key of the Secret is available as an environment variable.\n\nDo not change the Secret, the user or the group of the Pod.",
+      "concepts": [
+        "secrets",
+        "volumes",
+        "least-privilege"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The container only sees the file password",
+          "verificationScriptFile": "q43_s1_files.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The file has the mode 0440",
+          "verificationScriptFile": "q43_s2_mode.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The Secret is not in the environment",
+          "verificationScriptFile": "q43_s3_environment.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "44",
+      "title": "Hide internal tools from the outside",
+      "category": "CKS",
+      "difficulty": "Easy",
+      "topic": "Networking",
+      "namespace": "office-tools",
+      "machineHostname": "ckad9999",
+      "question": "Three Services in the namespace `office-tools` can be reached from outside of the cluster. For `website`, this is intended. But `dashboard` and `queue-admin` are internal tools, which only need to be reachable from inside the cluster.\n\nChange these two Services accordingly. They must keep their names and ports, so that nothing changes for the users inside the cluster. Leave `website` as it is.",
+      "concepts": [
+        "services",
+        "network-exposure",
+        "attack-surface"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The internal tools are closed to the outside",
+          "verificationScriptFile": "q44_s1_internal.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "They still work inside the cluster, and website is unchanged",
+          "verificationScriptFile": "q44_s2_works.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "45",
+      "title": "Issue a certificate for several names",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "namespace": "office",
+      "machineHostname": "ckad9999",
+      "question": "Your company has its own certificate authority (CA). Its certificate and key are `/tmp/exam/ca/ca.crt` and `/tmp/exam/ca/ca.key`.\n\nAn internal registry needs a certificate that this CA has signed:\n\n- Create a new private key `/tmp/exam/ca/registry.key` and the certificate `/tmp/exam/ca/registry.crt`.\n- The certificate is valid for the names `registry.internal` and `registry.office.svc`, and for the IP address `10.20.30.40`.\n- It is valid for `90` days.\n- It can only be used for a server, and not to sign other certificates.\n- Store both files in the TLS Secret `registry-tls` in the namespace `office`.",
+      "concepts": [
+        "tls",
+        "openssl",
+        "certificates",
+        "secrets"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The certificate is signed by the CA and belongs to the key",
+          "verificationScriptFile": "q45_s1_signed.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "It is valid for both names and the address",
+          "verificationScriptFile": "q45_s2_names.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "It is valid for 90 days and only for a server",
+          "verificationScriptFile": "q45_s3_limits.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "The Secret contains the certificate and the key",
+          "verificationScriptFile": "q45_s4_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "46",
+      "title": "Sort out a folder full of certificates",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "An employee has left the company, and in the folder `/tmp/exam/found/` you find their certificates and keys. The names of the files say nothing about their content. The certificate of your cluster's CA is `/tmp/exam/found/ca.crt`.\n\n- The API server treats members of the group `system:masters` as administrators. For client certificates, the group is the organization (`O`). Write the file name of the certificate that gives these rights to `/tmp/exam/answers/admin.txt`.\n- Write the file name of the key that belongs to this certificate to `/tmp/exam/answers/key.txt`.\n- One certificate was not signed by the CA of the cluster and is therefore harmless. Write its file name to `/tmp/exam/answers/foreign.txt`.",
+      "concepts": [
+        "certificates",
+        "openssl",
+        "authentication",
+        "incident-response"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The certificate with administrator rights is found",
+          "verificationScriptFile": "q46_s1_admin.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Its key is found",
+          "verificationScriptFile": "q46_s2_key.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The certificate of another CA is found",
+          "verificationScriptFile": "q46_s3_foreign.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "47",
+      "title": "Find containers without a syscall filter",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "workshop",
+      "machineHostname": "ckad9999",
+      "question": "In the namespace `workshop`, every container has to run with the default seccomp profile of the container runtime. The person who set this up was sure that it was done, but some containers still run without any filter.\n\n- Find out which containers of the Deployments `lathe`, `drill` and `press` do not use the profile `RuntimeDefault`.\n- Change the Deployments, so that every container uses it.\n- Do not change the images, the commands or the number of containers.",
+      "concepts": [
+        "seccomp",
+        "security-context",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "All containers of lathe use the default profile",
+          "verificationScriptFile": "q47_s1_lathe.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "All containers of drill use the default profile",
+          "verificationScriptFile": "q47_s2_drill.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "All containers of press use the default profile",
+          "verificationScriptFile": "q47_s3_press.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "48",
+      "title": "Let several groups in with one rule",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Networking",
+      "namespace": "billing",
+      "machineHostname": "ckad9999",
+      "question": "In the namespace `billing`, every Pod can reach the Pod `ledger` (label `app=ledger`), which holds all invoices. It listens on port `8080`.\n\nCreate one NetworkPolicy named `ledger-access` in this namespace:\n\n- Pods in `billing` with the label `role=api` or `role=worker` may reach `ledger` on port `8080`.\n- A Pod that has a label with the key `suspended` may not, no matter what the value is and which role the Pod has.\n- Nothing else may reach `ledger`, and other Pods are not affected.\n- Use a single rule with a single `podSelector` for this, so that new roles only have to be added in one place.",
+      "concepts": [
+        "network-policies",
+        "label-selectors",
+        "match-expressions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The policy has one rule with one selector",
+          "verificationScriptFile": "q48_s1_rule.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "api and worker reach the ledger",
+          "verificationScriptFile": "q48_s2_allowed.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Everything else is blocked",
+          "verificationScriptFile": "q48_s3_blocked.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    }
+  ]
+}

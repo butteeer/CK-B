@@ -25,10 +25,17 @@ if [[ "$POLICY_TYPES" != *"Egress"* ]]; then
   exit 1
 fi
 
-# Check if it denies traffic to API server IP
-API_SERVER_IP=$(kubectl get svc kubernetes -n default -o jsonpath='{.spec.clusterIP}')
-if ! kubectl get networkpolicy "$POLICY_NAME" -n "$NAMESPACE" -o json | grep -q "$API_SERVER_IP"; then
-  echo "❌ NetworkPolicy does not target the API server IP ($API_SERVER_IP)"
+# Check if it mentions the API server, by the IP of its Service or by its own IP
+SERVICE_IP=$(kubectl get svc kubernetes -n default -o jsonpath='{.spec.clusterIP}')
+ENDPOINT_IP=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}')
+if ! kubectl get networkpolicy "$POLICY_NAME" -n "$NAMESPACE" -o json | grep -qF -e "$SERVICE_IP" -e "$ENDPOINT_IP"; then
+  echo "❌ NetworkPolicy does not target the API server ($SERVICE_IP or $ENDPOINT_IP)"
+  exit 1
+fi
+
+# Check if pods with the label role=admin still have access
+if ! kubectl exec -n "$NAMESPACE" admin-pod -- nc -z -w 3 "$SERVICE_IP" 443 &> /dev/null; then
+  echo "❌ Pod 'admin-pod' cannot access the API server"
   exit 1
 fi
 

@@ -18,7 +18,8 @@ RUN apt-get update && apt-get install -y \
     bash-completion\
     nano \
     docker.io\
-    jq
+    jq \
+    bc
 
 # Accept build-time architecture argument
 ARG TARGETARCH
@@ -42,6 +43,9 @@ RUN curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/s
 
 #override docker daemon to use cfg2group
 RUN echo '{ "exec-opts": ["native.cgroupdriver=cgroupfs"] }' > /etc/docker/daemon.json
+
+# Docker cannot start containers when its data is on the overlay filesystem of this container
+VOLUME /var/lib/docker
 
 # Set up SSH server
 RUN mkdir -p /var/run/sshd
@@ -72,11 +76,15 @@ RUN chown -R candidate: /home/candidate/.kube /home/candidate/.minikube
 
 # Copy exam environment scripts
 COPY scripts/prepare-exam-env.sh /usr/local/bin/prepare-exam-env
+COPY scripts/prepare-question-env.sh /usr/local/bin/prepare-question-env
 COPY scripts/cleanup-exam-env.sh /usr/local/bin/cleanup-exam-env
+COPY scripts/start.sh /usr/local/bin/start-jumphost
 
 # Make scripts executable
 RUN chmod +x /usr/local/bin/prepare-exam-env
+RUN chmod +x /usr/local/bin/prepare-question-env
 RUN chmod +x /usr/local/bin/cleanup-exam-env
+RUN chmod +x /usr/local/bin/start-jumphost
 
 RUN mkdir -p /tmp/exam-env
 
@@ -100,5 +108,5 @@ RUN useradd -r -s /usr/sbin/nologin sshd
 
 ENV CLUSTER_NAME=cluster
 
-# Start SSH and Minikube on container start
-CMD ["/bin/bash", "-c", "service ssh start && dockerd & tail -f /dev/null"]
+# Start SSH and Docker on container start
+CMD ["/usr/local/bin/start-jumphost"]

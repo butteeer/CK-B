@@ -24,29 +24,26 @@ if [[ "$chart" != *"redis"* ]]; then
   exit 1
 fi
 
-# Check if the values were applied correctly
+# Check what the chart created. It ignores values that it does not know
 # 1. Check password
-password_set=$(helm get values cache-db -n default -o json | jq -r '.password // empty')
-if [ -z "$password_set" ] || [ "$password_set" != "password123" ]; then
+password_set=$(kubectl get secret -n default -l app.kubernetes.io/instance=cache-db -o json | jq -r '.items[].data["redis-password"] // empty' | base64 -d)
+if [ "$password_set" != "password123" ]; then
   echo "❌ Redis password is not set to 'password123'"
   exit 1
 fi
 
 # 2. Check persistence
-persistence_enabled=$(helm get values cache-db -n default -o json | jq -r '.persistence.enabled // empty')
-if [ "$persistence_enabled" != "true" ]; then
+statefulsets=$(kubectl get statefulset -n default -l app.kubernetes.io/instance=cache-db -o json)
+if ! echo "$statefulsets" | jq -e 'any(.items[]; (.spec.volumeClaimTemplates // []) | length > 0)' > /dev/null; then
   echo "❌ Redis persistence is not enabled"
   exit 1
 fi
 
 # 3. Check resources
-memory_limit=$(helm get values cache-db -n default -o json | jq -r '.resources.limits.memory // empty')
-cpu_limit=$(helm get values cache-db -n default -o json | jq -r '.resources.limits.cpu // empty')
-
-if [ "$memory_limit" != "256Mi" ] || [ "$cpu_limit" != "100m" ]; then
+if ! echo "$statefulsets" | jq -e 'any(.items[].spec.template.spec.containers[].resources.limits; .memory == "256Mi" and .cpu == "100m")' > /dev/null; then
   echo "❌ Redis resource limits are not set correctly"
-  echo "Expected memory: 256Mi, found: $memory_limit"
-  echo "Expected cpu: 100m, found: $cpu_limit"
+  echo "Expected memory: 256Mi and cpu: 100m, found:"
+  echo "$statefulsets" | jq -c '.items[].spec.template.spec.containers[].resources.limits'
   exit 1
 fi
 

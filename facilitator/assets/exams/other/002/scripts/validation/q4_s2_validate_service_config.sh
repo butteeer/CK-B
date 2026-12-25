@@ -25,10 +25,10 @@ if [ "$service_type" != "NodePort" ]; then
   exit 1
 fi
 
-# Check if the port is configured correctly
-nodeport=$(echo "$service_info" | jq -r '.spec.ports[] | select(.nodePort) | .nodePort')
-if [ "$nodeport" != "30080" ]; then
-  echo "❌ NodePort is '$nodeport', expected '30080'"
+# Check if the port is configured correctly. The chart also opens a second port for HTTPS
+nodeports=$(echo "$service_info" | jq -r '.spec.ports[].nodePort // empty')
+if ! echo "$nodeports" | grep -qx "30080"; then
+  echo "❌ NodePort is '$nodeports', expected '30080'"
   echo "Service ports configuration:"
   echo "$service_info" | jq '.spec.ports'
   exit 1

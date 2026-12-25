@@ -1,25 +1,25 @@
 #!/bin/bash
-# Validate script for Question 9, Step 1: Check if manifest file exists
+# Validate script for Question 9, Step 1: Check if the file holds the manifest of nginx:1.21.0
 
-# Check if the manifest file exists
-if [ ! -f /tmp/exam/q9/manifest.json ]; then
-  echo "❌ Manifest file does not exist at /tmp/exam/q9/manifest.json"
+file=/tmp/exam/q9/manifest.json
+if [ ! -s "$file" ] || ! jq empty "$file" 2> /dev/null; then
+  echo "❌ There is no valid manifest at $file"
   exit 1
 fi
 
-# Check if the manifest file has valid content
-grep -q "\"mediaType\"" /tmp/exam/q9/manifest.json
+# The manifest does not contain the name of the image, so compare it with the one in the registry
+digests=$(docker manifest inspect nginx:1.21.0 | jq -r '.manifests[].digest')
+if [ -z "$digests" ]; then
+  echo "❌ The manifest could not be read from the registry"
+  exit 1
+fi
 
-if [ $? -eq 0 ]; then
-  # Verify it's for nginx:1.21.0
-  if grep -q "nginx:1.21.0" /tmp/exam/q9/manifest.json || grep -q "\"name\":\"nginx\"" /tmp/exam/q9/manifest.json; then
-    echo "✅ Manifest file exists with valid content for nginx:1.21.0"
-    exit 0
-  else
-    echo "❌ Manifest file exists but does not appear to be for nginx:1.21.0"
+for digest in $digests; do
+  if ! grep -q "$digest" "$file"; then
+    echo "❌ The file is not the manifest of nginx:1.21.0"
     exit 1
   fi
-else
-  echo "❌ Manifest file exists but does not have valid manifest content"
-  exit 1
-fi 
+done
+
+echo "✅ The file holds the manifest of nginx:1.21.0"
+exit 0

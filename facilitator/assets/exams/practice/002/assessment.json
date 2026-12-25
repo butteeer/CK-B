@@ -1,0 +1,2256 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Repair name resolution in the cluster",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "source": {
+        "name": "Saif-hadd/Kubernetes-Troubleshooting-Lab",
+        "url": "https://github.com/Saif-hadd/Kubernetes-Troubleshooting-Lab",
+        "license": "MIT"
+      },
+      "namespace": "kube-system",
+      "machineHostname": "ckad9999",
+      "question": "Applications report that they can no longer find each other. Looking up any Service name fails, for example from the Pod `probe` in the namespace `lookup`:\n\n- `kubectl exec probe -n lookup -- nslookup kubernetes.default.svc.cluster.local`\n\nFind the cause in the namespace `kube-system` and repair it. Do not change the CoreDNS Deployment or its ConfigMap.",
+      "concepts": [
+        "troubleshooting",
+        "coredns",
+        "dns"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The DNS Service has working endpoints",
+          "verificationScriptFile": "q1_s1_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Pod probe can look up a Service",
+          "verificationScriptFile": "q1_s2_lookup.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Get a Pod past its init container",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Troubleshooting",
+      "source": {
+        "name": "Saif-hadd/Kubernetes-Troubleshooting-Lab",
+        "url": "https://github.com/Saif-hadd/Kubernetes-Troubleshooting-Lab",
+        "license": "MIT"
+      },
+      "namespace": "startup",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `ledger` in the namespace `startup` never becomes ready. Its init container keeps failing.\n\nRead the logs of the init container to find out what it needs, and fix it in the ConfigMap `ledger-config`. Do not change the Deployment's init container.",
+      "concepts": [
+        "troubleshooting",
+        "init-container",
+        "configmaps"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The ConfigMap has the value that is needed",
+          "verificationScriptFile": "q2_s1_config.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The Deployment is ready with its original init container",
+          "verificationScriptFile": "q2_s2_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Stop a container from being killed",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "source": {
+        "name": "Saif-hadd/Kubernetes-Troubleshooting-Lab",
+        "url": "https://github.com/Saif-hadd/Kubernetes-Troubleshooting-Lab",
+        "license": "MIT"
+      },
+      "namespace": "imports",
+      "machineHostname": "ckad9999",
+      "question": "The container of the Deployment `importer` in the namespace `imports` is killed again and again. It loads about 60 MB of data into memory when it starts.\n\n- Write the reason Kubernetes gives for the last termination of the container to `/tmp/exam/importer/reason.txt` (one word).\n- Set the memory request of the container to `64Mi` and its memory limit to `128Mi`.",
+      "concepts": [
+        "troubleshooting",
+        "resource-limits",
+        "oomkilled"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The reason is found",
+          "verificationScriptFile": "q3_s1_reason.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Memory request and limit are set",
+          "verificationScriptFile": "q3_s2_memory.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The new Pod keeps running",
+          "verificationScriptFile": "q3_s3_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Expose an application by its port name",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Networking",
+      "source": {
+        "name": "theplatformlab/CKA-Certified-Kubernetes-Administrator",
+        "url": "https://github.com/theplatformlab/CKA-Certified-Kubernetes-Administrator",
+        "license": "MIT"
+      },
+      "namespace": "catalog",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `catalog` in the namespace `catalog` runs nginx on port `80`, but its container port has no name and nothing exposes it.\n\n- Give the container port `80` the name `web`.\n- Create a Service named `catalog` of type `NodePort`. It listens on port `8080`, sends traffic to the port named `web`, and uses node port `30180`.",
+      "concepts": [
+        "services",
+        "nodeport",
+        "named-ports"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The container port is named web",
+          "verificationScriptFile": "q4_s1_port.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The Service uses the port name and node port 30180",
+          "verificationScriptFile": "q4_s2_service.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Both Pods receive traffic",
+          "verificationScriptFile": "q4_s3_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Use a disk that belongs to one node",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Storage",
+      "source": {
+        "name": "theplatformlab/CKA-Certified-Kubernetes-Administrator",
+        "url": "https://github.com/theplatformlab/CKA-Certified-Kubernetes-Administrator",
+        "license": "MIT"
+      },
+      "namespace": "edge",
+      "machineHostname": "ckad9999",
+      "question": "One worker node has the label `disk=fast`. Make its directory `/tmp` available as storage.\n\n- Create a StorageClass `node-disk` without automatic provisioning (`kubernetes.io/no-provisioner`). Volumes must only be bound once a Pod uses them.\n- Create a PersistentVolume `node-disk-1` of type `local` with `1Gi`, access mode `ReadWriteOnce`, this StorageClass and the path `/tmp`. It must only be usable on nodes with the label `disk=fast`.\n- Create a PersistentVolumeClaim `cache` in the namespace `edge` that requests `1Gi` from this StorageClass.\n- Create a Pod `cache` in the same namespace with the image `busybox:1.36` and the command `sleep 3600` that mounts the claim at `/cache`.",
+      "concepts": [
+        "storage",
+        "persistent-volumes",
+        "node-affinity"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "StorageClass node-disk binds late",
+          "verificationScriptFile": "q5_s1_class.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "PersistentVolume node-disk-1 is tied to the labelled node",
+          "verificationScriptFile": "q5_s2_volume.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The Pod runs with the bound claim",
+          "verificationScriptFile": "q5_s3_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Let only the right tier through",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Networking",
+      "source": {
+        "name": "theplatformlab/CKA-Certified-Kubernetes-Administrator",
+        "url": "https://github.com/theplatformlab/CKA-Certified-Kubernetes-Administrator",
+        "license": "MIT"
+      },
+      "namespace": "data",
+      "machineHostname": "ckad9999",
+      "question": "Three namespaces run one Pod each: `client` in `web`, `client` in `jobs`, and `db` in `data`. The Pod `db` serves HTTP on port `80`.\n\nCreate a NetworkPolicy named `db-access` in the namespace `data` that applies to Pods with the label `app=db`:\n\n- Only Pods with the label `tier=backend` in the namespace `web` may connect, and only to port `80`.\n- Everything else, including the Pod in `jobs` with the same label, is blocked.\n\nThe Pods already have the labels they need.",
+      "concepts": [
+        "network-policies",
+        "namespaces"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Namespace and Pod label are required together",
+          "verificationScriptFile": "q6_s1_rule.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "web can connect, jobs cannot",
+          "verificationScriptFile": "q6_s2_traffic.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Work with a resource type you do not know",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Configuration",
+      "source": {
+        "name": "theplatformlab/CKA-Certified-Kubernetes-Administrator",
+        "url": "https://github.com/theplatformlab/CKA-Certified-Kubernetes-Administrator",
+        "license": "MIT"
+      },
+      "namespace": "platform",
+      "machineHostname": "ckad9999",
+      "question": "An operator has added its own resource type for databases to the cluster. There is no documentation, but the API describes itself.\n\n- Find the CustomResourceDefinition in the API group `platform.example` and write its full name to `/tmp/exam/crd/name.txt`.\n- Create a resource of this type named `orders` in the namespace `platform`, with the engine `postgres`, `2` copies and `10Gi` of storage. Find out what the fields are called.",
+      "concepts": [
+        "custom-resource-definitions",
+        "kubectl-explain"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The CustomResourceDefinition is found",
+          "verificationScriptFile": "q7_s1_name.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The resource orders has the right values",
+          "verificationScriptFile": "q7_s2_resource.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Combine settings and a password in one folder",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Storage",
+      "source": {
+        "name": "zeborg/kubekosh",
+        "url": "https://github.com/zeborg/kubekosh",
+        "license": "Apache-2.0"
+      },
+      "namespace": "combined",
+      "machineHostname": "ckad9999",
+      "question": "The namespace `combined` has a ConfigMap `app-settings` with the key `mode` and a Secret `app-login` with the key `password`.\n\nCreate a Pod named `reader` in this namespace with the image `busybox:1.36` and the command `sleep 3600`. Both values must appear as files in the same folder, using a single volume:\n\n- `/etc/app/mode`\n- `/etc/app/login/password`",
+      "concepts": [
+        "projected-volumes",
+        "configmaps",
+        "secrets"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "One projected volume holds both sources",
+          "verificationScriptFile": "q8_s1_volume.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Both files have the right content",
+          "verificationScriptFile": "q8_s2_files.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Give a new colleague access with a certificate",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "namespace": "team-a",
+      "machineHostname": "ckad9999",
+      "question": "Your colleague `mira` needs access to the cluster. A private key and a signing request (CSR) for the user `mira` are in `/tmp/exam/mira/`.\n\n- Create a CertificateSigningRequest named `mira` from `/tmp/exam/mira/mira.csr`, for client authentication with the signer `kubernetes.io/kube-apiserver-client`, and approve it.\n- Save the issued certificate as `/tmp/exam/mira/mira.crt`.\n- Allow the user `mira` to `get` and `list` Deployments in the namespace `team-a`, and nothing else. Use a Role `deployment-viewer` and a RoleBinding `mira-deployments`.",
+      "concepts": [
+        "certificates",
+        "rbac",
+        "authentication"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The request is approved",
+          "verificationScriptFile": "q9_s1_approved.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The certificate belongs to the key and to mira",
+          "verificationScriptFile": "q9_s2_certificate.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "mira can only read Deployments",
+          "verificationScriptFile": "q9_s3_access.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Send two paths to two applications",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Networking",
+      "namespace": "store",
+      "machineHostname": "ckad9999",
+      "question": "The namespace `store` has two Services: `front` and `api`. Both listen on port `80`.\n\nCreate an Ingress named `store` with the class `traefik` for the host `store.example`:\n\n- Requests to `/api` and everything below it go to the Service `api`.\n- All other requests go to the Service `front`.",
+      "concepts": [
+        "ingress",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Ingress has both paths for store.example",
+          "verificationScriptFile": "q10_s1_rules.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Requests reach the right application",
+          "verificationScriptFile": "q10_s2_traffic.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Run an agent on every node",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Scheduling",
+      "namespace": "agents",
+      "machineHostname": "ckad9999",
+      "question": "One worker node is reserved with the taint `dedicated=database:NoSchedule`.\n\nCreate a DaemonSet named `node-agent` in the namespace `agents` with the image `busybox:1.36` and the command `sleep 86400`. One Pod must run on every node, including the reserved one.\n\n- Tolerate exactly this taint, not all taints.\n- Do not remove the taint from the node.",
+      "concepts": [
+        "daemonsets",
+        "taints",
+        "tolerations"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Only the taint of the reserved node is tolerated",
+          "verificationScriptFile": "q11_s1_toleration.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "A Pod runs on every node, and the taint is still there",
+          "verificationScriptFile": "q11_s2_everywhere.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Rescue the data of a deleted claim",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Storage",
+      "namespace": "billing",
+      "machineHostname": "ckad9999",
+      "question": "Someone deleted the PersistentVolumeClaim of the billing database. The PersistentVolume `billing-data` still has the data because of its reclaim policy, but its status is `Released` and no new claim can use it.\n\n- Make the PersistentVolume `billing-data` available again. Do not delete it.\n- Create a PersistentVolumeClaim `billing` in the namespace `billing` with `1Gi`, access mode `ReadWriteOnce` and the StorageClass `manual` that is bound to exactly this volume.",
+      "concepts": [
+        "storage",
+        "persistent-volumes",
+        "reclaim-policy"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The claim billing is bound to billing-data",
+          "verificationScriptFile": "q12_s1_bound.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "It is still the original volume, and its data is kept",
+          "verificationScriptFile": "q12_s2_kept.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "Undo a failed release",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Workloads",
+      "namespace": "release",
+      "machineHostname": "ckad9999",
+      "question": "A new version of the Deployment `portal` in the namespace `release` was rolled out, but its Pods do not start.\n\n- Go back to the previous version.\n- Then make sure that at most `1` extra Pod is created during future updates and that no Pod may be unavailable.",
+      "concepts": [
+        "deployments",
+        "rollback"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The previous version runs with 3 replicas",
+          "verificationScriptFile": "q13_s1_image.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Updates add 1 Pod at most and keep all Pods available",
+          "verificationScriptFile": "q13_s2_strategy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Keep a volume when its claim is deleted",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Storage",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "accounts",
+      "machineHostname": "ckad9999",
+      "question": "The Pod `bookkeeper` in the namespace `accounts` stores its data in the claim `books`. At the moment, the volume behind it would be deleted together with the claim.\n\n- Change this for the existing volume, so that it stays when somebody deletes the claim. The Pod has to keep running.\n- Create a StorageClass named `keep` that does the same for new volumes. It uses the same provisioner and volume binding mode as the class `local-path`. It must not become the default class.",
+      "concepts": [
+        "storage",
+        "reclaim-policy",
+        "storage-class"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The volume of the claim books is kept",
+          "verificationScriptFile": "q14_s1_volume.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The StorageClass keep has the right settings",
+          "verificationScriptFile": "q14_s2_class.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The default class is still local-path",
+          "verificationScriptFile": "q14_s3_default.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "Bind a claim to an existing volume",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Storage",
+      "source": {
+        "name": "Manoj-engineer/k8squest",
+        "url": "https://github.com/Manoj-engineer/k8squest",
+        "license": "Apache-2.0"
+      },
+      "namespace": "archive",
+      "machineHostname": "ckad9999",
+      "question": "The Pod of the Deployment `records` in the namespace `archive` is Pending. Its claim `records` should use the existing volume `archive-disk`, but the two do not fit together.\n\nFind out why, and get the claim bound to the volume. The claim keeps its name. Do not change the volume or the Deployment.",
+      "concepts": [
+        "storage",
+        "persistent-volumes",
+        "access-modes",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The claim is bound to archive-disk",
+          "verificationScriptFile": "q15_s1_bound.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Deployment has a ready Pod",
+          "verificationScriptFile": "q15_s2_running.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The volume was not changed",
+          "verificationScriptFile": "q15_s3_volume.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "title": "Scale up quickly and down slowly",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Workloads",
+      "namespace": "tickets",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `tickets` in the namespace `tickets` gets short waves of visitors. Create a HorizontalPodAutoscaler named `tickets` for it:\n\n- It keeps between `2` and `6` Pods and aims for an average CPU utilization of `60` percent.\n- It only scales down after the load has been low for `10` minutes, and then removes at most `1` Pod per minute.\n\nLeave the rules for scaling up as they are.",
+      "concepts": [
+        "autoscaling",
+        "horizontal-pod-autoscaler"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "It scales the Deployment between 2 and 6 Pods",
+          "verificationScriptFile": "q16_s1_range.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "It aims for 60 percent CPU",
+          "verificationScriptFile": "q16_s2_cpu.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "It scales down slowly",
+          "verificationScriptFile": "q16_s3_down.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "title": "Repair an autoscaler that does nothing",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "media",
+      "machineHostname": "ckad9999",
+      "question": "The HorizontalPodAutoscaler `thumbnails` in the namespace `media` should keep between 2 and 5 Pods of the Deployment `thumbnails`. It shows no CPU value and has never changed anything.\n\nThere are two causes. Find and repair both. The container of the Deployment should request `50m` CPU. Do not change the limits or the target of the autoscaler.\n\nAfter the repair, it can take about a minute until the autoscaler shows a value.",
+      "concepts": [
+        "troubleshooting",
+        "autoscaling",
+        "horizontal-pod-autoscaler",
+        "resource-requests"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The autoscaler points to the Deployment",
+          "verificationScriptFile": "q17_s1_target.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The container requests 50m CPU",
+          "verificationScriptFile": "q17_s2_request.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The autoscaler reads the CPU usage and has scaled the Deployment",
+          "verificationScriptFile": "q17_s3_active.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "title": "Forward a zone to another DNS server",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Networking",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "corp",
+      "machineHostname": "ckad9999",
+      "question": "All names that end in `corp.example` are answered by the company's own DNS server. It runs behind the Service `corp-dns` in the namespace `corp`. The DNS server of the cluster does not know about it yet, so this lookup fails:\n\n- `kubectl exec probe -n corp -- nslookup intranet.corp.example`\n\nChange the configuration of CoreDNS in the ConfigMap `coredns` in the namespace `kube-system`, so that it forwards the zone `corp.example` to that server. All other names must resolve as before.\n\nCoreDNS loads a changed configuration by itself after about a minute. Restarting its Deployment is faster.",
+      "concepts": [
+        "coredns",
+        "dns",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Pods can look up intranet.corp.example",
+          "verificationScriptFile": "q18_s1_forwarded.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Names of the cluster still resolve",
+          "verificationScriptFile": "q18_s2_others.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "title": "Give a server outside the cluster a Service name",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Networking",
+      "namespace": "orders",
+      "machineHostname": "ckad9999",
+      "question": "An old database does not run in Kubernetes. You find its IP address in `/tmp/exam/database/address.txt`. It listens on port `8900`.\n\nApplications in the namespace `orders` should reach it as `legacy-db` on port `5432`, as if it were in the cluster. Create a Service named `legacy-db` without a selector, and tell it where the database is.\n\nTest it with `kubectl exec client -n orders -- wget -qO- http://legacy-db:5432`.",
+      "concepts": [
+        "services",
+        "endpoints",
+        "endpoint-slices"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Service has no selector and offers port 5432",
+          "verificationScriptFile": "q19_s1_service.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "It knows the address and port of the database",
+          "verificationScriptFile": "q19_s2_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The database answers under the new name",
+          "verificationScriptFile": "q19_s3_reachable.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "title": "Give every Pod of a StatefulSet its own name",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Networking",
+      "source": {
+        "name": "Manoj-engineer/k8squest",
+        "url": "https://github.com/Manoj-engineer/k8squest",
+        "license": "Apache-2.0"
+      },
+      "namespace": "raft",
+      "machineHostname": "ckad9999",
+      "question": "The Pods of the StatefulSet `members` in the namespace `raft` must find each other by name, for example as `members-1.peers`. The Service `members` works, but it is only for clients. The lookups between the Pods still fail:\n\n- `kubectl exec probe -n raft -- nslookup members-1.peers.raft.svc.cluster.local`\n\nFind out what the StatefulSet expects, and create what is missing:\n\n- Every Pod can be found under its own name.\n- The names already work while a Pod is not ready yet, because the Pods need each other to start.\n- The new object does not get a cluster address of its own.\n\nThe StatefulSet is correct. Do not change it, and do not restart its Pods.",
+      "concepts": [
+        "services",
+        "headless-service",
+        "statefulsets",
+        "dns"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Each Pod can be found under its own name",
+          "verificationScriptFile": "q20_s1_names.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Service is headless and does not wait for ready Pods",
+          "verificationScriptFile": "q20_s2_headless.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "21",
+      "title": "Find out why every third request fails",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "storefront",
+      "machineHostname": "ckad9999",
+      "question": "The Service `cart` in the namespace `storefront` belongs to the Deployment `cart`. Since a colleague added another Deployment to the namespace, about every third request is refused:\n\n- `kubectl exec client -n storefront -- wget -T 2 -qO- http://cart`\n\nAll Pods are running. Find the cause and correct the Service, so that it only sends requests to the Pods of the Deployment `cart`. Do not change the Deployments.",
+      "concepts": [
+        "troubleshooting",
+        "services",
+        "labels",
+        "endpoints"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Service only has the Pods of the Deployment cart",
+          "verificationScriptFile": "q21_s1_endpoints.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Ten requests in a row are answered",
+          "verificationScriptFile": "q21_s2_answers.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Both Deployments are unchanged",
+          "verificationScriptFile": "q21_s3_deployments.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "22",
+      "title": "Repair an Ingress that answers with errors",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "namespace": "blog",
+      "machineHostname": "ckad9999",
+      "question": "The website `http://blog.example/` and all pages below it should come from the Service `blog` in the namespace `blog`. Neither the start page nor `/50x.html` can be reached through the Ingress controller:\n\n- `kubectl exec client -n blog -- wget -T 3 -qO- --header 'Host: blog.example' http://traefik.kube-system/50x.html`\n\nThe Deployment and the Service are correct. Find all mistakes in the Ingress `blog` and correct them.",
+      "concepts": [
+        "troubleshooting",
+        "ingress",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Ingress is handled by the controller of this cluster",
+          "verificationScriptFile": "q22_s1_class.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "The start page is delivered",
+          "verificationScriptFile": "q22_s2_start.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Pages below it are delivered",
+          "verificationScriptFile": "q22_s3_below.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "23",
+      "title": "Close a gap in a NetworkPolicy",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Networking",
+      "namespace": "payroll",
+      "machineHostname": "ckad9999",
+      "question": "The NetworkPolicy `db` in the namespace `payroll` protects the Pod `db`. Only Pods with the label `app=report` in namespaces with the label `team=finance` should be able to reach it, and only on port `5432`.\n\nA test shows that the Pod `wiki` in the namespace `finance` gets in as well, and so does the Pod `job` in the namespace `payroll`:\n\n- `kubectl exec wiki -n finance -- wget -T 2 -qO- http://db.payroll:5432`\n\nCorrect the policy `db`. Do not add another one, and do not change any labels.",
+      "concepts": [
+        "network-policies",
+        "namespaces",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "In finance, only the Pod report gets in",
+          "verificationScriptFile": "q23_s1_finance.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Pods in other namespaces stay out, even with the label",
+          "verificationScriptFile": "q23_s2_payroll.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Only port 5432 is open, in a single policy",
+          "verificationScriptFile": "q23_s3_port.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "24",
+      "title": "Move an Ingress to the Gateway API",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Networking",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "booking",
+      "machineHostname": "ckad9999",
+      "question": "The Ingress `booking` in the namespace `booking` should be replaced by the Gateway API. Look at its rules and create the same with these objects in the same namespace:\n\n- A Gateway named `booking` with the class `edge` and one listener. It accepts HTTPS on port `443` for the host of the Ingress, and ends TLS with the same certificate.\n- An HTTPRoute named `booking` that is attached to this Gateway and sends the same paths to the same Services.\n\nDelete the Ingress when you are done. No Gateway controller runs in this cluster, so the Gateway does not get an address. Only the objects are checked.",
+      "concepts": [
+        "gateway-api",
+        "ingress",
+        "tls"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Gateway ends TLS for the host",
+          "verificationScriptFile": "q24_s1_gateway.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The HTTPRoute sends both paths to the right Services",
+          "verificationScriptFile": "q24_s2_route.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The Ingress is gone",
+          "verificationScriptFile": "q24_s3_ingress.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "25",
+      "title": "Send a few visitors to the new version",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Networking",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "radio",
+      "machineHostname": "ckad9999",
+      "question": "The HTTPRoute `player` in the namespace `radio` sends all requests to the Service `player`. The next version is ready behind the Service `player-next`, also on port `80`. Change the HTTPRoute:\n\n- Requests with the header `X-Preview: yes` always go to `player-next`.\n- Of all other requests, `95` percent go to `player` and `5` percent to `player-next`.\n\nKeep the host name and the Gateway. No Gateway controller runs in this cluster, so only the object is checked.",
+      "concepts": [
+        "gateway-api",
+        "canary",
+        "traffic-splitting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Requests with the header go to player-next",
+          "verificationScriptFile": "q25_s1_header.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "All others are split 95 to 5",
+          "verificationScriptFile": "q25_s2_split.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Host name and Gateway are unchanged",
+          "verificationScriptFile": "q25_s3_kept.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "26",
+      "title": "Bring a shop back online",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "After a rushed release, nothing works any more in the namespace `shop`. It has the Deployments `shop-web` and `shop-api`, each with a Service of the same name. Find and repair all four mistakes, so that both answer:\n\n- `kubectl exec client -n shop -- wget -T 2 -qO- http://shop-web`\n- `kubectl exec client -n shop -- wget -T 2 -qO- http://shop-api`\n\nThe Secret `shop-db` is correct and must not be changed. `shop-api` still has to get `DB_PASSWORD` from it, and `shop-web` keeps its readiness probe.",
+      "concepts": [
+        "troubleshooting",
+        "deployments",
+        "services",
+        "secrets",
+        "probes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "shop-api is ready and gets the password from the Secret",
+          "verificationScriptFile": "q26_s1_api.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "shop-web is ready and still has a readiness probe",
+          "verificationScriptFile": "q26_s2_web.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Both Services answer",
+          "verificationScriptFile": "q26_s3_answers.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "27",
+      "title": "Find out why a Deployment has no Pods",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "render",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `render` in the namespace `render` should run `3` Pods, but there is not a single one. There is nothing to describe and there are no logs.\n\nFind out why, and get all three Pods running. The platform team has limited what the namespace may use, and this limit is not up for discussion. Share the allowed memory equally between the three Pods, with the same value as request and limit.",
+      "concepts": [
+        "troubleshooting",
+        "resource-quota",
+        "resource-limits"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Three Pods are ready",
+          "verificationScriptFile": "q27_s1_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Each Pod has an equal share as request and limit",
+          "verificationScriptFile": "q27_s2_memory.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The limit of the namespace is unchanged",
+          "verificationScriptFile": "q27_s3_quota.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "28",
+      "title": "Find a place for a Pending Pod",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Scheduling",
+      "namespace": "cache",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `cache` in the namespace `cache` should run two Pods on the nodes with a lot of memory, which have the label `memory=large`. Only one of the Pods is running, the other one is Pending.\n\nFind out why, and get both Pods running on different nodes. The platform team has set up the nodes on purpose, so do not change their labels or taints. The rules that are already in the Deployment must stay. The team agrees that `cache` may use nodes that are reserved for databases.",
+      "concepts": [
+        "scheduling",
+        "taints",
+        "tolerations",
+        "node-selector",
+        "anti-affinity"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Both Pods run on different nodes with a lot of memory",
+          "verificationScriptFile": "q28_s1_running.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Deployment keeps its rules and tolerates the taint",
+          "verificationScriptFile": "q28_s2_rules.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The nodes are unchanged",
+          "verificationScriptFile": "q28_s3_nodes.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "29",
+      "title": "Find out who blocks new Pods",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "namespace": "intake",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `intake` in the namespace `intake` has no Pods. Its images, limits and quotas are all fine.\n\nFind out what prevents the Pods from being created. The team `guard` has already removed the program that is responsible, and it will not come back. Remove what is left of it, so that the Pods start.\n\nAnother check, which belongs to the team `billing`, works and must stay. You may restart the Deployment `intake`, but do not delete it.",
+      "concepts": [
+        "troubleshooting",
+        "admission-control",
+        "webhooks"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Deployment has two ready Pods",
+          "verificationScriptFile": "q29_s1_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Only the leftover check is gone",
+          "verificationScriptFile": "q29_s2_webhooks.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "30",
+      "title": "Remove a namespace that will not go away",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "namespace": "old-project",
+      "machineHostname": "ckad9999",
+      "question": "Somebody deleted the namespace `old-project` a while ago, but it is still there in the state `Terminating`.\n\nFind the object that holds it up, and solve the problem at that object, so that Kubernetes can finish the deletion. The operator that used to look after these objects has been uninstalled.\n\nThe object `weekly` in the namespace `vault` has the same type and is still needed. It must not be changed, and its type must not be deleted.",
+      "concepts": [
+        "troubleshooting",
+        "namespaces",
+        "finalizers",
+        "custom-resource-definitions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The namespace is gone",
+          "verificationScriptFile": "q30_s1_gone.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The object weekly and its type are unchanged",
+          "verificationScriptFile": "q30_s2_kept.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "31",
+      "title": "Find the Pod that uses the most memory",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Observability",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "workers",
+      "machineHostname": "ckad9999",
+      "question": "The nodes are running low on memory. The namespace `workers` has four Deployments whose Pods look the same, but one of them uses far more memory than the others.\n\n- Find the Pod that uses the most memory, and write its name to `/tmp/exam/workers/pod.txt`.\n- Scale its Deployment to `0`. Leave the others alone.\n\nIf there are no measurements yet, wait a minute. The metrics server needs some time for new Pods.",
+      "concepts": [
+        "monitoring",
+        "kubectl-top",
+        "resource-usage"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The right Pod was found",
+          "verificationScriptFile": "q31_s1_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Only its Deployment is scaled to 0",
+          "verificationScriptFile": "q31_s2_scaled.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "32",
+      "title": "Read the logs of a container that crashed",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Observability",
+      "namespace": "exports",
+      "machineHostname": "ckad9999",
+      "question": "The Pod `exporter` in the namespace `exports` has the containers `app` and `uploader`. One of them crashed shortly after the start. Now both are running again.\n\n- Write the last line that this container printed before it crashed to `/tmp/exam/exports/crash.txt`.\n- Write all lines of the log of the container `app` that contain `WARN` to `/tmp/exam/exports/warnings.txt`, in the same order.",
+      "concepts": [
+        "logging",
+        "kubectl-logs",
+        "multi-container"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The message of the crash is saved",
+          "verificationScriptFile": "q32_s1_crash.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "All warnings are saved",
+          "verificationScriptFile": "q32_s2_warnings.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "33",
+      "title": "Repair a kubeconfig file",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Cluster maintenance",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "A colleague wrote the file `/tmp/exam/kubeconfig/ops.yaml` for access to this cluster. It does not work:\n\n- `kubectl --kubeconfig=/tmp/exam/kubeconfig/ops.yaml get nodes`\n\nFind and repair the three mistakes in this file. The context has to be called `ops` and must be used automatically. Do not replace the content with your own kubeconfig, but you may compare the two. Yours is in `~/.kube/kubeconfig`.",
+      "concepts": [
+        "kubeconfig",
+        "troubleshooting",
+        "authentication"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The file gives access to the cluster",
+          "verificationScriptFile": "q33_s1_works.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The context ops is used automatically and is complete",
+          "verificationScriptFile": "q33_s2_context.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "34",
+      "title": "Renew the certificate that expires first",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Cluster maintenance",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The folder `/tmp/exam/pki` has a certificate authority (`ca.crt` and `ca.key`) and four certificates that it signed, each with its key.\n\n- One certificate expires within the next 30 days. Write its file name to `/tmp/exam/pki/expires.txt`.\n- Renew it in place: sign a new certificate for the same key with the certificate authority, valid for `365` days. The subject and the alternative names must stay the same.",
+      "concepts": [
+        "certificates",
+        "openssl",
+        "cluster-maintenance"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The right certificate was found",
+          "verificationScriptFile": "q34_s1_found.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "It is valid for a year and signed by the authority",
+          "verificationScriptFile": "q34_s2_renewed.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Key, subject and alternative names are the same",
+          "verificationScriptFile": "q34_s3_same.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "35",
+      "title": "Undo a Helm upgrade and scale the release",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Helm and Kustomize",
+      "namespace": "webshop",
+      "machineHostname": "ckad9999",
+      "question": "The Helm release `webshop` in the namespace `webshop` worked until somebody upgraded it. Its chart is in `/tmp/exam/helm/webshop`.\n\n- Look at the history of the release, and go back to the revision that worked.\n- Then upgrade the release from the same chart to `3` copies (the value `replicas`). All other values of the revision that worked must stay.\n\nAll Pods must be ready at the end. Do not change the chart or the objects of the release by hand.",
+      "concepts": [
+        "helm",
+        "rollback",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The release was rolled back and upgraded with Helm",
+          "verificationScriptFile": "q35_s1_history.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Three Pods are ready",
+          "verificationScriptFile": "q35_s2_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The other values are the ones that worked",
+          "verificationScriptFile": "q35_s3_values.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "36",
+      "title": "Repair a Helm chart",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Helm and Kustomize",
+      "namespace": "reports",
+      "machineHostname": "ckad9999",
+      "question": "The Helm chart in `/tmp/exam/helm/reports` cannot be installed. `helm template reports /tmp/exam/helm/reports` shows why.\n\n- Find and repair the three mistakes in the templates. Do not change `values.yaml`.\n- Install the chart as the release `reports` in the namespace `reports`, with `2` copies (the value `replicas`).\n\nThe Pods must get the memory limit from `values.yaml`, and the ConfigMap must have both settings.",
+      "concepts": [
+        "helm",
+        "templates",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The chart can be rendered with every value",
+          "verificationScriptFile": "q36_s1_chart.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The release runs two Pods",
+          "verificationScriptFile": "q36_s2_release.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Limit and settings arrive in the cluster",
+          "verificationScriptFile": "q36_s3_objects.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "37",
+      "title": "Repair a Kustomize overlay",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Helm and Kustomize",
+      "namespace": "web-production",
+      "machineHostname": "ckad9999",
+      "question": "The folder `/tmp/exam/kustomize` has a base and the overlay `overlays/production` for a web server. The overlay cannot be built:\n\n- `kubectl kustomize /tmp/exam/kustomize/overlays/production`\n\nRepair the two mistakes in the overlay, then extend it and apply it to the cluster. Do not change the base. In the end:\n\n- All objects are in the namespace `web-production`.\n- The Deployment runs `3` Pods, as the patch in the overlay says.\n- Its image is `nginx:1.27-alpine`. Use the field `images` of Kustomize for that.",
+      "concepts": [
+        "kustomize",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The overlay can be built, and the base is unchanged",
+          "verificationScriptFile": "q37_s1_build.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The image is set with the field images",
+          "verificationScriptFile": "q37_s2_images.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Three Pods with the new image are ready",
+          "verificationScriptFile": "q37_s3_applied.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "38",
+      "title": "Add your own resource type to the cluster",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Configuration",
+      "namespace": "farm",
+      "machineHostname": "ckad9999",
+      "question": "Create a CustomResourceDefinition for greenhouses:\n\n- The API group is `farm.example`, the version `v1`, the kind `Greenhouse`, the plural `greenhouses` and the short name `gh`. Greenhouses belong to a namespace.\n- The field `spec.crop` is required. Only `tomato`, `cucumber` and `pepper` are allowed.\n- The field `spec.temperature` is a whole number from `10` to `35`. If it is missing, it becomes `22`.\n- `kubectl get greenhouses` shows the crop in an extra column named `Crop`.\n\nThen create a greenhouse named `north` in the namespace `farm` that grows `tomato`, and do not set a temperature.",
+      "concepts": [
+        "custom-resource-definitions",
+        "api-extensions",
+        "validation"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The type has the right names",
+          "verificationScriptFile": "q38_s1_type.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Wrong values are refused",
+          "verificationScriptFile": "q38_s2_rules.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "north grows tomatoes at 22 degrees",
+          "verificationScriptFile": "q38_s3_north.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "kubectl shows the crop",
+          "verificationScriptFile": "q38_s4_column.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "39",
+      "title": "Give an operator the rights it needs",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "namespace": "notes-system",
+      "machineHostname": "ckad9999",
+      "question": "The operator `notes-operator` in the namespace `notes-system` looks after objects of the type `Note`. For each Note in the namespace `office`, it should create a ConfigMap named `note-<name>`. A Note named `welcome` exists, but its ConfigMap does not.\n\nRead the logs of the operator, and correct the ClusterRole `notes-operator` until it works. There are two mistakes, and the second one only shows after you have repaired the first. Give the operator only what it needs. Do not bind it to another role, and do not change the operator.",
+      "concepts": [
+        "troubleshooting",
+        "operators",
+        "custom-resource-definitions",
+        "rbac"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The operator has created the ConfigMap",
+          "verificationScriptFile": "q39_s1_works.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The operator has only the rights it needs",
+          "verificationScriptFile": "q39_s2_minimal.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "40",
+      "title": "Back up etcd and restore a snapshot",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Cluster maintenance",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "An etcd server runs on this machine at `https://127.0.0.1:2379`. It is not the one of the cluster, so you can practice safely. The certificates for access are in `/tmp/exam/etcd/pki`: `ca.crt`, `client.crt` and `client.key`.\n\n- First, save a snapshot of the current state to `/tmp/exam/etcd/backup.db`.\n- The key `/settings/currency` was deleted by mistake. It is still in the older snapshot `/tmp/exam/etcd/yesterday.db`. Restore this snapshot into the new directory `/tmp/exam/etcd/restored`.\n- Let etcd use the new directory. The script `/tmp/exam/etcd/start-etcd.sh` stops etcd and starts it again. The directory is set in its first lines.",
+      "concepts": [
+        "etcd",
+        "backup",
+        "restore",
+        "cluster-maintenance"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The snapshot of the current state is saved",
+          "verificationScriptFile": "q40_s1_backup.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "etcd has the lost key again",
+          "verificationScriptFile": "q40_s2_restored.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "etcd uses the new directory",
+          "verificationScriptFile": "q40_s3_directory.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "41",
+      "title": "Update manifests from an older cluster",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Cluster maintenance",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "intranet",
+      "machineHostname": "ckad9999",
+      "question": "The file `/tmp/exam/manifests/intranet.yaml` comes from a much older cluster. This cluster no longer knows the API versions in it:\n\n- `kubectl apply -f /tmp/exam/manifests/intranet.yaml`\n\nUpdate the three objects in this file to API versions that this cluster offers, and apply the file. Everything else keeps its meaning. The Ingress matched `/` and everything below it.",
+      "concepts": [
+        "api-versions",
+        "cluster-upgrade",
+        "deprecations"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "CronJob and PodDisruptionBudget are in the cluster",
+          "verificationScriptFile": "q41_s1_simple.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The Ingress leads to the Service, with all pages",
+          "verificationScriptFile": "q41_s2_ingress.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The file can be applied to this cluster",
+          "verificationScriptFile": "q41_s3_file.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "42",
+      "title": "Run a job on a schedule with clear rules",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Workloads",
+      "namespace": "invoices",
+      "machineHostname": "ckad9999",
+      "question": "Create a CronJob named `send-invoices` in the namespace `invoices`. Its container uses the image `busybox:1.36` and runs `echo \"invoices sent\"`.\n\n- It starts at `02:30` from Monday to Friday, in the time zone `Europe/Berlin`.\n- A new run never starts while the last one is still busy. A run that could not start within `10` minutes is skipped.\n- A run that fails is repeated once. After `15` minutes, a run is stopped.\n- The cluster keeps the last `2` successful and the last `5` failed runs.\n\nThen start one run right away from this CronJob, as a Job named `send-invoices-now`.",
+      "concepts": [
+        "cronjobs",
+        "jobs"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "It starts at the right time",
+          "verificationScriptFile": "q42_s1_time.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Overlaps, late starts and the history follow the rules",
+          "verificationScriptFile": "q42_s2_rules.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "A run is repeated once and stopped after 15 minutes",
+          "verificationScriptFile": "q42_s3_run.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "The run started by hand is complete",
+          "verificationScriptFile": "q42_s4_now.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "43",
+      "title": "Try a new version on one Pod of a StatefulSet",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Workloads",
+      "namespace": "broker",
+      "machineHostname": "ckad9999",
+      "question": "The StatefulSet `broker` in the namespace `broker` runs three Pods with the image `nginx:1.26-alpine`. The next version is `nginx:1.27-alpine`, but at first only the Pod `broker-2` should get it.\n\nUpdate the StatefulSet so that `broker-2` runs the new image while `broker-0` and `broker-1` keep the old one, even if somebody deletes them. Do not create any other objects.",
+      "concepts": [
+        "statefulsets",
+        "rolling-update",
+        "partition"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Only broker-2 runs the new image",
+          "verificationScriptFile": "q43_s1_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The StatefulSet holds back the update of the others",
+          "verificationScriptFile": "q43_s2_partition.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "44",
+      "title": "Start a helper before the application",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Workloads",
+      "namespace": "gateway-client",
+      "machineHostname": "ckad9999",
+      "question": "The application in the Deployment `client` in the namespace `gateway-client` needs a tunnel. The tunnel has to run before the application starts, and as long as the application runs.\n\nAdd a sidecar container named `tunnel` to the Deployment, in the way that Kubernetes intends for sidecars: as an init container that is always restarted.\n\n- Image `busybox:1.36`, command `sh -c 'echo ready > /tmp/ready; exec sleep 86400'`.\n- A startup probe that runs `cat /tmp/ready`. The application must not start before it succeeds.\n\nDo not change the container `client`.",
+      "concepts": [
+        "sidecar",
+        "init-container",
+        "multi-container"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "tunnel is a sidecar with a startup probe",
+          "verificationScriptFile": "q44_s1_sidecar.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Both containers are running, and tunnel started first",
+          "verificationScriptFile": "q44_s2_running.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "45",
+      "title": "Place Pods without the scheduler",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Scheduling",
+      "namespace": "night",
+      "machineHostname": "ckad9999",
+      "question": "The Pod `report` in the namespace `night` has been Pending for hours, and there is not a single event about it. It waits for a scheduler that does not exist any more.\n\n- Create the Pod `report` again with the same labels, image and command, so that the default scheduler of the cluster takes care of it.\n- Create a Pod named `direct` in the same namespace with the image `registry.k8s.io/pause:3.9`. Place it on the node `k3d-cluster-agent-1` yourself, so that no scheduler is involved at all.",
+      "concepts": [
+        "scheduling",
+        "manual-scheduling",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Pod report is running and is otherwise the same",
+          "verificationScriptFile": "q45_s1_report.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Pod direct was placed on the node by hand",
+          "verificationScriptFile": "q45_s2_direct.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "46",
+      "title": "Look into a container without a shell",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "minimal",
+      "machineHostname": "ckad9999",
+      "question": "The container `clock` of the Pod `clock` in the namespace `minimal` has no shell and no tools, so `kubectl exec` does not help. The file `/state/session.txt` in it holds a code that exists nowhere else.\n\nWrite the code to `/tmp/exam/debug/code.txt`. The Pod must not be deleted, replaced or restarted, because the code would be lost.",
+      "concepts": [
+        "troubleshooting",
+        "kubectl-debug",
+        "ephemeral-containers"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The code is correct",
+          "verificationScriptFile": "q46_s1_code.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Pod is still the same one",
+          "verificationScriptFile": "q46_s2_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "47",
+      "title": "Write down facts about the cluster",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Observability",
+      "namespace": "gallery",
+      "machineHostname": "ckad9999",
+      "question": "Collect some facts with `kubectl` and write them to files. Each value stands on its own line.\n\n- `/tmp/exam/facts/nodes.txt`: the name and the kubelet version of every node, separated by a space and sorted by name.\n- `/tmp/exam/facts/images.txt`: all images that the Pods in the namespace `gallery` use, sorted and without duplicates.\n- `/tmp/exam/facts/newest.txt`: the name of the Pod in the namespace `gallery` that was created last.",
+      "concepts": [
+        "kubectl",
+        "jsonpath",
+        "custom-columns"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The nodes and their versions are correct",
+          "verificationScriptFile": "q47_s1_nodes.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The images are correct",
+          "verificationScriptFile": "q47_s2_images.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The newest Pod is correct",
+          "verificationScriptFile": "q47_s3_newest.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "48",
+      "title": "Switch all visitors to the new version at once",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Workloads",
+      "namespace": "forum",
+      "machineHostname": "ckad9999",
+      "question": "In the namespace `forum`, the old version runs as the Deployment `forum-blue` and the new one as `forum-green`. The Service `forum` sends all visitors to the old version.\n\n- Switch the Service to the new version, for all visitors at once. Do not delete the Service.\n- Then scale `forum-blue` to `0`, but keep it for a quick way back.",
+      "concepts": [
+        "deployments",
+        "services",
+        "blue-green"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "All requests reach the new version",
+          "verificationScriptFile": "q48_s1_green.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The old version is kept with 0 Pods",
+          "verificationScriptFile": "q48_s2_blue.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "49",
+      "title": "Let an application read its settings",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "flags",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `flags` in the namespace `flags` never becomes ready. At the start, it reads the ConfigMap `flags-settings` through the API of Kubernetes, and the answer is an error.\n\nIts logs show the reason. There is a mistake in the Role `flags-reader` and one in the RoleBinding `flags-reader`. Correct both, so that the application may read this one ConfigMap and nothing else. Do not change the Deployment.",
+      "concepts": [
+        "rbac",
+        "service-accounts",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The application has read its settings",
+          "verificationScriptFile": "q49_s1_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "It may read this ConfigMap and nothing else",
+          "verificationScriptFile": "q49_s2_minimal.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "50",
+      "title": "Empty a node that refuses",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Cluster maintenance",
+      "source": {
+        "name": "Manoj-engineer/k8squest",
+        "url": "https://github.com/Manoj-engineer/k8squest",
+        "license": "Apache-2.0"
+      },
+      "namespace": "checkout",
+      "machineHostname": "ckad9999",
+      "question": "The node `k3d-cluster-agent-1` needs new hardware. Move all Pods away from it, except those of DaemonSets, and make sure that no new ones are placed there.\n\n`kubectl drain` does not get to the end, because the PodDisruptionBudget `checkout` in the namespace `checkout` does not allow it. The team agrees that during the work, only `1` of its two Pods has to be available. Change the PodDisruptionBudget accordingly, but do not delete it. The Deployment `checkout` must still have two Pods at the end.",
+      "concepts": [
+        "drain",
+        "pod-disruption-budget",
+        "cluster-maintenance"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "One available Pod is enough for the budget",
+          "verificationScriptFile": "q50_s1_budget.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Only Pods of DaemonSets are left on the node",
+          "verificationScriptFile": "q50_s2_empty.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "Both Pods of checkout run on other nodes",
+          "verificationScriptFile": "q50_s3_moved.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "51",
+      "title": "Offer an application on an external address",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Networking",
+      "namespace": "kiosk",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `kiosk` in the namespace `kiosk` should be reachable from outside the cluster. Create a Service named `kiosk`:\n\n- Its type is `LoadBalancer`, its port is `8090`, and it sends requests to port `80` of the Pods.\n- The application must see the real address of the visitors. So requests may only go to Pods on the node where they arrive.\n\nThe Service has to get an external address. This cluster has a small load balancer that takes care of it.",
+      "concepts": [
+        "services",
+        "load-balancer",
+        "external-traffic-policy"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Service has the right type and ports",
+          "verificationScriptFile": "q51_s1_service.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Requests stay on the node where they arrive",
+          "verificationScriptFile": "q51_s2_source.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The application answers on the external address",
+          "verificationScriptFile": "q51_s3_address.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "52",
+      "title": "Give a slow application time to start",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "source": {
+        "name": "Manoj-engineer/k8squest",
+        "url": "https://github.com/Manoj-engineer/k8squest",
+        "license": "Apache-2.0"
+      },
+      "namespace": "slowstart",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `importer` in the namespace `slowstart` never becomes ready. Its application needs about 20 seconds to start, but the liveness probe already gives up before that, and the container is restarted again and again.\n\nGive the application up to `60` seconds to start, with a startup probe that asks the same address as the liveness probe. The liveness probe is right for the time after the start, so do not change it. Do not change the command either.",
+      "concepts": [
+        "troubleshooting",
+        "probes",
+        "startup-probe",
+        "liveness-probe"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The startup probe allows 60 seconds",
+          "verificationScriptFile": "q52_s1_startup.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The application is ready and was not restarted",
+          "verificationScriptFile": "q52_s2_liveness.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "53",
+      "title": "Give one Pod its own DNS settings",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Networking",
+      "source": {
+        "name": "runbook-cloud/sevzero",
+        "url": "https://github.com/runbook-cloud/sevzero",
+        "license": "Apache-2.0"
+      },
+      "namespace": "tools",
+      "machineHostname": "ckad9999",
+      "question": "Create a Pod named `resolver` in the namespace `tools` with the image `busybox:1.36` and the command `sleep 86400`. It must not use the DNS settings that Pods normally get, but only these:\n\n- Its name server is the DNS Service of the cluster, `kube-dns` in the namespace `kube-system`.\n- It only searches in the domain `tools.svc.cluster.local`.\n- A name with at least `2` dots is looked up as it is first (the option `ndots`).\n\nTest it: `kubectl exec resolver -n tools -- nslookup hammer` finds the Service `hammer`.",
+      "concepts": [
+        "dns",
+        "dns-config",
+        "pods"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Pod has the DNS settings",
+          "verificationScriptFile": "q53_s1_spec.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Pod finds the Service hammer",
+          "verificationScriptFile": "q53_s2_works.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "54",
+      "title": "Replace one file without hiding the others",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Configuration",
+      "namespace": "landing",
+      "machineHostname": "ckad9999",
+      "question": "The Deployment `landing` in the namespace `landing` runs nginx and shows a start page from the ConfigMap `start-page`. Since then, the other files that come with the image in the folder `/usr/share/nginx/html` have disappeared. For example, `/50x.html` is now \"not found\".\n\nChange the Deployment so that the start page still comes from the ConfigMap, and the other files of the image are there again. Do not change the ConfigMap or the image.",
+      "concepts": [
+        "configmaps",
+        "volumes",
+        "sub-path",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Both pages are delivered",
+          "verificationScriptFile": "q54_s1_both.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The start page still comes from the ConfigMap",
+          "verificationScriptFile": "q54_s2_source.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "55",
+      "title": "Open the nodes after maintenance",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Troubleshooting",
+      "namespace": "harbor",
+      "machineHostname": "ckad9999",
+      "question": "The maintenance of all nodes is finished, but nobody has opened them again. That is why the Pods of the Deployment `harbor` in the namespace `harbor` are Pending.\n\nFind out what keeps Pods away from each of the three nodes, and undo it. All nodes must accept new Pods again. Do not change the Deployment.",
+      "concepts": [
+        "troubleshooting",
+        "nodes",
+        "taints",
+        "cordon"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "All three nodes accept Pods again",
+          "verificationScriptFile": "q55_s1_nodes.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The Deployment has three ready Pods",
+          "verificationScriptFile": "q55_s2_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "56",
+      "title": "Find out what the cluster is built on",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Cluster maintenance",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "Kubernetes uses exchangeable parts for containers, networks and storage. Find out which ones this cluster uses, and write each answer to a file:\n\n- `/tmp/exam/parts/runtime.txt`: the container runtime of the node `k3d-cluster-agent-0` with its version, as Kubernetes reports it.\n- `/tmp/exam/parts/network.txt`: the type of the first network plugin on this node. The configuration is on the node, in the folder `/var/lib/rancher/k3s/agent/etc/cni/net.d`. On a kubeadm cluster, it would be `/etc/cni/net.d`.\n- `/tmp/exam/parts/storage.txt`: the provisioner of the default StorageClass.\n\nYou cannot log in to the node, but `kubectl debug node/...` shows you its files below `/host`.",
+      "concepts": [
+        "cni",
+        "cri",
+        "csi",
+        "kubectl-debug",
+        "nodes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The container runtime is correct",
+          "verificationScriptFile": "q56_s1_runtime.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "The network plugin is correct",
+          "verificationScriptFile": "q56_s2_network.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The provisioner is correct",
+          "verificationScriptFile": "q56_s3_storage.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "57",
+      "title": "Let a script sign in as a ServiceAccount",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "namespace": "reporting",
+      "machineHostname": "ckad9999",
+      "question": "A script outside of the cluster reads the ConfigMaps in the namespace `reporting`. It must not use your administrator account. The ServiceAccount `report-bot` in this namespace already has the right permissions.\n\nCreate a kubeconfig file `/tmp/exam/robot/report-bot.yaml` for the script:\n\n- It signs in as `report-bot`, with a token that is valid for `8` hours.\n- It works without naming a namespace: `kubectl --kubeconfig=/tmp/exam/robot/report-bot.yaml get configmaps` shows the ConfigMaps in `reporting`.\n- It is a single file that also contains the certificate of the cluster, so that the script can check who it is talking to.\n- It contains no other credentials.",
+      "concepts": [
+        "kubeconfig",
+        "service-accounts",
+        "tokens",
+        "authentication"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The file signs in as report-bot and nobody else",
+          "verificationScriptFile": "q57_s1_identity.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "ConfigMaps can be read without naming the namespace",
+          "verificationScriptFile": "q57_s2_works.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The certificate of the cluster is part of the file",
+          "verificationScriptFile": "q57_s3_certificate.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "The token is valid for 8 hours",
+          "verificationScriptFile": "q57_s4_lifetime.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "58",
+      "title": "Read what happened during the night",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "namespace": "night-shift",
+      "machineHostname": "ckad9999",
+      "question": "During the night, several Pods in the namespace `night-shift` had problems. The Pods are gone, but the cluster still knows the events.\n\n- Write a script `/tmp/exam/events/warnings.sh` that shows only the events of the type `Warning` in the namespace `night-shift`. The event that happened last must be at the bottom.\n- One Pod could not start because a volume was missing. Write its name to `/tmp/exam/events/volume.txt`.\n- For one Pod, the same warning was counted far more often than for all others. Write its name to `/tmp/exam/events/most.txt`.\n\nKubernetes only keeps events for about an hour. If they are gone, reset the question.",
+      "concepts": [
+        "events",
+        "kubectl",
+        "field-selectors",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The script shows only warnings",
+          "verificationScriptFile": "q58_s1_warnings.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The latest event is at the bottom",
+          "verificationScriptFile": "q58_s2_order.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The Pod without its volume is found",
+          "verificationScriptFile": "q58_s3_volume.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "4",
+          "description": "The Pod with the most warnings is found",
+          "verificationScriptFile": "q58_s4_most.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "59",
+      "title": "Find out why a node does not come back",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "After maintenance, the node `depot-3` stays `NotReady`, because its kubelet stops again right after it was started. You cannot reach the node from here, but a colleague has copied these files from it to `/tmp/exam/depot-3/`:\n\n- `kubelet.log`: the log of the kubelet\n- `config.yaml`: the configuration of the kubelet\n- `files.txt`: a list of files on the node\n\nFind both mistakes in `config.yaml` and correct them in this copy. The files on the node are in the right place, so only the configuration has to change. Do not change any other settings.",
+      "concepts": [
+        "kubelet",
+        "nodes",
+        "logs",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The kubelet finds the certificate of the cluster",
+          "verificationScriptFile": "q59_s1_ca.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The kubelet finds the container runtime",
+          "verificationScriptFile": "q59_s2_runtime.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Both mistakes are gone and all other settings are unchanged",
+          "verificationScriptFile": "q59_s3_rest.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "60",
+      "title": "Repair the manifest of the scheduler",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "On another cluster, new Pods stay `Pending` and nobody assigns them to a node. The scheduler there runs as a static Pod and does not work. A colleague has copied these files to `/tmp/exam/scheduler/`:\n\n- `kube-scheduler.yaml`: the manifest from `/etc/kubernetes/manifests/`\n- `attempts.log`: what the container wrote, and what the kubelet reported, after each attempt to repair it\n\nThe manifest contains three mistakes. Correct them in this copy. The file `/etc/kubernetes/scheduler.conf` exists on the node. Keep the image, and do not remove the probe or any option.",
+      "concepts": [
+        "kube-scheduler",
+        "static-pods",
+        "control-plane",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The scheduler accepts its options",
+          "verificationScriptFile": "q60_s1_option.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The scheduler finds its kubeconfig",
+          "verificationScriptFile": "q60_s2_kubeconfig.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The probe asks the right port",
+          "verificationScriptFile": "q60_s3_probe.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    }
+  ]
+}

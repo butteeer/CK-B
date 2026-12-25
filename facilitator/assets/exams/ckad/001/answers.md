@@ -183,27 +183,19 @@ kubectl apply -f fixed-service.yaml
 ## Question 8: Pod 'logging-pod' in namespace 'troubleshooting' is consuming excessive CPU resources. Set appropriate CPU and memory limits
 
 Solution:
-1. After identifying which container is causing high CPU usage, edit the pod to add resource limits:
+The container `cpu-consumer` runs an endless loop, so it is the one to limit:
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: logging-pod
-  namespace: troubleshooting
-spec:
-  containers:
-  - name: <container-name>
-    # ... existing container configuration ...
-    resources:
-      limits:
-        cpu: 100m
-        memory: 50Mi
+```bash
+kubectl get pod logging-pod -n troubleshooting -o jsonpath='{range .spec.containers[*]}{.name}{": "}{.args}{"\n"}{end}'
+kubectl top pod logging-pod -n troubleshooting --containers
 ```
 
-Edit the pod to add resource limits and will be saved to tmp/<file.yaml>
-```
-kubectl replace -f tmp/<file.yaml> --force
+The limits of a running Pod cannot be edited. So save the Pod, set the limits in the file and create the Pod again:
+
+```bash
+kubectl get pod logging-pod -n troubleshooting -o yaml > logging-pod.yaml
+kubectl set resources -f logging-pod.yaml --local -c cpu-consumer --limits=cpu=100m,memory=50Mi -o yaml > limited-pod.yaml
+kubectl replace --force -f limited-pod.yaml
 ```
 
 ## Question 9: Create a ConfigMap named 'app-config' in namespace 'workloads' containing the following key-value pairs: APP_ENV=production, LOG_LEVEL=info. Then create a Pod named 'config-pod' using 'nginx' image that mounts these configurations as environment variables
@@ -257,7 +249,8 @@ kubectl create secret generic db-credentials -n workloads --from-literal=usernam
 ```
 
 Create the Pod with Secret environment variables:
-```yaml
+```bash
+cat > secure-pod.yaml << 'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -284,10 +277,7 @@ spec:
           name: db-credentials
           key: random
   restartPolicy: Always
-```
-
-Save as `secure-pod.yaml` and apply:
-```bash
+EOF
 kubectl apply -f secure-pod.yaml
 ```
 

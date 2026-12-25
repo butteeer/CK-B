@@ -7,17 +7,18 @@ class RouteService {
         this.vncService = vncService;
     }
 
-    // Serve the home page with the site's own address in its link preview tags
-    sendIndex(req, res) {
+    // Serve a page with the site's own address in its link preview tags
+    sendPage(req, res, name) {
         const protocol = req.get('x-forwarded-proto') || req.protocol;
         const origin = `${protocol}://${req.get('host')}`.replace(/[^\w.:\/\[\]-]/g, '');
-        const file = path.join(this.publicService.getPublicDir(), 'index.html');
+        const file = path.join(this.publicService.getPublicDir(), name);
         res.type('html').send(fs.readFileSync(file, 'utf8').replace(/{{origin}}/g, () => origin));
     }
 
-    // Must be registered before the static files, which include the raw index.html
-    setupIndexRoute(app) {
-        app.get(['/', '/index.html'], (req, res) => this.sendIndex(req, res));
+    // Must be registered before the static files, which include the raw pages
+    setupPageRoutes(app) {
+        app.get(['/', '/index.html'], (req, res) => this.sendPage(req, res, 'index.html'));
+        app.get(['/practice', '/practice.html'], (req, res) => this.sendPage(req, res, 'practice.html'));
     }
 
     setupRoutes(app) {
@@ -42,7 +43,7 @@ class RouteService {
                 res.sendFile(path.join(this.publicService.getPublicDir(), 'results.html'));
             }
             else {
-                this.sendIndex(req, res);
+                this.sendPage(req, res, 'index.html');
             }
         });
 

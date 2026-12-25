@@ -7,6 +7,17 @@ if ! command -v kubectl &> /dev/null; then
   exit 1
 fi
 
+# Question 11 rolls this upgrade back. After that, only the history shows it
+if helm history web-server -n default 2>/dev/null | grep -qi "rollback to"; then
+  for revision in $(helm history web-server -n default -o json | jq -r '.[].revision'); do
+    count=$(helm get values web-server -n default --revision "$revision" --all -o json | jq -r '.replicaCount')
+    if [ "$count" = "3" ]; then
+      echo "✅ Revision $revision of 'web-server' had 3 replicas, before the rollback"
+      exit 0
+    fi
+  done
+fi
+
 # Find the deployment name (assuming it has web-server and nginx in the name)
 deploy_name=$(kubectl get deployments -n default -o custom-columns=NAME:.metadata.name | grep "web-server.*nginx")
 

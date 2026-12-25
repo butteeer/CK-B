@@ -46,6 +46,8 @@ document.addEventListener('DOMContentLoaded', function() {
     let questions = [];
     let isTerminalActive = false;
     let isCompletedExamMode = false;
+    let practice = null; // Set when practicing a single question: { id, questionId }
+    const PREPARING_TEXT = 'Preparing the environment. This usually takes less than a minute.';
     
     // Add event listener for page unload to clean up resources
     window.addEventListener('beforeunload', cleanupResources);
@@ -200,6 +202,10 @@ document.addEventListener('DOMContentLoaded', function() {
         UiUtils.requestFullscreen(document.documentElement);
     }
     
+    function setPageLoaderText(text) {
+        document.getElementById('pageLoaderText').textContent = text;
+    }
+
     // Fetch questions from API
     function fetchExamQuestions() {
         // Show loader while fetching questions
@@ -218,6 +224,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     return null; // Skip loading questions
                 }
                 
+                // Wait when the page was refreshed too early. The cluster is still being
+                // cleaned then, and that would also remove what the user does.
+                if (status === 'PREPARING') {
+                    setPageLoaderText(PREPARING_TEXT);
+                    setTimeout(fetchExamQuestions, 1000);
+                    return null;
+                }
+                if (status === 'PREPARATION_FAILED') {
+                    window.location.href = '/'; // It shows which session failed
+                    return null;
+                }
+
                 // First fetch current exam info
                 return ExamApi.fetchCurrentExamInfo()
                     .then(data => {
@@ -250,6 +268,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         // Transform the questions
                         questions = QuestionService.transformQuestionsFromApi(data);
                     
+                    practice = examInfo.info?.practice || null;
+                    if (practice) {
+                        startPractice();
+                        return;
+                    }
+
                     // Initialize the exam UI after loading questions
                     initExamUI();
                     
@@ -287,6 +311,87 @@ document.addEventListener('DOMContentLoaded', function() {
         startExamModal.show();
     }
     
+    // --- Practice by question ---
+
+    // Set up the page for a single question: no timer, no start dialog, no results
+    function startPractice() {
+        currentQuestionId = practice.questionId;
+        questions[0].practice = { title: examInfo.info.name };
+
+        document.title = `${examInfo.info.name} | CK-B`;
+        document.body.classList.add('practice-mode');
+        const badge = document.createElement('span');
+        badge.className = 'review-mode-badge';
+        badge.textContent = 'Practice';
+        document.querySelector('.header-title').appendChild(badge);
+        examTimer.style.display = 'none';
+        endExamBtnDropdown.parentElement.hidden = true;
+        document.getElementById('allQuestionsLink').hidden = false;
+
+        const resetBtn = document.getElementById('resetQuestionBtn');
+        resetBtn.hidden = false;
+        resetBtn.addEventListener('click', event => {
+            event.preventDefault();
+            if (confirm('Start this question again? Everything you did on the cluster is removed.')) {
+                openPracticeQuestion(practice.id);
+            }
+        });
+
+        initExamUI();
+        WakeLockService.acquireWakeLock();
+        RemoteDesktopService.connectToRemoteDesktop(vncFrame, showVncConnectionStatus);
+        pageLoader.style.display = 'none';
+    }
+
+    // Prepare a question on the running cluster, then load the page again with it
+    function openPracticeQuestion(practiceId) {
+        pageLoader.style.display = 'flex';
+        setPageLoaderText(PREPARING_TEXT);
+        ExamApi.changePracticeQuestion(ExamApi.getExamId(), practiceId)
+            .then(() => window.location.reload())
+            .catch(error => {
+                console.error('Error changing the practice question:', error);
+                pageLoader.style.display = 'none';
+                alert(error.message);
+            });
+    }
+
+    function openNextPracticeQuestion() {
+        ExamApi.fetchPracticeQuestions()
+            .then(all => {
+                const next = window.ckbProgress.next(all, practice.id);
+                if (next) openPracticeQuestion(next.id);
+                else alert('You have solved every question.');
+            })
+            .catch(error => {
+                console.error('Error finding the next question:', error);
+                alert('The next question could not be loaded. Please try again.');
+            });
+    }
+
+    // Show or hide the solution below the question
+    function toggleSolution(button) {
+        const container = document.getElementById('solutionContainer');
+        if (!container.hidden) {
+            container.hidden = true;
+            button.textContent = 'Solution';
+            return;
+        }
+        ExamApi.fetchSolution(practice.id)
+            .then(solution => {
+                const title = document.createElement('h2');
+                title.textContent = 'Solution';
+                container.replaceChildren(title, window.ckbMarkdown(solution));
+                container.hidden = false;
+                button.textContent = 'Hide solution';
+                container.scrollIntoView({ block: 'start' });
+            })
+            .catch(error => {
+                console.error('Error loading the solution:', error);
+                alert('The solution could not be loaded. Please try again.');
+            });
+    }
+
     // Setup button for continuing an existing exam
     function setupContinueExamButton() {
         const modalTitle = document.getElementById('startExamModalLabel');
@@ -554,10 +659,19 @@ document.addEventListener('DOMContentLoaded', function() {
                         QuestionService.renderCheckState(question);
                     }
                     
+                    const solutionBtn = document.getElementById('solutionBtn');
+                    if (solutionBtn) {
+                        solutionBtn.addEventListener('click', () => toggleSolution(solutionBtn));
+                    }
+
                     // Add functionality to next button
                     const nextQuestionBtn = document.getElementById('nextQuestionBtn');
                     if (nextQuestionBtn) {
                         nextQuestionBtn.addEventListener('click', function() {
+                            if (practice) {
+                                openNextPracticeQuestion();
+                                return;
+                            }
                                 const currentIndex = questions.findIndex(q => q.id === currentQuestionId || q.id === currentQuestionId.toString());
                             if (currentIndex < questions.length - 1) {
                                 currentQuestionId = questions[currentIndex + 1].id;
@@ -848,7 +962,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Stop timer
                 TimerService.stopTimer();
             // Redirect to main page
-            window.location.href = '/';
+            window.location.href = practice ? '/practice' : '/';
         })
         .catch(error => {
             console.error('Error terminating session:', error);
@@ -900,6 +1014,9 @@ document.addEventListener('DOMContentLoaded', function() {
         ExamApi.evaluateQuestion(examId, question.id)
             .then(result => {
                 question.checkResult = result;
+                if (practice && result.score === result.possibleScore) {
+                    window.ckbProgress.markSolved(practice.id);
+                }
             })
             .catch(error => {
                 console.error('Error checking question:', error);

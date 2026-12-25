@@ -69,6 +69,36 @@
         "warmUpTimeInSeconds": 260,
         "difficulty": "Medium",
         "examDurationInMinutes": 90
+      },
+      {
+        "id": "practice-001",
+        "assetPath": "assets/exams/practice/001",
+        "name": "CK-B Practice Questions",
+        "category": "Other",
+        "description": "Single questions that are only used for practice, not as an exam.",
+        "practiceOnly": true,
+        "warmUpTimeInSeconds": 260,
+        "difficulty": "Medium"
+      },
+      {
+        "id": "practice-002",
+        "assetPath": "assets/exams/practice/002",
+        "name": "CK-B CKA Practice Questions",
+        "category": "CKA",
+        "description": "Single CKA questions that are only used for practice, not as an exam.",
+        "practiceOnly": true,
+        "warmUpTimeInSeconds": 260,
+        "difficulty": "Medium"
+      },
+      {
+        "id": "practice-003",
+        "assetPath": "assets/exams/practice/003",
+        "name": "CK-B CKS Practice Questions",
+        "category": "CKS",
+        "description": "Single CKS questions that are only used for practice, not as an exam.",
+        "practiceOnly": true,
+        "warmUpTimeInSeconds": 260,
+        "difficulty": "Medium"
       }
     ]
-  } 
+  }

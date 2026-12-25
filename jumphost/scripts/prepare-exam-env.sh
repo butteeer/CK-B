@@ -10,6 +10,8 @@ log() {
 # Set defaults
 NUMBER_OF_NODES=${1:-1}
 EXAM_ID=${2:-""}
+# Only set when practicing a single question
+QUESTION_ID=${3:-""}
 
 echo "Exam ID: $EXAM_ID"
 echo "Number of nodes: $NUMBER_OF_NODES"
@@ -42,6 +44,10 @@ fi
 # Setup kind cluster
 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-setup $NUMBER_OF_NODES $CLUSTER_NAME"
 
+if [ -n "$QUESTION_ID" ]; then
+  exec prepare-question-env "$EXAM_ID" "$QUESTION_ID"
+fi
+
 #Pull assets from URL
 curl facilitator:3000/api/v1/exams/$EXAM_ID/assets -o assets.tar.gz
 
@@ -70,7 +76,7 @@ done
 echo "API server is ready"
 
 #Run setup scripts
-for script in /tmp/exam-assets/scripts/setup/q*_setup.sh; do $script; done
+for script in /tmp/exam-assets/scripts/setup/q*_setup*.sh; do $script; done
 
 log "Exam environment preparation completed successfully"
 exit 0 

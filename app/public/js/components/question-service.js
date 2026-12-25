@@ -3,59 +3,25 @@
  * Handles question display and navigation
  */
 
-// Process question content to improve formatting and highlighting
+// Turn the text of a question into HTML. All text is escaped, because anyone can
+// write a question. Markdown code, bold and italic text are supported.
 function processQuestionContent(content) {
-    // First, preserve existing HTML formatting
-    let processedContent = content;
-    
-    // Add highlighting to text in single quotes that isn't already styled
-    processedContent = processedContent.replace(
-        /`([^`]+)`/g, 
-        function(match, text) {
-            // Skip if already inside an HTML tag or existing styled element
-            if (match.match(/<.*>/) || 
-                match.includes('class="code"') || 
-                match.includes('class="highlight"')) {
-                return match;
-            }
-            return `<span class="inline-code">${text}</span>`;
+    // Odd parts are the insides of ``` fences
+    return content.split(/^```.*\n([\s\S]*?)^```[ \t]*$/m).map((part, index) => {
+        if (index % 2 === 1) {
+            return `<pre class="question-code">${escapeHtml(part.trimEnd())}</pre>`;
         }
-    );
-    
-    // Style inline code with backticks if not already styled
-    processedContent = processedContent.replace(
-        /`([^`]+)`/g, 
-        '<code class="bg-light px-1 rounded">$1</code>'
-    );
-    
-    // Style bold text
-    processedContent = processedContent.replace(
-        /\*\*([^*]+)\*\*/g, 
-        '<strong>$1</strong>'
-    );
-    
-    // Style italic text
-    processedContent = processedContent.replace(
-        /\*([^*]+)\*/g, 
-        '<em>$1</em>'
-    );
-    
-    // Convert literal newline characters to HTML line breaks
-    processedContent = processedContent.replace(/\n/g, '<br>');
-    
-    // Ensure paragraphs have proper spacing and line breaks
-    processedContent = processedContent.replace(
-        /<\/p><p>/g, 
-        '</p>\n<p>'
-    );
-    
-    // Add more spacing between list items
-    processedContent = processedContent.replace(
-        /<\/li><li>/g, 
-        '</li>\n<li>'
-    );
-    
-    return processedContent;
+        // Odd pieces are inline code
+        return part.trim().split(/`([^`\n]+)`/).map((text, pieceIndex) => {
+            if (pieceIndex % 2 === 1) {
+                return `<span class="inline-code">${escapeHtml(text)}</span>`;
+            }
+            return escapeHtml(text)
+                .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*([^*\s][^*\n]*)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+        }).join('');
+    }).join('');
 }
 
 // Escape text for use in HTML
@@ -91,7 +57,7 @@ function generateCheckResult(question) {
     
     return `
         <div class="check-result mb-3">
-            <div class="check-result-title">Score: ${score}/${possibleScore}</div>
+            <div class="check-result-title">Score: ${score}/${possibleScore}${question.practice && score === possibleScore ? ' - solved' : ''}</div>
             <ul>${items}</ul>
         </div>
     `;
@@ -120,9 +86,18 @@ function generateQuestionContent(question) {
         // Format question content with improved styling
         const formattedQuestionContent = processQuestionContent(question.content);
         
+        const flagButton = `
+                        <button class="btn btn-flag" aria-pressed="${question.flagged}" id="flagQuestionBtn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-flag${question.flagged ? '-fill' : ''}" viewBox="0 0 16 16">
+                                <path d="M14.778.085A.5.5 0 0 1 15 .5V8a.5.5 0 0 1-.314.464L14.5 8l.186.464-.003.001-.006.003-.023.009a12.435 12.435 0 0 1-.397.15c-.264.095-.631.223-1.047.35-.816.252-1.879.523-2.71.523-.847 0-1.548-.28-2.158-.525l-.028-.01C7.68 8.71 7.14 8.5 6.5 8.5c-.7 0-1.638.23-2.437.477A19.626 19.626 0 0 0 3 9.342V15.5a.5.5 0 0 1-1 0V.5a.5.5 0 0 1 1 0v.282c.226-.079.496-.17.79-.26C4.606.272 5.67 0 6.5 0c.84 0 1.524.277 2.121.519l.043.018C9.286.788 9.828 1 10.5 1c.7 0 1.638-.23 2.437-.477a19.587 19.587 0 0 0 1.349-.476l.019-.007.004-.002h.001"/>
+                            </svg>
+                            ${question.flagged ? 'Flagged' : 'Flag'}
+                        </button>`;
+
         // Create formatted content with minimal layout
         return `
             <div class="question-layout">
+                ${question.practice ? `<h1 class="practice-title">${escapeHtml(question.practice.title)}</h1>` : ''}
                 <dl class="question-facts">
                     <div><dt>Solve on</dt><dd><span class="inline-code" title="Click to copy">ssh ${machineHostname}</span></dd></div>
                     <div><dt>Namespace</dt><dd><span class="inline-code" title="Click to copy">${namespace}</span></dd></div>
@@ -132,16 +107,12 @@ function generateQuestionContent(question) {
                 <div class="question-body">
                     ${formattedQuestionContent}
                     <div id="checkResultContainer" class="mt-3" aria-live="polite"></div>
+                    <div id="solutionContainer" class="solution" hidden></div>
                 </div>
                 
                 <div class="action-buttons-container">
                     <div class="d-flex flex-wrap gap-2">
-                        <button class="btn btn-flag" aria-pressed="${question.flagged}" id="flagQuestionBtn">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-flag${question.flagged ? '-fill' : ''}" viewBox="0 0 16 16">
-                                <path d="M14.778.085A.5.5 0 0 1 15 .5V8a.5.5 0 0 1-.314.464L14.5 8l.186.464-.003.001-.006.003-.023.009a12.435 12.435 0 0 1-.397.15c-.264.095-.631.223-1.047.35-.816.252-1.879.523-2.71.523-.847 0-1.548-.28-2.158-.525l-.028-.01C7.68 8.71 7.14 8.5 6.5 8.5c-.7 0-1.638.23-2.437.477A19.626 19.626 0 0 0 3 9.342V15.5a.5.5 0 0 1-1 0V.5a.5.5 0 0 1 1 0v.282c.226-.079.496-.17.79-.26C4.606.272 5.67 0 6.5 0c.84 0 1.524.277 2.121.519l.043.018C9.286.788 9.828 1 10.5 1c.7 0 1.638-.23 2.437-.477a19.587 19.587 0 0 0 1.349-.476l.019-.007.004-.002h.001"/>
-                            </svg>
-                            ${question.flagged ? 'Flagged' : 'Flag'}
-                        </button>
+                        ${question.practice ? '<button class="btn btn-secondary" id="solutionBtn">Solution</button>' : flagButton}
                         <button class="btn btn-primary" id="checkQuestionBtn">Check answer</button>
                         <button class="btn btn-secondary" id="nextQuestionBtn">
                             Next
