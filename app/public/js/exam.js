@@ -242,7 +242,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         examInfo = data;
                         
                         // Set timer based on examDurationInMinutes and examStartTime if available
-                        if (data.info) {
+                        if (data.info?.noTimeLimit) {
+                            examTimer.style.display = 'none';
+                            document.getElementById('newExamTimeText').textContent = 'There is no time limit. The exam ends when you choose End Exam.';
+                            document.getElementById('continueExamTimeText').textContent = 'Your previous session will be restored. It has no time limit.';
+                        } else if (data.info) {
                             if (data.info.events?.examStartTime && data.info.examDurationInMinutes) {
                                 // Calculate remaining time for in-progress exams
                                 const remainingMinutes = TimerService.calculateRemainingTime(data);
@@ -545,8 +549,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const remainingTime = TimerService.calculateRemainingTime(examInfo);
         
         // Handle timer visibility and initialization
-        if (remainingTime <= 0 || examInfo.info?.events?.examEndTime) {
-            // Hide timer if time is up or exam has ended
+        if (examInfo.info?.noTimeLimit || remainingTime <= 0 || examInfo.info?.events?.examEndTime) {
+            // Hide timer if there is no time limit, time is up or exam has ended
             examTimer.style.display = 'none';
         } else {
             // Show and initialize timer with remaining time

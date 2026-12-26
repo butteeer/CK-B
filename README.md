@@ -18,7 +18,7 @@ A powerful Kubernetes certification practice environment that provides a realist
 - Comprehensive practice labs for **CKAD, CKA, CKS**, and other Kubernetes certifications
 - **Smart evaluation system** with real-time solution verification
 - **Docker-based deployment** for easy setup and consistent environment
-- **Timed exam mode** with real exam-like conditions and countdown timer 
+- **Timed exam mode** with real exam-like conditions and countdown timer, or without a time limit if you prefer 
 
 
 ## 

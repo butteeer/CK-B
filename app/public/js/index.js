@@ -139,12 +139,19 @@ document.addEventListener('DOMContentLoaded', function() {
         $('examModalCode').textContent = lab.category;
         $('examModalTitle').textContent = lab.name;
         $('examModalDescription').textContent = lab.description || 'No description yet.';
-        $('examModalTime').textContent = durationOf(lab);
+        $('noTimeLimit').checked = false;
+        showTimeLimit();
         $('examModalDifficulty').replaceChildren(createLevel(difficultyOf(lab)));
         $('examModalSetup').textContent = lab.warmUpTimeInSeconds ? `About ${Math.ceil(lab.warmUpTimeInSeconds / 60)} min` : 'A few minutes';
         history.replaceState(null, '', `/?lab=${encodeURIComponent(lab.id)}`);
         examModal.show();
     }
+    
+    function showTimeLimit() {
+        $('examModalTime').textContent = $('noTimeLimit').checked ? 'No limit' : durationOf(selectedLab);
+    }
+    
+    $('noTimeLimit').addEventListener('change', showTimeLimit);
     
     $('examModal').addEventListener('hidden.bs.modal', () => history.replaceState(null, '', '/'));
     
@@ -157,7 +164,8 @@ document.addEventListener('DOMContentLoaded', function() {
     $('startExamBtn').addEventListener('click', async function() {
         this.disabled = true;
         examModal.hide();
-        await window.ckbSession.start({ name: selectedLab.name, path: '/exams/', body: selectedLab });
+        const body = { ...selectedLab, noTimeLimit: $('noTimeLimit').checked };
+        await window.ckbSession.start({ name: selectedLab.name, path: '/exams/', body });
         this.disabled = false;
     });
 });

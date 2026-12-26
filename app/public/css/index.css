@@ -58,6 +58,10 @@ section[id] { scroll-margin-top: 62px; }
 .exam-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 24px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .exam-facts dt { color: var(--ink-soft); font-size: 0.88rem; font-weight: 500; }
 .exam-facts dd { margin: 2px 0 0; font-weight: 700; }
+.time-option { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 24px; cursor: pointer; }
+.time-option input { flex-shrink: 0; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--primary); }
+.time-option span { color: var(--ink-soft); font-size: 0.93rem; }
+.time-option strong { display: block; color: var(--ink); font-size: 1rem; }
 
 @media (max-width: 860px) {
     .hero .wrap { grid-template-columns: 1fr; gap: 36px; padding-top: 44px; padding-bottom: 44px; }
