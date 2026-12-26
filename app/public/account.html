@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your account | CK-B</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/account.css">
+</head>
+<body>
+    <header class="site-nav">
+        <div class="wrap">
+            <a class="brand" href="/">CK-B</a>
+            <nav class="site-links" aria-label="Main">
+                <a href="/practice">Practice</a>
+                <a href="/#exams">Exams</a>
+                <a href="/#contribute">Contribute</a>
+                <a href="https://github.com/butteeer/CK-B" target="_blank" rel="noopener">GitHub</a>
+            </nav>
+            <div class="site-account" id="siteAccount"></div>
+        </div>
+    </header>
+
+    <!-- Used for both /signup and /login -->
+    <main class="wrap account">
+        <h1 id="accountTitle">Sign up</h1>
+        <p class="account-intro" id="accountIntro"></p>
+        <form id="accountForm" class="account-form" novalidate>
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-describedby="usernameNote">
+                <p class="field-note" id="usernameNote"></p>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="password-box">
+                    <input id="password" name="password" type="password" maxlength="128" aria-describedby="passwordNote">
+                    <button type="button" id="showPassword" aria-pressed="false">Show</button>
+                </div>
+                <p class="field-note" id="passwordNote"></p>
+            </div>
+            <label class="import-choice" id="importChoice" hidden>
+                <input type="checkbox" id="importSolved" checked>
+                <span id="importText"></span>
+            </label>
+            <p class="form-error" id="formError" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary" id="submitBtn">Sign up</button>
+        </form>
+        <p class="account-switch"><span id="switchText"></span> <a id="switchLink"></a></p>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <p>Based on CK-X, made by <a href="https://play.sailor.sh" target="_blank" rel="noopener">sailor.sh</a></p>
+            <p>Not affiliated with CNCF or the Linux Foundation. <a href="https://github.com/butteeer/CK-B/blob/master/docs/PRIVACY_POLICY.md" target="_blank" rel="noopener">Privacy policy</a></p>
+        </div>
+    </footer>
+
+    <script src="/js/account.js"></script>
+    <script src="/js/progress.js"></script>
+    <script src="/js/account-form.js"></script>
+</body>
+</html>

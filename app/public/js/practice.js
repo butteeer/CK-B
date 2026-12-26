@@ -34,7 +34,7 @@
     async function loadQuestions() {
         list.replaceChildren(el('li', 'grid-note', 'Loading questions...'));
         try {
-            const response = await fetch(`${API}/practice/questions`);
+            const [response] = await Promise.all([fetch(`${API}/practice/questions`), window.ckbProgress.ready]);
             if (!response.ok) throw new Error(`Status ${response.status}`);
             questions = await response.json();
         } catch (error) {
@@ -107,6 +107,7 @@
         $('progressText').textContent = `${solvedCount} of ${questions.length} solved`;
         $('progressMeter').max = questions.length;
         $('progressMeter').value = solvedCount;
+        $('progressHint').hidden = window.ckbProgress.isSaved();
         $('resultCount').textContent = count(matches.length);
         
         if (matches.length === 0) {

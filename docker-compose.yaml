@@ -176,11 +176,13 @@ services:
     image: redis:alpine
     hostname: redis
     command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data # Accounts and history, must survive updates
     expose:
       - "6379"
     restart: unless-stopped
     networks:
-      - ckx-network
+      - data-network # Not reachable from the exam terminals
     deploy:
       resources:
         limits:
@@ -220,6 +222,7 @@ services:
       - redis
     networks:
       - ckx-network
+      - data-network
     deploy:
       resources:
         limits:
@@ -238,6 +241,10 @@ networks:
   ckx-network:
     name: ckx-network
     driver: bridge
+  data-network:
+    driver: bridge
+    internal: true
 
 volumes:
   kube-config: # Shared volume for Kubernetes configuration
+  redis-data: # User accounts, practice history and the running session

@@ -120,6 +120,16 @@ The service is accessible at:
   - End an exam
   - Returns empty object (placeholder)
 
+### Accounts
+
+Users are optional. Requests from a logged-in user carry the `ckb_session` cookie, and their answer checks and exam results are saved in their history.
+
+- **GET /api/v1/account**: the logged-in user and the questions they solved, or `{ "user": null }`
+- **POST /api/v1/account/signup**: `{ "username", "password", "solved": ["cka-001-1"] }`, `solved` is optional
+- **POST /api/v1/account/login**: `{ "username", "password" }`
+- **POST /api/v1/account/logout**
+- **GET /api/v1/account/profile?timeZone=Europe/Berlin**: activity by day, streaks, progress and exam scores
+
 ## License
 
 ISC 

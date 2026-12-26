@@ -1,0 +1,45 @@
+const express = require('express');
+const accountController = require('../controllers/accountController');
+
+const router = express.Router();
+
+// Browsers let other websites send forms here, but not JSON
+router.post('*', (req, res, next) => {
+  if (req.is('application/json')) return next();
+  return res.status(415).json({ error: 'Unsupported Media Type', message: 'Send the request as JSON.' });
+});
+
+/**
+ * @route GET /api/v1/account
+ * @desc Get the logged-in user, or null
+ * @access Public
+ */
+router.get('/', accountController.getAccount);
+
+/**
+ * @route GET /api/v1/account/profile?timeZone=Europe/Berlin
+ * @desc Get the activity, progress and exam scores of the logged-in user
+ * @access Private
+ */
+router.get('/profile', accountController.getProfile);
+
+/**
+ * @route POST /api/v1/account/signup
+ * @desc Create an account and log in
+ * @access Public
+ */
+router.post('/signup', accountController.signUp);
+
+/**
+ * @route POST /api/v1/account/login
+ * @access Public
+ */
+router.post('/login', accountController.logIn);
+
+/**
+ * @route POST /api/v1/account/logout
+ * @access Public
+ */
+router.post('/logout', accountController.logOut);
+
+module.exports = router;

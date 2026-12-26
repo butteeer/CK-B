@@ -15,7 +15,14 @@ We collect minimal data necessary to improve CK-B. This may include:
 
 These analytics, and any feedback you submit, are sent to the server of the original CK-X project. Set `TRACK_METRICS=false` in `docker-compose.yaml` to turn this off.
 
-We **do not** collect personal information, sell user data, or share it with anyone else.
+### Accounts
+An account is optional. If you create one, this is stored on the server that runs your copy of CK-B, and nowhere else:
+- Your username and a hash of your password, not the password itself.
+- Which questions you checked and solved, your exam scores, and when.
+
+One cookie keeps you logged in for 30 days after your last visit. Whoever runs the server can delete your account and its history, as described in the [deployment guide](../scripts/COMPOSE-DEPLOY.md#accounts).
+
+We **do not** ask for other personal information, sell user data, or share it with anyone else.
 
 ## 4. Use of Third-Party Tools
 CK-B may utilize open-source components and third-party tools, which are subject to their respective licenses. Users are responsible for reviewing those licenses where applicable.

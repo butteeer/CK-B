@@ -1,10 +1,12 @@
 /**
- * Remembers which practice questions are solved, in this browser only
+ * Remembers which questions are solved: in the account when someone is logged in,
+ * or else in this browser only. Needs account.js.
  */
 window.ckbProgress = (function() {
     const KEY = 'ckb_solved_questions';
+    let accountSolved = null;
     
-    function read() {
+    function readBrowser() {
         try {
             const ids = JSON.parse(localStorage.getItem(KEY));
             return new Set(Array.isArray(ids) ? ids : []);
@@ -13,14 +15,34 @@ window.ckbProgress = (function() {
         }
     }
     
+    const read = () => accountSolved || readBrowser();
+
     return {
+        // Wait for this before using the functions below
+        ready: window.ckbAccount.ready.then(({ user, solved }) => {
+            if (user) accountSolved = new Set(solved);
+        }),
         solved: read,
+        solvedInBrowser: readBrowser,
+        isSaved: () => accountSolved !== null,
         markSolved(id) {
+            if (accountSolved) {
+                // The server already saved it with the check
+                accountSolved.add(id);
+                return;
+            }
             try {
-                localStorage.setItem(KEY, JSON.stringify([...read().add(id)]));
+                localStorage.setItem(KEY, JSON.stringify([...readBrowser().add(id)]));
             } catch (error) {
                 // Storage can be full or turned off. Practice works without it.
                 console.error('Error saving progress:', error);
+            }
+        },
+        clearBrowser() {
+            try {
+                localStorage.removeItem(KEY);
+            } catch (error) {
+                console.error('Error clearing progress:', error);
             }
         },
         // The question to continue with: the next unsolved one of the same

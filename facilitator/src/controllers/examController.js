@@ -151,7 +151,7 @@ async function evaluateExam(req, res) {
   
   logger.info('Received request to evaluate exam', { examId, data: req.body });
   
-  const result = await examService.evaluateExam(examId, req.body);
+  const result = await examService.evaluateExam(examId, req.body, req.user?.id);
   
   if (!result.success) {
     return res.status(500).json({ 
@@ -173,7 +173,7 @@ async function evaluateQuestion(req, res) {
 
   logger.info('Received request to evaluate question', { examId, questionId });
 
-  const result = await examService.evaluateQuestion(examId, questionId);
+  const result = await examService.evaluateQuestion(examId, questionId, req.user?.id);
 
   if (!result.success) {
     const statusCodes = { 'Not Found': 404, 'Conflict': 409 };

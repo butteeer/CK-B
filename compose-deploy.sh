@@ -226,7 +226,7 @@ echo -e "${INFO} ${GRAY}Note: All other services (VNC, jumphost, K8s) are only a
 print_header "HELPFUL COMMANDS"
 
 echo -e "${CYAN}To stop the environment:${NC}"
-echo -e "  ${GREEN}docker compose down --volumes --remove-orphans${NC}"
+echo -e "  ${GREEN}docker compose down --remove-orphans${NC}"
 
 echo -e "\n${CYAN}To restart the environment:${NC}"
 echo -e "  ${GREEN}docker compose restart${NC}"

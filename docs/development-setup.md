@@ -33,7 +33,7 @@ Review the `compose.yaml` file to understand the service configuration. Key serv
 - **jumphost**: SSH access host
 - **remote-terminal**: Remote terminal service
 - **k8s-api-server**: KIND Kubernetes cluster
-- **redis**: Redis database for Facilitator
+- **redis**: Redis database for Facilitator, with the running session and all user accounts
 - **facilitator**: Backend service
 
 ### 3. Start the Services
@@ -267,7 +267,7 @@ The system uses persistent volumes for:
 ```yaml
 volumes:
   kube-config:  # Shared volume for Kubernetes configuration
-  redis-data:   # Persistent volume for Redis data
+  redis-data:   # User accounts, practice history and the running session
 ```
 
 ## Reference Links

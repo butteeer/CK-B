@@ -357,8 +357,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function openNextPracticeQuestion() {
-        ExamApi.fetchPracticeQuestions()
-            .then(all => {
+        Promise.all([ExamApi.fetchPracticeQuestions(), window.ckbProgress.ready])
+            .then(([all]) => {
                 const next = window.ckbProgress.next(all, practice.id);
                 if (next) openPracticeQuestion(next.id);
                 else alert('You have solved every question.');

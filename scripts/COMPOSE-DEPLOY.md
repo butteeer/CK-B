@@ -39,6 +39,8 @@ docker compose up -d
 docker compose down
 ```
 
+Accounts and history are kept. Adding `--volumes` to this command deletes them.
+
 ### View Logs
 ```bash
 docker compose logs -f
@@ -49,6 +51,20 @@ docker compose logs -f
 git pull
 docker compose up -d --build
 ```
+
+### Accounts
+
+Accounts and history are stored in the `redis-data` volume on this machine. If someone forgets their password, set a new one:
+```bash
+docker compose exec facilitator node src/manage-account.js reset-password <username>
+```
+
+Delete an account and its whole history:
+```bash
+docker compose exec facilitator node src/manage-account.js delete <username>
+```
+
+CK-B uses plain HTTP. Before other people sign up over the internet, put it behind a proxy with HTTPS that passes on `X-Forwarded-Proto`.
 
 ## Troubleshooting
 

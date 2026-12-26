@@ -68,6 +68,11 @@ a { color: var(--primary); }
 .site-links a:hover { background: var(--ground); color: var(--ink); }
 .site-links a[aria-current="page"] { color: var(--primary); }
 
+/* Log-in links, or the user's name */
+.site-account { display: flex; align-items: center; gap: 8px; min-height: 34px; white-space: nowrap; }
+.account-link { max-width: 22ch; overflow: hidden; padding: 8px 4px; color: var(--ink); font-weight: 700; text-decoration: none; text-overflow: ellipsis; }
+.account-link:hover, .account-link[aria-current="page"] { color: var(--primary); }
+
 .site-footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 0; color: var(--ink-soft); font-size: 0.92rem; }
 .site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
 .site-footer p { margin: 0; }
@@ -118,6 +123,10 @@ a { color: var(--primary); }
     .site-nav .wrap { gap: 10px; }
     .site-links { gap: 0; }
     .site-links a { padding: 8px 6px; font-size: 0.88rem; }
+    /* Make room for the account links. Both are also on the home page. */
+    .site-links a[href$="#contribute"], .site-links a[target="_blank"] { display: none; }
+    .site-account { gap: 4px; }
+    .account-link { max-width: 12ch; font-size: 0.88rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,65 @@
+const accountService = require('../services/accountService');
+const historyService = require('../services/historyService');
+const store = require('../services/accountStore');
+const { setSessionCookie, clearSessionCookie } = require('../middleware/session');
+const logger = require('../utils/logger');
+
+const STATUS_CODES = { 'Bad Request': 400, Unauthorized: 401, 'Not Found': 404, Conflict: 409, 'Too Many Requests': 429 };
+
+// Express 4 doesn't catch errors of async handlers itself
+const handle = action => async (req, res) => {
+  try {
+    await action(req, res);
+  } catch (error) {
+    logger.error('Error in an account request', { error: error.message });
+    res.status(500).json({ error: 'Internal Server Error', message: 'Something went wrong. Please try again.' });
+  }
+};
+
+const startSession = (action, successCode) => handle(async (req, res) => {
+  const result = await action(req.body);
+  if (!result.success) {
+    return res.status(STATUS_CODES[result.error] || 500).json({
+      error: result.error, message: result.message, field: result.field
+    });
+  }
+  // Leave no session behind when someone else was logged in
+  await accountService.logOut(req.sessionToken);
+  setSessionCookie(req, res, result.token);
+  return res.status(successCode).json({ success: true });
+});
+
+/** Create an account and log in */
+const signUp = startSession(accountService.signUp, 201);
+
+const logIn = startSession(accountService.logIn, 200);
+
+const logOut = handle(async (req, res) => {
+  await accountService.logOut(req.sessionToken);
+  clearSessionCookie(req, res);
+  return res.json({ success: true });
+});
+
+/** Who is logged in, and which questions they solved. The user is null without a log-in. */
+const getAccount = handle(async (req, res) => {
+  if (!req.user) return res.json({ user: null });
+  await accountService.extendSession(req.sessionToken, req.user);
+  setSessionCookie(req, res, req.sessionToken);
+  return res.json({
+    user: { username: req.user.username },
+    solved: Object.keys(await store.getSolved(req.user.id))
+  });
+});
+
+const getProfile = handle(async (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized', message: 'Log in to see your profile.' });
+  return res.json(await historyService.getProfile(req.user, String(req.query.timeZone || 'UTC')));
+});
+
+module.exports = {
+  signUp,
+  logIn,
+  logOut,
+  getAccount,
+  getProfile
+};

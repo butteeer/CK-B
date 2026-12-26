@@ -10,6 +10,7 @@ const logger = require('../utils/logger');
 const redisClient = require('../utils/redisClient');
 const jumphostService = require('./jumphostService');
 const MetricService = require('./metricService');
+const historyService = require('./historyService');
 
 // Question checks in progress, by exam ID. The promises never reject.
 const runningQuestionChecks = new Map();
@@ -359,9 +360,10 @@ async function getExamQuestions(examId) {
  * Evaluate an exam
  * @param {string} examId - The exam ID
  * @param {Object} evaluationData - The evaluation data
+ * @param {string} [userId] - Saves the result in this user's history
  * @returns {Promise<Object>} Result object with success status and data
  */
-async function evaluateExam(examId, evaluationData) {
+async function evaluateExam(examId, evaluationData, userId) {
   try {
     // Update exam status to EVALUATING
     await redisClient.updateExamStatus(examId, 'EVALUATING');
@@ -398,7 +400,10 @@ async function evaluateExam(examId, evaluationData) {
         await runningQuestionChecks.get(examId);
 
         // Call the jumphost service to perform the evaluation
-        await jumphostService.evaluateExamOnJumphost(examId, questionsResponse.data.questions);
+        const evaluation = await jumphostService.evaluateExamOnJumphost(examId, questionsResponse.data.questions);
+        if (userId && evaluation.success) {
+          await historyService.recordExam(userId, examInfo, evaluation.data);
+        }
       } catch (error) {
         logger.error(`Error in async exam evaluation for exam ${examId}`, { error: error.message });
         // Update exam status to EVALUATION_FAILED
@@ -432,10 +437,13 @@ async function evaluateExam(examId, evaluationData) {
  * 
  * @param {string} examId - The exam ID
  * @param {string} questionId - The question ID
+ * @param {string} [userId] - Saves the check in this user's history
  * @returns {Promise<Object>} Result object with success status and data
  */
-async function evaluateQuestion(examId, questionId) {
+async function evaluateQuestion(examId, questionId, userId) {
   try {
+    // Read before the check, the session can move to another question while it runs
+    const examInfo = await redisClient.getExamInfo(examId);
     const questionsResponse = await getExamQuestions(examId);
     if (!questionsResponse.success) {
       return questionsResponse;
@@ -486,6 +494,12 @@ async function evaluateQuestion(examId, questionId) {
     }
 
     logger.info(`Question ${questionId} of exam ${examId} scored ${evaluation.score}/${evaluation.possibleScore}`);
+
+    if (userId) {
+      await historyService.recordCheck(userId, examInfo, {
+        questionId: question.id, score: evaluation.score, possibleScore: evaluation.possibleScore
+      });
+    }
 
     return {
       success: true,
