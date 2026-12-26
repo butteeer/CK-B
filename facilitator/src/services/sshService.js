@@ -6,9 +6,10 @@ const config = require('../config');
 /**
  * Execute a command on a remote SSH server
  * @param {string} command - The command to execute
+ * @param {Object} [target] - Connection settings, the jumphost by default
  * @returns {Promise<Object>} The result of the command execution
  */
-async function executeCommand(command) {
+async function executeCommand(command, target = config.ssh) {
   logger.info(`Executing command: ${command}`);
   
   return new Promise((resolve, reject) => {
@@ -53,25 +54,25 @@ async function executeCommand(command) {
     
     // Configure connection for jumphost which accepts passwordless authentication
     const connectionConfig = {
-      host: config.ssh.host,
-      port: config.ssh.port,
-      username: config.ssh.username,
+      host: target.host,
+      port: target.port,
+      username: target.username,
       // For passwordless authentication
       readyTimeout: 30000, // Increase timeout for slow connections
     };
     
     // Add authentication methods if available
-    if (config.ssh.privateKeyPath) {
+    if (target.privateKeyPath) {
       logger.info('Using private key authentication');
       try {
-        connectionConfig.privateKey = fs.readFileSync(config.ssh.privateKeyPath);
+        connectionConfig.privateKey = fs.readFileSync(target.privateKeyPath);
       } catch (err) {
         logger.error('Failed to read private key', { error: err.message });
         return reject(new Error(`Failed to read private key: ${err.message}`));
       }
-    } else if (config.ssh.password) {
+    } else if (target.password) {
       logger.info('Using password authentication');
-      connectionConfig.password = config.ssh.password;
+      connectionConfig.password = target.password;
     } else {
       logger.info('Using passwordless authentication');
       // In production environment, this typically uses SSH agent forwarding

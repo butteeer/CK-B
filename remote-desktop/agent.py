@@ -6,7 +6,8 @@ class RequestHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/restart-vnc-session':
             try:
-                subprocess.Popen("vncserver -kill :1 && vncserver :1", shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                # Answers when the new desktop is there, so nothing of the old one can be seen any more
+                subprocess.run(["/usr/local/bin/reset-desktop"], check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 self.respond(200, {})
             except Exception as e:
                 self.respond(500, {"error": str(e)})

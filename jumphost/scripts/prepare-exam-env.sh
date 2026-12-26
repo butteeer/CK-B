@@ -41,6 +41,9 @@ if ! [[ "$NUMBER_OF_NODES" =~ ^[0-9]+$ ]]; then
   exit 1
 fi
 
+# The cleanup of the session before this one can have failed
+reset-machine
+
 # Setup kind cluster
 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-setup $NUMBER_OF_NODES $CLUSTER_NAME"
 

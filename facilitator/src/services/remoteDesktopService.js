@@ -8,13 +8,14 @@ class RemoteDesktopService {
     }
 
     /**
-     * Restart the VNC session
+     * Restart the VNC session with an empty desktop. Removes all files, browser data
+     * and command history of the user. Resolves when the new desktop is there.
      * @returns {Promise<void>}
      */
     async restartVncSession() {
         try {
             logger.info('Restarting VNC session');
-            await axios.get(`${this.baseUrl}/restart-vnc-session`);
+            await axios.get(`${this.baseUrl}/restart-vnc-session`, { timeout: 70000 });
             logger.info('VNC session restart initiated successfully');
         } catch (error) {
             logger.error('Failed to restart VNC session', {

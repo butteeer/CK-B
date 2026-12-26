@@ -16,6 +16,12 @@ log() {
 }
 
 log "Starting exam environment cleanup"
+
+# The exam can be ended while it is still being set up. The setup would go on and leave new files.
+pkill -KILL -f prepare-exam-env
+pkill -KILL -f prepare-question-env
+pkill -KILL -f /tmp/exam-assets/scripts/setup/
+
 log "Cleaning up cluster $CLUSTER_NAME"
 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-cleanup $CLUSTER_NAME"
 
@@ -27,21 +33,9 @@ docker system prune -a --volumes -fa
 docker network prune -fa
 docker image prune -fa
 
-# Remove the exam environment directory
-log "Removing exam environment directory"
-rm -rf /tmp/exam-env
-rm -rf /tmp/exam
-
-# Remove the exam assets directory
-log "Removing exam assets directory"
-rm -rf /tmp/exam-assets
-
-# Solutions left in /tmp would score points in the next exam
-log "Removing files and programs left by questions"
-pkill -x etcd
-pkill -f /opt/practice/
-rm -rf /opt/practice
-find /tmp -mindepth 1 -maxdepth 1 ! -name '.*' ! -name 'ssh-*' -exec rm -rf {} +
+# Answers and files that are left would show up in the next exam, and could even score points
+log "Removing files and programs of the exam"
+reset-machine
 
 log "Exam environment cleanup completed successfully"
 exit 0 

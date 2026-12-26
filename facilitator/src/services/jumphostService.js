@@ -13,6 +13,7 @@ const redisClient = require('../utils/redisClient');
 const logger = require('../utils/logger');
 const remoteDesktopService = require('./remoteDesktopService');
 const MetricService = require('./metricService');
+const config = require('../config');
 
 /**
  * Prepare the exam environment on the jumphost
@@ -124,6 +125,21 @@ async function prepareQuestion(examId, questionId) {
 }
 
 /**
+ * Remove what the user left on the desktop and on the terminal machine
+ *
+ * Never throws. The desktop is reset once more before the next session.
+ */
+async function resetUserMachines() {
+  const results = await Promise.allSettled([
+    remoteDesktopService.restartVncSession(),
+    sshService.executeCommand('/usr/local/bin/reset-terminal', config.remoteTerminal)
+  ]);
+  results.filter(result => result.status === 'rejected').forEach(result => {
+    logger.error('Failed to reset a machine of the user', { error: result.reason.message });
+  });
+}
+
+/**
  * Clean up the exam environment on the jumphost
  * 
  * This method executes the cleanup command on the jumphost to clean up
@@ -143,7 +159,7 @@ async function cleanupExamEnvironment(examId) {
     const command = 'cleanup-exam-env';
     
     logger.info(`Executing command on jumphost: ${command}`);
-    const result = await sshService.executeCommand(command);
+    const [result] = await Promise.all([sshService.executeCommand(command), resetUserMachines()]);
 
     logger.info('Command : cleanup-exam-env, host: jumphost, result', { exitCode: result.exitCode });
     logger.info(result.stdout);

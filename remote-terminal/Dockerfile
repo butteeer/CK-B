@@ -15,6 +15,10 @@ RUN echo "UserKnownHostsFile=/dev/null" >> /etc/ssh/ssh_config
 # Copy the MOTD file
 COPY motd /etc/motd
 
+# Cleans up between exams
+COPY reset-terminal.sh /usr/local/bin/reset-terminal
+RUN chmod 755 /usr/local/bin/reset-terminal
+
 # Generate SSH host keys (necessary for SSH to work)
 RUN ssh-keygen -A
 

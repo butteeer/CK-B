@@ -21,6 +21,14 @@ const config = {
     host: process.env.REMOTE_DESKTOP_HOST || 'remote-desktop',
     port: process.env.REMOTE_DESKTOP_PORT || 5000
   },
+
+  // The machine behind the terminal of the exam page
+  remoteTerminal: {
+    host: process.env.REMOTE_TERMINAL_HOST || 'remote-terminal',
+    port: parseInt(process.env.REMOTE_TERMINAL_PORT || '22', 10),
+    username: process.env.REMOTE_TERMINAL_USERNAME || 'candidate',
+    password: process.env.REMOTE_TERMINAL_PASSWORD || 'password',
+  },
 };
 
 module.exports = config; 

@@ -117,6 +117,10 @@ RUN echo "export TERM=xterm" >> /headless/.bashrc
 # when shell opens, switch to candidate user
 RUN echo "cd /home/candidate && su candidate" >> /headless/.bashrc
 
+# notes and a reminder for the shell of the candidate
+RUN echo "echo 'Use Ctrl + Shift + C for copying and Ctrl + Shift + V for pasting'" >> /home/candidate/.bashrc \
+ && echo "alias kubectl='echo \"kubectl not available here. Solve this question on the specified instance\"'" >> /home/candidate/.bashrc
+
 # disable asking for ssh host verification
 RUN mkdir -p /home/candidate/.ssh \
  && echo "StrictHostKeyChecking no" >> /home/candidate/.ssh/config \
@@ -149,7 +153,12 @@ COPY config/launcher-11/vscodium.desktop /headless/.config/xfce4/panel/launcher-
 COPY config/xstartup /headless/.vnc/xstartup
 COPY vnc_startup.sh /dockerstartup/vnc_startup.sh
 COPY startup.sh /usr/local/bin/startup.sh
-RUN chmod +x /headless/.vnc/xstartup /dockerstartup/vnc_startup.sh /usr/local/bin/startup.sh
+COPY reset-desktop.sh /usr/local/bin/reset-desktop
+RUN chmod +x /headless/.vnc/xstartup /dockerstartup/vnc_startup.sh /usr/local/bin/startup.sh /usr/local/bin/reset-desktop
+
+# Keep a clean copy of both home folders, for reset-desktop
+RUN mkdir -p /usr/local/share/clean-machine \
+ && cp -a /headless /home/candidate /usr/local/share/clean-machine/
 
 COPY agent.py /tmp/agent.py
 

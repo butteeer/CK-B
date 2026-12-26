@@ -78,12 +78,14 @@ RUN chown -R candidate: /home/candidate/.kube /home/candidate/.minikube
 COPY scripts/prepare-exam-env.sh /usr/local/bin/prepare-exam-env
 COPY scripts/prepare-question-env.sh /usr/local/bin/prepare-question-env
 COPY scripts/cleanup-exam-env.sh /usr/local/bin/cleanup-exam-env
+COPY scripts/reset-machine.sh /usr/local/bin/reset-machine
 COPY scripts/start.sh /usr/local/bin/start-jumphost
 
 # Make scripts executable
 RUN chmod +x /usr/local/bin/prepare-exam-env
 RUN chmod +x /usr/local/bin/prepare-question-env
 RUN chmod +x /usr/local/bin/cleanup-exam-env
+RUN chmod +x /usr/local/bin/reset-machine
 RUN chmod +x /usr/local/bin/start-jumphost
 
 RUN mkdir -p /tmp/exam-env
@@ -105,6 +107,13 @@ RUN echo "source /usr/share/bash-completion/bash_completion" >> /home/candidate/
 #start ssh service
 RUN useradd -r -s /usr/sbin/nologin sshd
 # RUN service ssh start
+
+# Keep a clean copy of what users can change, for reset-machine
+RUN mkdir -p /usr/local/share/clean-machine && cd /usr/local/share/clean-machine && \
+    cp -a /home/candidate home && rm -rf home/.kube && \
+    cp -a /root root && \
+    cp -a /etc/docker/daemon.json . && \
+    ls /usr/local/bin > tools
 
 ENV CLUSTER_NAME=cluster
 
