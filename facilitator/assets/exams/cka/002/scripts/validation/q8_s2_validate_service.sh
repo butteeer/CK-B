@@ -14,10 +14,17 @@ if [[ "$CLUSTER_IP" != "None" ]]; then
     exit 1
 fi
 
-# Check selector
-SELECTOR=$(kubectl get service web-svc -n stateful -o jsonpath='{.spec.selector.app}')
-if [[ "$SELECTOR" != "web" ]]; then
-    echo "Incorrect service selector. Expected app=web, got app=$SELECTOR"
+# Check that the service selects the StatefulSet's pods, whatever label they use
+POD_LABELS=$(kubectl get statefulset web -n stateful -o json | jq -c '.spec.template.metadata.labels // {}') || true
+if [[ -z "$POD_LABELS" ]]; then
+    echo "StatefulSet web not found in namespace stateful, so the service has no pods to select"
+    exit 1
+fi
+
+SELECTOR=$(kubectl get service web-svc -n stateful -o json | jq -c '.spec.selector // {}')
+if ! jq -en --argjson selector "$SELECTOR" --argjson labels "$POD_LABELS" \
+    '($selector | length > 0) and ($selector | to_entries | all(.value == $labels[.key]))' > /dev/null; then
+    echo "Service selector does not match the StatefulSet's pod labels. Selector: $SELECTOR, pod labels: $POD_LABELS"
     exit 1
 fi
 
