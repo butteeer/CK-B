@@ -5,7 +5,7 @@
 
 > **Cloned from [sailor-sh/CK-X](https://github.com/sailor-sh/CK-X)** at commit [`fef44a7`](https://github.com/sailor-sh/CK-X/commit/fef44a7f4421c144ad33db7635e18f7196b8f5b0). All credit for the original project goes to its authors.
 >
-> Changes in this copy: questions can be scored one at a time during the exam, questions can be practiced one at a time without an exam, there are 118 additional practice questions, users can have an account with their history, and the premium mock exam bundle is removed.
+> Changes in this copy: questions can be scored one at a time during the exam, questions can be practiced one at a time without an exam, there are 119 additional practice questions, users can have an account with their history, and the premium mock exam bundle is removed.
 
 
 A powerful Kubernetes certification practice environment that provides a realistic exam-like experience for kubernetess exam preparation.

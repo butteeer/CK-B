@@ -381,7 +381,10 @@ spec:
     command: 
     - sh
     - -c
-    - "wget -qO- http://web-svc && wget -qO- http://web-svc.dns-debug.svc.cluster.local && sleep 36000"
+    - "wget -qO- http://$SHORT_NAME && wget -qO- http://$FULL_NAME && sleep 36000"
+    envFrom:
+    - configMapRef:
+        name: dns-config
   dnsConfig:
     searches:
     - kube-system.svc.cluster.local
@@ -392,8 +395,11 @@ metadata:
   name: dns-config
   namespace: dns-debug
 data:
-  search-domains: kube-system.svc.cluster.local
+  SHORT_NAME: web-svc
+  FULL_NAME: web-svc.dns-debug.svc.cluster.local
 ```
+
+`envFrom` turns every key of the ConfigMap into an environment variable. The Pod only starts once the ConfigMap exists.
 
 `dnsConfig.searches` is added to the default search domains, because the default `dnsPolicy` is `ClusterFirst`. Check the result:
 

@@ -3,7 +3,7 @@
   "workerNodes": 2,
   "answers": "assets/exams/practice/002/answers.md",
   "questions": "assessment.json",
-  "totalMarks": 332,
+  "totalMarks": 365,
   "lowScore": 40,
   "mediumScore": 60,
   "highScore": 90

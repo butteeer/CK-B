@@ -1502,3 +1502,42 @@ cat kube-scheduler.yaml
 ```
 
 On a real control plane node, the kubelet notices a change in `/etc/kubernetes/manifests/` and restarts the static Pod by itself. If `kubectl` does not help, `crictl ps -a` and `crictl logs` show the container and its log.
+
+## Question 61: Give a Service a second name with CoreDNS
+
+The DNS server of the cluster is CoreDNS. It reads its configuration from the ConfigMap `coredns` in the namespace `kube-system`:
+
+```bash
+kubectl edit configmap coredns -n kube-system
+```
+
+Add one `rewrite` line to the existing server block `.:53`, for example below `ready`:
+
+```
+.:53 {
+    errors
+    health
+    ready
+    rewrite name shop.internal shop.dns-alias.svc.cluster.local
+    ...
+}
+```
+
+CoreDNS then treats a question for `shop.internal` as a question for the Service.
+
+The same as one command:
+
+```bash
+kubectl get configmap coredns -n kube-system -o json \
+  | jq '.data.Corefile |= sub("\n    ready\n"; "\n    ready\n    rewrite name shop.internal shop.dns-alias.svc.cluster.local\n")' \
+  | kubectl apply -f -
+```
+
+Restart CoreDNS and test the old and the new name:
+
+```bash
+kubectl rollout restart deployment coredns -n kube-system
+kubectl rollout status deployment coredns -n kube-system --timeout=90s
+kubectl exec probe -n dns-alias -- nslookup shop.internal
+kubectl exec probe -n dns-alias -- nslookup kubernetes.default.svc.cluster.local
+```

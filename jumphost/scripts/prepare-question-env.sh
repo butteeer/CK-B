@@ -37,8 +37,9 @@ kubectl delete validatingadmissionpolicybinding,validatingwebhookconfiguration,m
 # Some questions break the DNS Service on purpose, or change the configuration of CoreDNS. The setup keeps a copy of it.
 kubectl patch service kube-dns -n kube-system -p '{"spec":{"selector":{"k8s-app":"kube-dns"}}}'
 if original=$(kubectl get configmap coredns-original -n kube-system -o json 2> /dev/null); then
-  kubectl patch configmap coredns -n kube-system --type=merge -p "$(jq '{data}' <<< "$original")"
-  kubectl delete configmap coredns-original -n kube-system
+  jq '{apiVersion, kind, metadata: {name: "coredns", namespace: "kube-system"}, data}' <<< "$original" | kubectl apply -f -
+  kubectl scale deployment coredns -n kube-system --replicas=1
+  kubectl delete configmap coredns-original coredns-custom -n kube-system --ignore-not-found
   kubectl rollout restart deployment coredns -n kube-system
   kubectl rollout status deployment coredns -n kube-system --timeout=60s
 fi

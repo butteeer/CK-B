@@ -1,20 +1,7 @@
 #!/bin/bash
 set -e
 
-# Check if ConfigMap exists
-kubectl get configmap dns-config -n dns-debug || {
-    echo "ConfigMap dns-config not found in namespace dns-debug"
-    exit 1
-}
-
 EXTRA_DOMAIN="kube-system.svc.cluster.local"
-
-# Check if the ConfigMap records the search domain
-RECORDED=$(kubectl get configmap dns-config -n dns-debug -o json | jq -r '.data["search-domains"] // ""')
-if ! grep -qwF -- "$EXTRA_DOMAIN" <<< "$RECORDED"; then
-    echo "ConfigMap dns-config does not have $EXTRA_DOMAIN in the key search-domains"
-    exit 1
-fi
 
 # Check if test pod has its own DNS settings
 DNS_CONFIG=$(kubectl get pod dns-test -n dns-debug -o jsonpath='{.spec.dnsConfig}')

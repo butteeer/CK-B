@@ -2251,6 +2251,44 @@
           "weightage": 2
         }
       ]
+    },
+    {
+      "id": "61",
+      "title": "Give a Service a second name with CoreDNS",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Networking",
+      "namespace": "dns-alias",
+      "machineHostname": "ckad9999",
+      "question": "Applications in the cluster must reach the Service `shop` in the namespace `dns-alias` under the name `shop.internal`. This lookup still fails:\n\n- `kubectl exec probe -n dns-alias -- nslookup shop.internal`\n\nChange the configuration of the cluster's DNS server, so that `shop.internal` leads to this Service for every Pod in the cluster. Do not change the Pod `probe` or the Service `shop`. All other names must resolve as before.\n\nThe DNS server loads a changed configuration by itself after about a minute. Restarting its Deployment is faster.",
+      "concepts": [
+        "coredns",
+        "dns",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The name shop.internal resolves to the Service",
+          "verificationScriptFile": "q61_s1_alias.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The shop answers under its new name",
+          "verificationScriptFile": "q61_s2_request.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Other names of the cluster still resolve",
+          "verificationScriptFile": "q61_s3_others.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
     }
   ]
 }

@@ -237,7 +237,7 @@
       "id": "9",
       "namespace": "dns-debug",
       "machineHostname": "ckad9999",
-      "question": "Set up DNS service discovery testing environment:\n\n1. Create a deployment named `web-app` with `3` replicas using `nginx` image. Label its Pods `app=web-app`\n\n2. Create a `ClusterIP` service named `web-svc` to expose the deployment\n\n3. Create a Pod named `dns-test` using the `busybox` image that will:\n   - Run the command `wget -qO- http://web-svc && wget -qO- http://web-svc.dns-debug.svc.cluster.local && sleep 36000`\n   - Also search the domain `kube-system.svc.cluster.local` when it resolves short names, in addition to the default search domains of the cluster\n   - Resolve the service DNS (`web-svc.dns-debug.svc.cluster.local`) and pod DNS entries\n\n4. Create a ConfigMap named `dns-config` that records the extra search domain: key `search-domains`, value `kube-system.svc.cluster.local`. It is only a record, a ConfigMap does not change the DNS settings of a Pod",
+      "question": "Set up DNS service discovery testing environment:\n\n1. Create a deployment named `web-app` with `3` replicas using `nginx` image. Label its Pods `app=web-app`\n\n2. Create a `ClusterIP` service named `web-svc` to expose the deployment\n\n3. Create a ConfigMap named `dns-config` with these two keys:\n   - `SHORT_NAME`: `web-svc`\n   - `FULL_NAME`: `web-svc.dns-debug.svc.cluster.local`\n\n4. Create a Pod named `dns-test` using the `busybox` image that will:\n   - Get `SHORT_NAME` and `FULL_NAME` as environment variables from the ConfigMap `dns-config`\n   - Run this command in a shell: `wget -qO- http://$SHORT_NAME && wget -qO- http://$FULL_NAME && sleep 36000`\n   - Also search the domain `kube-system.svc.cluster.local` when it resolves short names, in addition to the default search domains of the cluster",
       "concepts": ["dns", "service-discovery", "networking"],
       "verification": [
         {
@@ -249,14 +249,14 @@
         },
         {
           "id": "2",
-          "description": "DNS test pod exists and can resolve service",
+          "description": "ConfigMap supplies the names that the DNS test pod looks up",
           "verificationScriptFile": "q9_s2_validate_dns_resolution.sh",
           "expectedOutput": "0",
           "weightage": 2
         },
         {
           "id": "3",
-          "description": "DNS configuration is correct with custom search domains",
+          "description": "DNS test pod searches the extra domain",
           "verificationScriptFile": "q9_s3_validate_dns_config.sh",
           "expectedOutput": "0",
           "weightage": 1
