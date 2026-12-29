@@ -385,6 +385,10 @@ async function evaluateExam(examId, evaluationData, userId) {
     if (!questionsResponse.success) {
       throw new Error('Failed to get exam questions');
     }
+
+    // Decides if getExamResult hands out a record for the browser's own history
+    examInfo.savedInAccount = Boolean(userId);
+    await redisClient.updateExamInfo(examId, examInfo);
     
     // Get assessment path information
     const assetPath = examInfo.assetPath;
@@ -495,11 +499,8 @@ async function evaluateQuestion(examId, questionId, userId) {
 
     logger.info(`Question ${questionId} of exam ${examId} scored ${evaluation.score}/${evaluation.possibleScore}`);
 
-    if (userId) {
-      await historyService.recordCheck(userId, examInfo, {
-        questionId: question.id, score: evaluation.score, possibleScore: evaluation.possibleScore
-      });
-    }
+    const checked = { questionId: question.id, score: evaluation.score, possibleScore: evaluation.possibleScore };
+    if (userId) await historyService.recordCheck(userId, examInfo, checked);
 
     return {
       success: true,
@@ -508,7 +509,9 @@ async function evaluateQuestion(examId, questionId, userId) {
         questionId: question.id,
         score: evaluation.score,
         possibleScore: evaluation.possibleScore,
-        verificationResults: evaluation.questionResult.verificationResults
+        verificationResults: evaluation.questionResult.verificationResults,
+        // Without an account, the browser saves it
+        record: userId ? undefined : historyService.toCheck(examInfo, checked)
       }
     };
   } catch (error) {
@@ -538,9 +541,13 @@ async function getExamResult(examId) {
       };
     }
     
+    // When it was evaluated without an account, the browser saves it
+    const examInfo = await redisClient.getExamInfo(examId);
+    const isUnsaved = examInfo && !examInfo.practice && !examInfo.savedInAccount;
+
     return {
       success: true,
-      data: result
+      data: isUnsaved ? { ...result, record: historyService.toExam(examInfo, result) } : result
     };
   } catch (error) {
     logger.error('Error retrieving exam result', { error: error.message });

@@ -1018,6 +1018,7 @@ document.addEventListener('DOMContentLoaded', function() {
         ExamApi.evaluateQuestion(examId, question.id)
             .then(result => {
                 question.checkResult = result;
+                if (result.record) window.ckbProgress.saveCheck(result.record);
                 if (practice && result.score === result.possibleScore) {
                     window.ckbProgress.markSolved(practice.id);
                 }

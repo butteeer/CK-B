@@ -56,10 +56,18 @@ const getProfile = handle(async (req, res) => {
   return res.json(await historyService.getProfile(req.user, String(req.query.timeZone || 'UTC')));
 });
 
+/** Add what the user did in this browser before they logged in */
+const importHistory = handle(async (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized', message: 'Log in to add your history.' });
+  await historyService.importHistory(req.user.id, req.body);
+  return res.json({ success: true });
+});
+
 module.exports = {
   signUp,
   logIn,
   logOut,
   getAccount,
-  getProfile
+  getProfile,
+  importHistory
 };

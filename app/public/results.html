@@ -47,6 +47,7 @@
                     <h1 id="examName">Exam results</h1>
                     <p><strong><span id="totalScore">0</span> of <span id="totalPossibleScore">0</span> points</strong> across all questions</p>
                     <p class="exam-info"><span id="completedAt">Completed: Loading...</span><span id="examId">Exam ID: Loading...</span></p>
+                    <p class="exam-info" id="browserOnly" hidden><span>This score is only saved in this browser. <a href="/profile" id="keepScoreLink">Keep it in an account</a></span></p>
                 </div>
                 <div class="results-main-actions">
                     <button id="viewAnswersBtn" class="btn btn-primary">View answers</button>
@@ -78,6 +79,7 @@
     </footer>
 
     <script src="/js/account.js"></script>
+    <script src="/js/progress.js"></script>
     <script src="/js/share.js"></script>
     <script src="/js/results.js"></script>
     <script src="/js/feedback.js"></script>

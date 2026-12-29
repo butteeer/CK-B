@@ -41,9 +41,14 @@ function parseAnswers(markdown) {
   return sections;
 }
 
-function readLabQuestions(lab) {
+function readAssessment(lab) {
   const config = readJson(inApp(lab.assetPath, 'config.json'));
   const { questions } = readJson(inApp(lab.assetPath, config.questions || 'assessment.json'));
+  return { config, questions };
+}
+
+function readLabQuestions(lab) {
+  const { config, questions } = readAssessment(lab);
   const answers = parseAnswers(fs.readFileSync(inApp(config.answers), 'utf8'));
 
   return questions
@@ -82,6 +87,14 @@ function listQuestions() {
 }
 
 /**
+ * List the IDs of all questions, also of those that only exist in full exams
+ * @returns {Array<string>}
+ */
+function listQuestionIds() {
+  return getLabs().flatMap(lab => readAssessment(lab).questions.map(question => `${lab.id}-${question.id}`));
+}
+
+/**
  * Find one question
  * @param {string} id - ID from listQuestions, like "ckad-001-5"
  * @returns {Object|undefined} { lab, questionId, solution, summary }
@@ -94,5 +107,6 @@ function findQuestion(id) {
 module.exports = {
   parseAnswers,
   listQuestions,
+  listQuestionIds,
   findQuestion
 };

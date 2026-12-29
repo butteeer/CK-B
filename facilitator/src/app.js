@@ -21,6 +21,7 @@ const app = express();
 // Apply middleware
 app.use(helmet()); // Security headers
 app.use(cors()); // Enable CORS for all routes
+app.use('/api/v1/account/import', express.json({ limit: '1mb' })); // A long history needs more than the default
 app.use(express.json()); // Parse JSON request bodies
 app.use(express.urlencoded({ extended: true })); // Parse URL-encoded request bodies
 

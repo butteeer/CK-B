@@ -13,6 +13,10 @@
 .panel h3 { margin: 0 0 12px; font-size: 1rem; font-weight: 700; }
 .empty { margin: 0; color: var(--ink-soft); }
 
+.import-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; border-color: var(--primary); }
+.import-panel p { margin: 6px 0 0; color: var(--ink-soft); }
+.import-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
 /* Calendar: one column per week. The levels are one hue from light to dark. */
 .calendar-scroll { overflow-x: auto; padding: 4px 2px 8px; }
 .calendar { width: 100%; min-width: 780px; border-collapse: separate; border-spacing: 3px; table-layout: fixed; font-size: 0.78rem; }

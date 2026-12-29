@@ -42,4 +42,11 @@ router.post('/login', accountController.logIn);
  */
 router.post('/logout', accountController.logOut);
 
+/**
+ * @route POST /api/v1/account/import
+ * @desc Add history that was saved in the browser, without an account
+ * @access Private
+ */
+router.post('/import', accountController.importHistory);
+
 module.exports = router;

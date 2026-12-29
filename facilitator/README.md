@@ -125,9 +125,10 @@ The service is accessible at:
 Users are optional. Requests from a logged-in user carry the `ckb_session` cookie, and their answer checks and exam results are saved in their history.
 
 - **GET /api/v1/account**: the logged-in user and the questions they solved, or `{ "user": null }`
-- **POST /api/v1/account/signup**: `{ "username", "password", "solved": ["cka-001-1"] }`, `solved` is optional
+- **POST /api/v1/account/signup**: `{ "username", "password" }`
 - **POST /api/v1/account/login**: `{ "username", "password" }`
 - **POST /api/v1/account/logout**
+- **POST /api/v1/account/import**: `{ "solved": { "cka-001-1": "2026-12-30T10:00:00.000Z" }, "checks": [], "exams": {} }`, adds what the browser saved without an account. Checks and exam results contain a `record` with this data when no account has them
 - **GET /api/v1/account/profile?timeZone=Europe/Berlin**: activity by day, streaks, progress and exam scores
 
 ## License

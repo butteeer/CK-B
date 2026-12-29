@@ -8,7 +8,7 @@
  *   session:<hash>      string user ID, by hashed session token. Expires.
  *   user:<id>:sessions  set    hashed session tokens of the user
  *   user:<id>:solved    hash   question ID -> when it was first solved, empty if unknown
- *   user:<id>:checks    list   answer checks as JSON, oldest first
+ *   user:<id>:checks    list   answer checks as JSON
  *   user:<id>:exams     hash   exam ID -> finished exam as JSON
  *   login-failures:<name>      number of recent failed log-ins. Expires.
  */
@@ -127,9 +127,26 @@ async function addCheck(userId, check) {
   await client.rPush(userKey(userId, 'checks'), JSON.stringify(check));
 }
 
+/** Add checks that were made without an account. Skips those that are already saved. */
+async function importChecks(userId, checks, maxSaved) {
+  const keyOf = ({ at, id }) => `${at} ${id}`;
+  const saved = await getChecks(userId);
+  const seen = new Set(saved.map(keyOf));
+  const added = checks
+    .filter(check => !seen.has(keyOf(check)) && seen.add(keyOf(check)))
+    .slice(0, Math.max(0, maxSaved - saved.length));
+  if (added.length === 0) return;
+  const client = await redisClient.getClient();
+  await client.rPush(userKey(userId, 'checks'), added.map(check => JSON.stringify(check)));
+}
+
+/** @returns {Promise<Array<Object>>} Oldest first */
 async function getChecks(userId) {
   const client = await redisClient.getClient();
-  return (await client.lRange(userKey(userId, 'checks'), 0, -1)).map(item => JSON.parse(item));
+  return (await client.lRange(userKey(userId, 'checks'), 0, -1))
+    .map(item => JSON.parse(item))
+    // Imported checks are saved after newer ones
+    .sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /** Save a finished exam. Evaluating it again updates its score and keeps its date. */
@@ -138,6 +155,17 @@ async function saveExam(userId, exam) {
   const earlier = await client.hGet(userKey(userId, 'exams'), exam.id);
   const at = earlier ? JSON.parse(earlier).at : exam.at;
   await client.hSet(userKey(userId, 'exams'), exam.id, JSON.stringify({ ...exam, at }));
+}
+
+/** Add exams that were finished without an account. Keeps those that are already saved. */
+async function importExams(userId, exams, maxSaved) {
+  const client = await redisClient.getClient();
+  const free = maxSaved - await client.hLen(userKey(userId, 'exams'));
+  const transaction = client.multi();
+  exams.slice(0, Math.max(0, free)).forEach(exam => {
+    transaction.hSetNX(userKey(userId, 'exams'), exam.id, JSON.stringify(exam));
+  });
+  await transaction.exec();
 }
 
 async function getExams(userId) {
@@ -163,7 +191,9 @@ module.exports = {
   addSolved,
   getSolved,
   addCheck,
+  importChecks,
   getChecks,
   saveExam,
+  importExams,
   getExams
 };

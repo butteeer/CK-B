@@ -6,7 +6,6 @@
 const crypto = require('crypto');
 const { promisify } = require('util');
 const store = require('./accountStore');
-const questionService = require('./questionService');
 const logger = require('../utils/logger');
 
 const scrypt = promisify(crypto.scrypt);
@@ -64,10 +63,10 @@ async function startSession(user) {
 
 /**
  * Create an account and log in
- * @param {Object} data - { username, password, solved: question IDs to take over }
+ * @param {Object} data - { username, password }
  * @returns {Promise<Object>} Result object, with the session token on success
  */
-async function signUp({ username, password, solved }) {
+async function signUp({ username, password }) {
   if (typeof username !== 'string' || !USERNAME_PATTERN.test(username)) {
     return fail('Bad Request', 'Use 3 to 20 letters, numbers, - or _, and start with a letter or number.', 'username');
   }
@@ -82,12 +81,6 @@ async function signUp({ username, password, solved }) {
   };
   if (!await store.createUser(user)) {
     return fail('Conflict', 'This username is taken. Try another one.', 'username');
-  }
-
-  if (Array.isArray(solved) && solved.length > 0) {
-    const known = questionService.listQuestions().map(question => question.id);
-    // Nobody knows when these were solved, so they get no date and no place on the calendar
-    await store.addSolved(user.id, known.filter(id => solved.includes(id)), '');
   }
 
   logger.info(`Account ${user.id} created`);

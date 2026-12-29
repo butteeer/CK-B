@@ -1,21 +1,70 @@
 /**
- * Remembers which questions are solved: in the account when someone is logged in,
- * or else in this browser only. Needs account.js.
+ * Remembers what someone did: in the account when they are logged in, or else in
+ * this browser only. Needs account.js.
  */
 window.ckbProgress = (function() {
-    const KEY = 'ckb_solved_questions';
+    const KEY = 'ckb_history';
+    const OLD_KEY = 'ckb_solved_questions'; // A list of question IDs, from before dates and scores were saved
+    const MAX_CHECKS = 1000;
     let accountSolved = null;
     
-    function readBrowser() {
+    function readItem(key) {
         try {
-            const ids = JSON.parse(localStorage.getItem(KEY));
-            return new Set(Array.isArray(ids) ? ids : []);
+            return JSON.parse(localStorage.getItem(key));
         } catch (error) {
-            return new Set();
+            return null;
         }
     }
     
-    const read = () => accountSolved || readBrowser();
+    /** @returns {Object} { solved: { [questionId]: date or '' }, checks: [], exams: { [examId]: exam } } */
+    function readBrowser() {
+        const saved = readItem(KEY) || {};
+        const history = {
+            solved: { ...saved.solved },
+            checks: Array.isArray(saved.checks) ? saved.checks : [],
+            exams: { ...saved.exams }
+        };
+        const old = readItem(OLD_KEY);
+        if (Array.isArray(old)) addSolved(history, old, '');
+        return history;
+    }
+    
+    function writeBrowser(history) {
+        try {
+            localStorage.setItem(KEY, JSON.stringify(history));
+            localStorage.removeItem(OLD_KEY);
+        } catch (error) {
+            // Storage can be full or turned off. Everything else works without it.
+            console.error('Error saving the history:', error);
+        }
+    }
+    
+    function clearBrowser() {
+        try {
+            [KEY, OLD_KEY].forEach(key => localStorage.removeItem(key));
+        } catch (error) {
+            console.error('Error clearing the history:', error);
+        }
+    }
+    
+    function addSolved(history, ids, at) {
+        ids.forEach(id => {
+            if (!(id in history.solved)) history.solved[id] = at;
+        });
+    }
+    
+    function addExam(history, { exam, solved }) {
+        // Evaluating an exam again updates its score and keeps its date
+        const at = history.exams[exam.id]?.at || exam.at;
+        history.exams[exam.id] = { ...exam, at };
+        addSolved(history, solved, exam.at);
+        return history;
+    }
+    
+    const count = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
+    
+    const solvedInBrowser = () => new Set(Object.keys(readBrowser().solved));
+    const read = () => accountSolved || solvedInBrowser();
 
     return {
         // Wait for this before using the functions below
@@ -23,28 +72,60 @@ window.ckbProgress = (function() {
             if (user) accountSolved = new Set(solved);
         }),
         solved: read,
-        solvedInBrowser: readBrowser,
         isSaved: () => accountSolved !== null,
+        // For results that the server already saved in the account
         markSolved(id) {
-            if (accountSolved) {
-                // The server already saved it with the check
-                accountSolved.add(id);
-                return;
-            }
-            try {
-                localStorage.setItem(KEY, JSON.stringify([...readBrowser().add(id)]));
-            } catch (error) {
-                // Storage can be full or turned off. Practice works without it.
-                console.error('Error saving progress:', error);
-            }
+            if (accountSolved) accountSolved.add(id);
         },
-        clearBrowser() {
-            try {
-                localStorage.removeItem(KEY);
-            } catch (error) {
-                console.error('Error clearing progress:', error);
-            }
+        
+        // Save a checked answer in this browser. The server sends a record when no account has it.
+        saveCheck({ check, solved }) {
+            const history = readBrowser();
+            history.checks = [...history.checks, check].slice(-MAX_CHECKS);
+            addSolved(history, solved, check.at);
+            writeBrowser(history);
         },
+        
+        /**
+         * Save a finished exam that no account has yet
+         * @returns {Promise<boolean>} true when it is in this browser only
+         */
+        async saveExam(record) {
+            const { user } = await window.ckbAccount.ready;
+            // Someone who logged in after the exam decided there what happens to this browser's history
+            if (user && record.exam.id in readBrowser().exams) return true;
+            if (user) {
+                try {
+                    await window.ckbAccount.post('import', addExam({ solved: {}, checks: [], exams: {} }, record));
+                    return false;
+                } catch (error) {
+                    // For example when the log-in has expired. The profile page offers it again.
+                    console.error('Error saving the exam in the account:', error);
+                }
+            }
+            writeBrowser(addExam(readBrowser(), record));
+            return true;
+        },
+        
+        /** What this browser has saved, like "3 solved questions and 1 exam". Empty when there is nothing. */
+        describeBrowser() {
+            const { solved, checks, exams } = readBrowser();
+            const parts = [
+                [Object.keys(solved).length, 'solved question'],
+                [checks.length, 'answer check'],
+                [Object.keys(exams).length, 'finished exam']
+            ].filter(([number]) => number > 0).map(([number, word]) => count(number, word));
+            return parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+        },
+        
+        /** Move the history of this browser to the account of the logged-in user */
+        async importBrowser() {
+            await window.ckbAccount.post('import', readBrowser());
+            // It belongs to this account now, not to the next person who logs in here
+            clearBrowser();
+        },
+        clearBrowser,
+        
         // The question to continue with: the next unsolved one of the same
         // certification, or else any other unsolved one
         next(questions, currentId) {

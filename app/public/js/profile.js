@@ -47,6 +47,7 @@
         $('profileNote').hidden = true;
         $('profileContent').hidden = false;
         
+        renderImport();
         renderCalendar(profile);
         $('currentStreak').textContent = count(profile.streak.current, 'day');
         $('longestStreak').textContent = count(profile.streak.longest, 'day');
@@ -59,6 +60,33 @@
         renderExams(profile.exams);
         renderRecent(profile.recent);
     }
+    
+    // --- History that is only in this browser ---
+    
+    function renderImport() {
+        const history = window.ckbProgress.describeBrowser();
+        $('importPanel').hidden = !history;
+        $('importText').textContent = `This browser also has ${history}, saved without an account.`;
+    }
+    
+    $('importBtn').addEventListener('click', async event => {
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+            await window.ckbProgress.importBrowser();
+            await load();
+        } catch (error) {
+            console.error('Error adding the history:', error);
+            $('importText').textContent = 'This could not be added. Please try again.';
+        }
+        button.disabled = false;
+    });
+    
+    $('discardBtn').addEventListener('click', () => {
+        if (!confirm('Delete the history that is only saved in this browser? This cannot be undone.')) return;
+        window.ckbProgress.clearBrowser();
+        renderImport();
+    });
     
     // --- Calendar ---
     

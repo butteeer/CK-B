@@ -34,6 +34,17 @@
                 <button type="button" class="btn btn-secondary" id="logOutBtn">Log out</button>
             </div>
 
+            <section class="panel import-panel" id="importPanel" aria-labelledby="importTitle" hidden>
+                <div>
+                    <h2 id="importTitle">Not in your account yet</h2>
+                    <p id="importText" role="status"></p>
+                </div>
+                <div class="import-actions">
+                    <button type="button" class="btn btn-primary" id="importBtn">Add to my account</button>
+                    <button type="button" class="btn btn-secondary" id="discardBtn">Delete</button>
+                </div>
+            </section>
+
             <section class="panel" aria-labelledby="activityTitle">
                 <div class="panel-head">
                     <h2 id="activityTitle">Activity</h2>
@@ -87,6 +98,7 @@
     </footer>
 
     <script src="/js/account.js"></script>
+    <script src="/js/progress.js"></script>
     <script src="/js/profile.js"></script>
 </body>
 </html>

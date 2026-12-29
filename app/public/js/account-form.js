@@ -52,13 +52,9 @@
         if (user) window.location.replace(nextPage());
     });
     
-    const solved = [...window.ckbProgress.solvedInBrowser()];
-    if (isSignUp && solved.length > 0) {
-        $('importText').textContent = solved.length === 1
-            ? 'Add the question I already solved in this browser'
-            : `Add the ${solved.length} questions I already solved in this browser`;
-        $('importChoice').hidden = false;
-    }
+    const history = window.ckbProgress.describeBrowser();
+    $('importText').textContent = `Add what was done in this browser without an account: ${history}`;
+    $('importChoice').hidden = !history;
     
     function showNote(field, error) {
         const note = $(`${field}Note`);
@@ -96,13 +92,10 @@
             return;
         }
         
-        const imports = isSignUp && solved.length > 0 && $('importSolved').checked;
         $('submitBtn').disabled = true;
         try {
-            await window.ckbAccount.post(isSignUp ? 'signup' : 'login', { username, password, ...(imports ? { solved } : {}) });
-            // They belong to this account now, not to the next person who signs up here
-            if (imports) window.ckbProgress.clearBrowser();
-            window.location.replace(nextPage());
+            await window.ckbAccount.post(isSignUp ? 'signup' : 'login', { username, password });
+            window.location.replace(await addHistory() ? nextPage() : '/profile');
         } catch (error) {
             $('submitBtn').disabled = false;
             if (error.field) {
@@ -113,6 +106,18 @@
             }
         }
     });
+    
+    /** @returns {Promise<boolean>} false when it failed. The profile page then offers it again. */
+    async function addHistory() {
+        if (!history || !$('importHistory').checked) return true;
+        try {
+            await window.ckbProgress.importBrowser();
+            return true;
+        } catch (error) {
+            console.error('Error adding the history:', error);
+            return false;
+        }
+    }
     
     $('username').focus();
 })();

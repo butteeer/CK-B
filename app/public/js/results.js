@@ -312,6 +312,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (data && data.data) {
                     renderExamResults(data.data);
+                    if (data.data.record) saveRecord(data.data.record);
                     
                     // Reset the Re-evaluate button state if it was disabled
                     if (reEvaluateBtn.disabled) {
@@ -335,6 +336,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     reEvaluateBtn.innerHTML = 'Re-evaluate exam';
                 }
             });
+    }
+    
+    // Save the score in the history, when it was evaluated without an account
+    async function saveRecord(record) {
+        try {
+            const isBrowserOnly = await window.ckbProgress.saveExam(record);
+            const { user } = await window.ckbAccount.ready;
+            document.getElementById('keepScoreLink').href = user ? '/profile' : '/signup?next=/profile';
+            document.getElementById('browserOnly').hidden = !isBrowserOnly;
+        } catch (error) {
+            console.error('Error saving the score:', error);
+        }
     }
     
     // Check if we need to poll for results
