@@ -340,11 +340,11 @@ Creating a .dockerignore file:
 ```
 .git
 node_modules
-npm-debug.log
+tests
+logs
+README.md
 Dockerfile
 .dockerignore
-*.md
-*.log
 ```
 
 Optimized Dockerfile:
@@ -402,8 +402,8 @@ docker pull docker.io/library/alpine:latest
 # Configure passphrase for signing
 export DOCKER_CONTENT_TRUST_REPOSITORY_PASSPHRASE="my-secure-passphrase"
 
-# Build and push a signed image to local registry
-docker build -t localhost:5000/secure-app:latest .
+# Build an image and push it. With content trust, docker push also signs it
+docker build -t localhost:5000/secure-app:latest /tmp/exam/q16/secure-app
 docker push localhost:5000/secure-app:latest
 EOF
 

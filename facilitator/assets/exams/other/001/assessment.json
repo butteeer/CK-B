@@ -395,10 +395,9 @@
     },
     {
       "id": "15",
-      "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Optimize an existing Docker image at `/tmp/exam/q15/Dockerfile` to improve build efficiency and reduce size:\n\n- Improve the ordering of layers for better caching\n- Add appropriate `.dockerignore` file\n- Minimize the number of layers\n- Reduce the final image size\n\nBuild the optimized image with tag `optimized-app:latest`.",
+      "question": "The app in `/tmp/exam/q15` has a `Dockerfile` that builds slowly and makes a large image. Optimize it:\n\n- Order the instructions so that the dependencies are only installed again when `package.json` changes\n- Use at most three `RUN`, `COPY` and `ADD` instructions in the final stage\n- Add a `.dockerignore` file that keeps `node_modules`, `tests`, `logs` and `README.md` out of the image\n- Make the image less than half the size of the original\n\nThe app must still answer on port `3000`.\n\nBuild the optimized image with tag `optimized-app:latest`.",
       "concepts": ["docker", "optimization", "caching", "layers"],
       "verification": [
         {
@@ -429,7 +428,7 @@
       "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Configure and use Docker Content Trust (DCT) to sign and verify images:\n\n- Enable Docker Content Trust\n- Pull a signed image (docker.io/library/alpine:latest)\n- Configure a passphrase for signing\n- Build, sign and push a custom image to a local registry\n\nDocument your commands in `/tmp/exam/q16/dct-commands.sh`.",
+      "question": "Write the commands to sign and verify images with Docker Content Trust (DCT) in the file `/tmp/exam/q16/dct-commands.sh`:\n\n- Enable Docker Content Trust with its environment variable\n- Pull a signed image (`docker.io/library/alpine:latest`)\n- Configure a passphrase for signing with its environment variable\n- Build an image from `/tmp/exam/q16/secure-app`, sign it and push it to the local registry at `localhost:5000`\n\nOnly the commands in the file are scored, they are not run. Docker is retiring DCT, and the local registry has no server for signatures, so signing does not work on this machine.",
       "concepts": ["docker", "security", "content trust", "signing"],
       "verification": [
         {

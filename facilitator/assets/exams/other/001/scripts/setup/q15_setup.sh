@@ -11,7 +11,6 @@ FROM node:14
 # Install dependencies separately (not optimal)
 RUN npm install -g nodemon
 RUN npm install -g pm2
-RUN npm install -g yarn
 
 # Create app directory
 WORKDIR /app
