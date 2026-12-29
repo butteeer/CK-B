@@ -384,9 +384,7 @@ spec:
     - "wget -qO- http://web-svc && wget -qO- http://web-svc.dns-debug.svc.cluster.local && sleep 36000"
   dnsConfig:
     searches:
-    - dns-debug.svc.cluster.local
-    - svc.cluster.local
-    - cluster.local
+    - kube-system.svc.cluster.local
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -394,8 +392,13 @@ metadata:
   name: dns-config
   namespace: dns-debug
 data:
-  search-domains: |
-    search dns-debug.svc.cluster.local svc.cluster.local cluster.local
+  search-domains: kube-system.svc.cluster.local
+```
+
+`dnsConfig.searches` is added to the default search domains, because the default `dnsPolicy` is `ClusterFirst`. Check the result:
+
+```bash
+kubectl exec dns-test -n dns-debug -- cat /etc/resolv.conf
 ```
 
 ## Question 10: Basic DNS Service Discovery

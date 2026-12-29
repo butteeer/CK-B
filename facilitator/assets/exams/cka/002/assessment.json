@@ -237,7 +237,7 @@
       "id": "9",
       "namespace": "dns-debug",
       "machineHostname": "ckad9999",
-      "question": "Set up DNS service discovery testing environment:\n\n1. Create a deployment named `web-app` with `3` replicas using `nginx` image\n\n2. Create a `ClusterIP` service named `web-svc` to expose the deployment\n\n3. Create a Pod named `dns-test` using the `busybox` image that will:\n   - Run the command `wget -qO- http://web-svc && wget -qO- http://web-svc.dns-debug.svc.cluster.local && sleep 36000`\n   - Verify it can resolve both the service DNS (`web-svc.dns-debug.svc.cluster.local`)\n   - Verify it can resolve pod DNS entries\n4. Create a ConfigMap named `dns-config` with custom search domains for the test pod",
+      "question": "Set up DNS service discovery testing environment:\n\n1. Create a deployment named `web-app` with `3` replicas using `nginx` image. Label its Pods `app=web-app`\n\n2. Create a `ClusterIP` service named `web-svc` to expose the deployment\n\n3. Create a Pod named `dns-test` using the `busybox` image that will:\n   - Run the command `wget -qO- http://web-svc && wget -qO- http://web-svc.dns-debug.svc.cluster.local && sleep 36000`\n   - Also search the domain `kube-system.svc.cluster.local` when it resolves short names, in addition to the default search domains of the cluster\n   - Resolve the service DNS (`web-svc.dns-debug.svc.cluster.local`) and pod DNS entries\n\n4. Create a ConfigMap named `dns-config` that records the extra search domain: key `search-domains`, value `kube-system.svc.cluster.local`. It is only a record, a ConfigMap does not change the DNS settings of a Pod",
       "concepts": ["dns", "service-discovery", "networking"],
       "verification": [
         {

@@ -7,7 +7,16 @@ kubectl get configmap dns-config -n dns-debug || {
     exit 1
 }
 
-# Check if test pod uses the ConfigMap
+EXTRA_DOMAIN="kube-system.svc.cluster.local"
+
+# Check if the ConfigMap records the search domain
+RECORDED=$(kubectl get configmap dns-config -n dns-debug -o json | jq -r '.data["search-domains"] // ""')
+if ! grep -qwF -- "$EXTRA_DOMAIN" <<< "$RECORDED"; then
+    echo "ConfigMap dns-config does not have $EXTRA_DOMAIN in the key search-domains"
+    exit 1
+fi
+
+# Check if test pod has its own DNS settings
 DNS_CONFIG=$(kubectl get pod dns-test -n dns-debug -o jsonpath='{.spec.dnsConfig}')
 if [[ -z "$DNS_CONFIG" ]]; then
     echo "Pod dns-test does not have custom DNS configuration"
@@ -25,6 +34,10 @@ fi
 SEARCH_DOMAINS=$(kubectl get pod dns-test -n dns-debug -o jsonpath='{.spec.dnsConfig.searches[*]}')
 if [[ -z "$SEARCH_DOMAINS" ]]; then
     echo "No search domains configured in pod's DNS config"
+    exit 1
+fi
+if [[ " $SEARCH_DOMAINS " != *" $EXTRA_DOMAIN "* ]]; then
+    echo "Pod dns-test does not search $EXTRA_DOMAIN. Configured: $SEARCH_DOMAINS"
     exit 1
 fi
 
