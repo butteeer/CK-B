@@ -65,6 +65,19 @@
                 </dl>
             </section>
 
+            <section class="panel" id="dailyPanel" aria-labelledby="dailyTitle" hidden>
+                <div class="panel-head">
+                    <h2 id="dailyTitle">Daily challenge</h2>
+                    <p id="dailySummary"></p>
+                </div>
+                <dl class="facts facts-only">
+                    <div><dt>Current daily streak</dt><dd id="dailyCurrent"></dd></div>
+                    <div><dt>Longest daily streak</dt><dd id="dailyLongest"></dd></div>
+                    <div><dt>Challenges completed</dt><dd id="dailyCompleted"></dd></div>
+                </dl>
+                <p class="facts-note" id="dailyNote"></p>
+            </section>
+
             <section class="panel" aria-labelledby="solvedTitle">
                 <div class="panel-head">
                     <h2 id="solvedTitle">Solved questions</h2>
@@ -99,6 +112,7 @@
 
     <script src="/js/account.js"></script>
     <script src="/js/progress.js"></script>
+    <script src="/js/daily.js"></script>
     <script src="/js/profile.js"></script>
 </body>
 </html>

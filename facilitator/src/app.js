@@ -13,6 +13,7 @@ const assessmentRoutes = require('./routes/assessmentRoutes');
 const remoteDesktopRoutes = require('./routes/remoteDesktopRoutes');
 const practiceRoutes = require('./routes/practiceRoutes');
 const accountRoutes = require('./routes/accountRoutes');
+const dailyRoutes = require('./routes/dailyRoutes');
 const { loadUser } = require('./middleware/session');
 
 // Initialize Express app
@@ -42,6 +43,7 @@ app.use('/api/v1/assements', assessmentRoutes);
 app.use('/api/v1/remote-desktop', remoteDesktopRoutes);
 app.use('/api/v1/practice', practiceRoutes);
 app.use('/api/v1/account', accountRoutes);
+app.use('/api/v1/daily', dailyRoutes);
 
 // Root route
 app.get('/', (req, res) => {

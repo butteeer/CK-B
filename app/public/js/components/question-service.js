@@ -58,6 +58,7 @@ function generateCheckResult(question) {
     return `
         <div class="check-result mb-3">
             <div class="check-result-title">Score: ${score}/${possibleScore}${question.practice && score === possibleScore ? ' - solved' : ''}</div>
+            <p class="check-daily">${escapeHtml(question.dailyNote || '')}</p>
             <ul>${items}</ul>
         </div>
     `;
@@ -72,6 +73,13 @@ function renderCheckState(question) {
     resultContainer.innerHTML = generateCheckResult(question);
     checkBtn.disabled = Boolean(question.checking);
     checkBtn.textContent = question.checking ? 'Checking...' : (question.checkResult ? 'Check again' : 'Check answer');
+}
+
+// Add the line about the daily challenge to a result that is already shown. Only this
+// line changes, so screen readers don't read the whole result again.
+function renderDailyNote(question) {
+    const note = document.querySelector('#checkResultContainer .check-daily');
+    if (note) note.textContent = question.dailyNote;
 }
 
 // Generate question content HTML
@@ -194,6 +202,7 @@ export {
     processQuestionContent,
     generateQuestionContent,
     renderCheckState,
+    renderDailyNote,
     transformQuestionsFromApi,
     updateQuestionDropdown
 }; 

@@ -120,6 +120,10 @@ The service is accessible at:
   - End an exam
   - Returns empty object (placeholder)
 
+### Daily Challenge
+
+- **GET /api/v1/daily**: today's question, the questions of all earlier days since 2026-12-01, and when the next one starts (00:00 UTC). `completed` lists the days on which the logged-in user got full points for the question of that day. It is `null` without a log-in
+
 ### Accounts
 
 Users are optional. Requests from a logged-in user carry the `ckb_session` cookie, and their answer checks and exam results are saved in their history.

@@ -20,6 +20,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/session.css">
+    <link rel="stylesheet" href="/css/daily.css">
     <link rel="stylesheet" href="/css/practice.css">
 </head>
 <body>
@@ -61,19 +62,47 @@
                     <a class="progress-hint" id="progressHint" href="/signup?next=/practice" hidden>Sign up to keep your progress</a>
                 </div>
             </div>
-            <div class="filters" role="search">
-                <input type="search" id="questionSearch" placeholder="Search questions" aria-label="Search questions">
-                <select id="categoryFilter" aria-label="Certification"><option value="">All certifications</option></select>
-                <select id="topicFilter" aria-label="Topic"><option value="">All topics</option></select>
-                <select id="difficultyFilter" aria-label="Difficulty"><option value="">Any difficulty</option></select>
-                <select id="statusFilter" aria-label="Progress">
-                    <option value="">Solved or not</option>
-                    <option value="unsolved">Not solved</option>
-                    <option value="solved">Solved</option>
-                </select>
+            <div class="practice-columns">
+                <section class="daily-panel" id="dailyPanel" aria-labelledby="dailyTitle">
+                    <button type="button" class="btn btn-primary btn-sm visually-hidden-focusable daily-skip" id="skipDaily" hidden>Skip to the questions</button>
+                    <div class="daily-today">
+                        <h2 class="daily-label" id="dailyTitle">Daily challenge</h2>
+                        <p class="daily-title is-note" id="dailyQuestion">Loading today's challenge...</p>
+                        <div class="daily-meta" id="dailyMeta"></div>
+                        <p class="daily-hint" id="dailyHint" hidden></p>
+                        <p class="daily-hint" id="dailyNext" hidden>Next challenge in <span id="dailyTimeLeft"></span></p>
+                        <button type="button" class="btn btn-secondary btn-sm calendar-toggle" id="calendarToggle" aria-expanded="false" aria-controls="dailyCalendar" hidden>Past challenges</button>
+                    </div>
+                    <div class="daily-calendar" id="dailyCalendar" hidden>
+                        <div class="month-head">
+                            <h3 id="monthTitle" aria-live="polite"></h3>
+                            <button type="button" class="month-button" id="previousMonth" aria-label="Previous month">‹</button>
+                            <button type="button" class="month-button" id="nextMonth" aria-label="Next month">›</button>
+                        </div>
+                        <table class="month" id="monthTable" aria-labelledby="monthTitle"></table>
+                        <ul class="month-legend" aria-label="Marks">
+                            <li><span class="day-mark" data-state="completed" aria-hidden="true"></span>Completed on its day</li>
+                            <li><span class="day-mark" data-state="solved" aria-hidden="true"></span>Solved on another day</li>
+                            <li><span class="day-mark is-today" aria-hidden="true"></span>Today</li>
+                        </ul>
+                    </div>
+                </section>
+                <div class="practice-questions">
+                    <div class="filters" role="search">
+                        <input type="search" id="questionSearch" placeholder="Search questions" aria-label="Search questions">
+                        <select id="categoryFilter" aria-label="Certification"><option value="">All certifications</option></select>
+                        <select id="topicFilter" aria-label="Topic"><option value="">All topics</option></select>
+                        <select id="difficultyFilter" aria-label="Difficulty"><option value="">Any difficulty</option></select>
+                        <select id="statusFilter" aria-label="Progress">
+                            <option value="">Solved or not</option>
+                            <option value="unsolved">Not solved</option>
+                            <option value="solved">Solved</option>
+                        </select>
+                    </div>
+                    <p class="result-count" id="resultCount" aria-live="polite">&nbsp;</p>
+                    <ul class="question-list" id="questionList"></ul>
+                </div>
             </div>
-            <p class="result-count" id="resultCount" aria-live="polite">&nbsp;</p>
-            <ul class="question-list" id="questionList"></ul>
         </div>
 
         <!-- One question -->
@@ -109,6 +138,7 @@
     <script src="/js/share.js"></script>
     <script src="/js/markdown.js"></script>
     <script src="/js/progress.js"></script>
+    <script src="/js/daily.js"></script>
     <script src="/js/session.js"></script>
     <script src="/js/practice.js"></script>
 </body>

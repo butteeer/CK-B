@@ -193,7 +193,15 @@ docker-compose logs <service-name>
 docker-compose logs -f <service-name>
 ```
 
-### 3. Accessing Containers
+### 3. Running the Tests
+
+The tests of the daily challenge run in a temporary container, without the rest of CK-B:
+
+```bash
+docker run --rm --network none -v "$PWD/facilitator/src:/usr/src/app/src:ro" -v "$PWD/facilitator/tests:/usr/src/app/tests:ro" -v "$PWD/facilitator/package.json:/usr/src/app/package.json:ro" --entrypoint npm ck-b-facilitator:latest test
+```
+
+### 4. Accessing Containers
 
 ```bash
 # Get shell access to a container

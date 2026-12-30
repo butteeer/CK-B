@@ -13,6 +13,8 @@
     
     let questions = [];
     let solved = window.ckbProgress.solved();
+    let daily = null;
+    let month = ''; // The month in the calendar, like "2026-12"
     
     function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -30,6 +32,7 @@
         }
     });
     loadQuestions();
+    window.ckbDaily.watch(showDaily, text => { $('dailyTimeLeft').textContent = text; });
     
     async function loadQuestions() {
         list.replaceChildren(el('li', 'grid-note', 'Loading questions...'));
@@ -86,6 +89,121 @@
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
         event.preventDefault();
         open(link.getAttribute('href'));
+    });
+    
+    // --- Daily challenge ---
+    
+    const monthOf = date => date.slice(0, 7);
+    
+    function showDaily(loaded) {
+        // Go along when a new month starts, but not when someone looks at an older one
+        if (loaded && (!daily || month === monthOf(daily.today))) month = monthOf(loaded.today);
+        daily = loaded;
+        ['skipDaily', 'dailyHint', 'dailyNext', 'calendarToggle', 'dailyCalendar'].forEach(id => { $(id).hidden = !daily; });
+        $('dailyQuestion').classList.toggle('is-note', !daily);
+        if (daily) {
+            renderDaily();
+        } else {
+            $('dailyQuestion').textContent = "Today's challenge can't be loaded right now.";
+            $('dailyMeta').replaceChildren();
+        }
+        
+        // Solved in another tab, then the list has to follow
+        const isNews = questions.length > 0 && daily?.completed.has(daily.today) && !solved.has(daily.question.id);
+        if (isNews) window.ckbProgress.markSolved(daily.question.id);
+        // A question's own view says when it is today's
+        if (isNews || !$('questionView').hidden) render();
+    }
+    
+    function renderDaily() {
+        const { question, today } = daily;
+        const state = window.ckbDaily.stateOf(daily, today, question.id);
+        const link = el('a', '', question.title);
+        link.href = linkTo(question);
+        link.dataset.view = '';
+        $('dailyQuestion').replaceChildren(link);
+        $('dailyMeta').replaceChildren(createCategory(question), createLevel(question.difficulty));
+        if (state === 'completed') $('dailyMeta').append(el('span', 'daily-done', '✓ Completed'));
+        $('dailyHint').textContent = state === 'solved'
+            ? `Solved before. Solve it again today to complete the challenge. ${window.ckbDaily.formatStreak(daily.streak)}.`
+            : `${window.ckbDaily.formatStreak(daily.streak)}.`;
+        renderMonth();
+    }
+    
+    function renderMonth() {
+        const { formatDate, shiftDay } = window.ckbDaily;
+        const first = `${month}-01`;
+        const byDate = new Map(daily.days.map(day => [day.date, day]));
+        $('monthTitle').textContent = formatDate(first, { month: 'long', year: 'numeric' });
+        const firstDay = [daily.days[0].date, ...daily.completed].sort()[0];
+        $('previousMonth').disabled = month <= monthOf(firstDay);
+        $('nextMonth').disabled = month >= monthOf(daily.today);
+        
+        // Weeks start on Sunday, like in the calendar on the profile page
+        const start = shiftDay(first, -new Date(first).getUTCDay());
+        const names = el('tr');
+        for (let weekday = 0; weekday < 7; weekday += 1) {
+            const date = shiftDay(start, weekday);
+            const name = el('th', '', formatDate(date, { weekday: 'short' }).slice(0, 2));
+            name.scope = 'col';
+            name.abbr = formatDate(date, { weekday: 'long' });
+            names.append(name);
+        }
+        const head = el('thead');
+        head.append(names);
+        
+        const body = el('tbody');
+        for (let week = start; monthOf(week) <= month; week = shiftDay(week, 7)) {
+            const row = el('tr');
+            for (let weekday = 0; weekday < 7; weekday += 1) {
+                const date = shiftDay(week, weekday);
+                const cell = el('td');
+                if (monthOf(date) === month) cell.append(createDay(date, byDate.get(date)));
+                row.append(cell);
+            }
+            body.append(row);
+        }
+        $('monthTable').replaceChildren(head, body);
+    }
+    
+    function createDay(date, day) {
+        const { formatDate, stateOf, STATE_TEXT } = window.ckbDaily;
+        const node = el(day ? 'a' : 'span', 'month-day', String(Number(date.slice(8))));
+        if (date === daily.today) node.setAttribute('aria-current', 'date');
+        const state = stateOf(daily, date, day?.id);
+        node.dataset.state = state;
+        // Days to come, and days whose question was removed. Those can still be completed.
+        if (!day) {
+            if (state) node.append(el('span', 'visually-hidden', `, ${STATE_TEXT[state]}`));
+            return node;
+        }
+        
+        node.href = linkTo(day);
+        node.dataset.view = '';
+        node.title = day.title;
+        node.setAttribute('aria-label', `${formatDate(date, { month: 'long', day: 'numeric' })}: ${day.title}, ${day.category}, ${day.difficulty}, ${STATE_TEXT[state]}`);
+        return node;
+    }
+    
+    function changeMonth(event, offset) {
+        const date = new Date(`${month}-01`);
+        date.setUTCMonth(date.getUTCMonth() + offset);
+        month = monthOf(date.toISOString());
+        renderMonth();
+        // A disabled button loses the focus, so hand it to the other one
+        if (event.currentTarget.disabled) $(offset < 0 ? 'nextMonth' : 'previousMonth').focus();
+    }
+    
+    $('previousMonth').addEventListener('click', event => changeMonth(event, -1));
+    $('nextMonth').addEventListener('click', event => changeMonth(event, 1));
+    
+    // Past the days of the calendar with one key
+    $('skipDaily').addEventListener('click', () => search.focus());
+    
+    // Phones show the calendar only when asked, so the questions stay in reach
+    $('calendarToggle').addEventListener('click', () => {
+        const isOpen = $('dailyPanel').classList.toggle('is-open');
+        $('calendarToggle').setAttribute('aria-expanded', isOpen);
     });
     
     // --- List ---
@@ -181,6 +299,7 @@
             createLevel(question.difficulty),
             el('span', '', question.topic),
             el('span', '', `${question.points} points`),
+            ...(daily?.question.id === question.id ? [el('span', 'daily-tag', 'Daily challenge')] : []),
             ...(solved.has(question.id) ? [el('span', 'solved-note', '✓ Solved')] : [])
         );
         $('questionText').replaceChildren(window.ckbMarkdown(question.question));

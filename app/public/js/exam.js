@@ -1013,6 +1013,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         question.checking = true;
         question.checkError = null;
+        question.dailyNote = '';
         renderIfCurrent();
         
         ExamApi.evaluateQuestion(examId, question.id)
@@ -1022,6 +1023,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (practice && result.score === result.possibleScore) {
                     window.ckbProgress.markSolved(practice.id);
                 }
+                // Not returned, the result of the check doesn't wait for it
+                if (result.score === result.possibleScore) addDailyNote(question);
             })
             .catch(error => {
                 console.error('Error checking question:', error);
@@ -1032,6 +1035,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 renderIfCurrent();
                 updateQuestionDropdown();
             });
+    }
+    
+    // Tell when the checked question completed today's challenge
+    async function addDailyNote(question) {
+        const result = question.checkResult;
+        const id = practice ? practice.id : `${examInfo.info?.id}-${question.id}`;
+        try {
+            const daily = await window.ckbDaily.load();
+            // The question may have been checked again in the meantime
+            if (daily.question.id !== id || !daily.completed.has(daily.today) || question.checkResult !== result || question.checking) return;
+            question.dailyNote = `Daily challenge completed. ${window.ckbDaily.formatStreak(daily.streak)}.`;
+            if (question.id.toString() === currentQuestionId.toString()) QuestionService.renderDailyNote(question);
+        } catch (error) {
+            console.error('Error loading the daily challenge:', error);
+        }
     }
     
     // Function to toggle flag for a question

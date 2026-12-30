@@ -16,6 +16,8 @@
 .level-bars i:nth-child(3) { height: 15px; }
 .level-bars i.on { background: var(--ink); }
 
+.cat-tag { justify-self: start; padding: 2px 8px; border-radius: 6px; background: var(--cat-tint); color: var(--cat); font: 700 0.84rem/1.5 var(--mono); }
+
 /* Dialogs */
 .modal-content { overflow: hidden; border: 0; border-radius: var(--radius); }
 .modal-body { padding: 24px; }

@@ -11,7 +11,8 @@
 .practice-progress progress::-moz-progress-bar { background: var(--good); }
 .progress-hint { display: inline-block; margin-top: 8px; font-size: 0.9rem; font-weight: 600; }
 
-.filters { display: grid; grid-template-columns: 1.7fr 1.05fr 1.25fr 1fr 1fr; gap: 10px; }
+.filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.filters input { grid-column: 1 / -1; }
 .filters input, .filters select { width: 100%; min-width: 0; text-overflow: ellipsis; height: 46px; padding: 0 12px; border: 1px solid #bac5d1; border-radius: var(--radius-small); background-color: var(--surface); color: var(--ink); font: inherit; }
 .result-count { margin: 18px 0 10px; color: var(--ink-soft); font-size: 0.92rem; }
 
@@ -28,11 +29,11 @@
 .question-topic { color: var(--ink-soft); }
 .solved-mark { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid #bac5d1; border-radius: 50%; font-size: 0.8rem; font-weight: 700; }
 .solved-mark.is-solved { border-color: var(--good); background: var(--good); color: #fff; }
-.cat-tag { justify-self: start; padding: 2px 8px; border-radius: 6px; background: var(--cat-tint); color: var(--cat); font: 700 0.84rem/1.5 var(--mono); }
 
 /* One question */
 .back-link { display: inline-block; margin-bottom: 16px; font-weight: 600; text-decoration: none; }
 .question-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 14px 0 24px; font-weight: 600; }
+.daily-tag { color: var(--primary); }
 .solved-note { color: var(--good); }
 .question-panel { padding: 26px 30px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .question-text { max-width: 72ch; overflow-wrap: anywhere; font-size: 1.05rem; line-height: 1.6; }
@@ -46,9 +47,17 @@
 .related { margin-top: 44px; }
 .related h2 { margin: 0 0 14px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
 
+/* The daily challenge is first for phones and screen readers, and beside the list on wide screens */
+@media (min-width: 1000px) {
+    .practice-columns { display: grid; grid-template-columns: 1fr 310px; align-items: start; gap: 28px; }
+    .daily-panel { grid-column: 2; }
+    .practice-questions { grid-column: 1; grid-row: 1; min-width: 0; }
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+    .daily-panel { position: sticky; top: 82px; max-height: calc(100vh - 102px); overflow-y: auto; }
+}
 @media (max-width: 860px) {
     .filters { grid-template-columns: 1fr 1fr; }
-    .filters input { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
     .question-row { grid-template-columns: 24px 1fr auto; gap: 4px 12px; padding: 13px 14px; }

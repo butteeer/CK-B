@@ -16,13 +16,16 @@ window.ckbProgress = (function() {
         }
     }
     
+    // The history can be broken, and one bad entry must not hide the good ones
+    const isObject = value => value !== null && typeof value === 'object';
+    
     /** @returns {Object} { solved: { [questionId]: date or '' }, checks: [], exams: { [examId]: exam } } */
     function readBrowser() {
         const saved = readItem(KEY) || {};
         const history = {
-            solved: { ...saved.solved },
-            checks: Array.isArray(saved.checks) ? saved.checks : [],
-            exams: { ...saved.exams }
+            solved: isObject(saved.solved) ? { ...saved.solved } : {},
+            checks: Array.isArray(saved.checks) ? saved.checks.filter(isObject) : [],
+            exams: Object.fromEntries(Object.entries(saved.exams || {}).filter(([, exam]) => isObject(exam)))
         };
         const old = readItem(OLD_KEY);
         if (Array.isArray(old)) addSolved(history, old, '');
@@ -72,6 +75,8 @@ window.ckbProgress = (function() {
             if (user) accountSolved = new Set(solved);
         }),
         solved: read,
+        /** The checked answers that are only saved in this browser: [{ at, id, score, possible }] */
+        checksInBrowser: () => readBrowser().checks,
         isSaved: () => accountSolved !== null,
         // For results that the server already saved in the account
         markSolved(id) {

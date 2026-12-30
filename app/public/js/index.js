@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let selectedLab = null;
     
     window.ckbSession.showBar();
+    window.ckbDaily.watch(renderDaily, text => { $('dailyTimeLeft').textContent = text; });
     loadLabs();
     
     // Create an element with a class and text. Exam texts always go through
@@ -29,6 +30,54 @@ document.addEventListener('DOMContentLoaded', function() {
     
     const durationOf = lab => `${lab.examDurationInMinutes || 30} min`;
     const difficultyOf = lab => lab.difficulty || 'Medium';
+    
+    // --- Daily challenge ---
+    
+    function renderDaily(daily) {
+        $('dailyWeek').hidden = !daily;
+        $('dailyAction').hidden = !daily;
+        $('dailyQuestion').classList.toggle('is-note', !daily);
+        if (!daily) {
+            // Keep the place of the band, so that the exams below don't jump
+            $('dailyQuestion').textContent = "Today's challenge can't be loaded right now.";
+            $('dailyMeta').replaceChildren();
+            $('dailyHint').hidden = true;
+            return;
+        }
+        const { today, question, completed, streak } = daily;
+        const state = window.ckbDaily.stateOf(daily, today, question.id);
+        
+        $('dailyQuestion').textContent = question.title;
+        const category = el('span', 'cat-tag', question.category);
+        category.dataset.cat = question.category;
+        $('dailyMeta').replaceChildren(category, createLevel(question.difficulty), el('span', '', question.topic));
+        if (state === 'completed') $('dailyMeta').append(el('span', 'daily-done', '✓ Completed today'));
+        // Solving it on another day doesn't count, so say what is left to do
+        $('dailyHint').hidden = state !== 'solved';
+        $('dailyHint').textContent = 'You solved this question before. Solve it again today to complete the challenge.';
+        
+        $('weekMarks').replaceChildren(...[6, 5, 4, 3, 2, 1, 0].map(ago => createDayMark(daily, window.ckbDaily.shiftDay(today, -ago))));
+        $('dailyStreak').textContent = window.ckbDaily.formatStreak(streak);
+        $('dailyLink').href = `/practice?question=${encodeURIComponent(question.id)}`;
+        $('dailyLink').textContent = completed.has(today) ? 'Open the question' : "Solve today's challenge";
+    }
+    
+    function createDayMark(daily, date) {
+        const { formatDate, stateOf, STATE_TEXT } = window.ckbDaily;
+        const day = daily.days.find(candidate => candidate.date === date);
+        const state = stateOf(daily, date, day?.id);
+        
+        const letter = el('span', '', formatDate(date, { weekday: 'narrow' }));
+        letter.setAttribute('aria-hidden', 'true');
+        const mark = el('span', 'day-mark');
+        mark.dataset.state = state;
+        mark.setAttribute('aria-hidden', 'true');
+        const label = `${formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' })}: ${day || state ? STATE_TEXT[state] : 'no challenge'}`;
+        const item = el('li', date === daily.today ? 'is-today' : '');
+        item.title = label;
+        item.append(letter, mark, el('span', 'visually-hidden', label));
+        return item;
+    }
     
     // --- Exam list ---
     

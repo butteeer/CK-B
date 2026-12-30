@@ -19,6 +19,7 @@
     const formatWhen = at => new Date(at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
     
     load();
+    const reloadDaily = window.ckbDaily.watch(renderDaily);
     
     async function load() {
         $('profileNote').textContent = 'Loading your profile...';
@@ -74,6 +75,7 @@
         button.disabled = true;
         try {
             await window.ckbProgress.importBrowser();
+            reloadDaily();
             await load();
         } catch (error) {
             console.error('Error adding the history:', error);
@@ -179,6 +181,22 @@
     $('calendar').addEventListener('pointerleave', () => { $('calendarTip').hidden = true; });
     $('calendarScroll').addEventListener('scroll', () => { $('calendarTip').hidden = true; });
     window.addEventListener('scroll', () => { $('calendarTip').hidden = true; });
+    
+    // --- Daily challenge ---
+    
+    function renderDaily(daily) {
+        $('dailyPanel').hidden = !daily;
+        if (!daily) return;
+        const link = el('a', '', daily.question.title);
+        link.href = `/practice?question=${encodeURIComponent(daily.question.id)}`;
+        $('dailySummary').replaceChildren(daily.completed.has(daily.today) ? 'Completed today: ' : 'Today: ', link);
+        $('dailyCurrent').textContent = count(daily.streak.current, 'day');
+        $('dailyLongest').textContent = count(daily.streak.longest, 'day');
+        $('dailyCompleted').textContent = daily.completed.size;
+        // The activity calendar uses local days, so its streak can be a different one
+        const time = new Date(daily.nextAt).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+        $('dailyNote').textContent = `A new challenge starts at 00:00 UTC, which is ${time === '00:00' ? 'also ' : ''}${time} for you. These streaks count UTC days.`;
+    }
     
     // --- Progress ---
     

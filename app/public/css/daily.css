@@ -1,0 +1,72 @@
+/* Daily Challenge on the home page and the Practice page. Shared styles are in theme.css and session.css */
+.daily-label { margin: 0 0 6px; color: var(--primary); font-size: 1rem; font-weight: 700; }
+.daily-title { margin: 0; overflow-wrap: anywhere; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+.daily-title a { color: var(--ink); text-decoration: none; }
+.daily-title a:hover { color: var(--primary); text-decoration: underline; }
+.daily-title.is-note, .daily-panel .daily-title.is-note { color: var(--ink-soft); font-size: 1.05rem; font-weight: 500; letter-spacing: 0; }
+.daily-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 10px; font-weight: 600; }
+.daily-done { color: var(--good); }
+.daily-hint { margin: 10px 0 0; color: var(--ink-soft); font-size: 0.93rem; }
+
+/* A day: filled with a tick when completed, light with a dot when solved on another day */
+.day-mark { display: grid; flex-shrink: 0; place-items: center; width: 24px; height: 24px; border: 2px solid #bac5d1; border-radius: 7px; font-size: 0.8rem; font-weight: 700; line-height: 1; }
+.day-mark[data-state="completed"] { border-color: var(--good); background: var(--good); color: #fff; }
+.day-mark[data-state="solved"] { border-color: var(--good-tint); background: var(--good-tint); color: var(--good); }
+.day-mark[data-state="completed"]::before { content: '✓'; }
+.day-mark[data-state="solved"]::before { content: ''; border: 4px solid; border-radius: 50%; }
+
+.day-mark.is-today { border-color: var(--ink); }
+
+/* Home page */
+.daily-band { padding-top: 28px; }
+.daily-card { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 24px 48px; min-height: 142px; padding: 22px 26px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.daily-main { min-width: 0; }
+.daily-week p, .daily-action p { margin: 10px 0 0; color: var(--ink-soft); font-size: 0.93rem; }
+.daily-week p { color: var(--ink); font-weight: 700; }
+.week-marks { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.week-marks li { display: grid; justify-items: center; gap: 4px; color: var(--ink-soft); font-size: 0.84rem; font-weight: 500; }
+.week-marks .is-today { color: var(--ink); font-weight: 800; }
+.week-marks .is-today .day-mark { outline: 2px solid var(--ink); outline-offset: 1px; }
+.daily-action { text-align: center; }
+.daily-action .btn { width: 100%; }
+
+/* Practice page */
+.daily-panel { position: relative; display: grid; grid-template-columns: 1fr 290px; align-items: start; gap: 20px 40px; margin-bottom: 26px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.daily-panel .daily-title { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+.daily-skip { position: absolute; top: 12px; left: 12px; z-index: 1; }
+.calendar-toggle { display: none; }
+.month-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.month-head h3 { flex: 1; margin: 0; font-size: 1rem; font-weight: 700; }
+.month-button { width: 34px; height: 34px; padding: 0 0 3px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); color: var(--ink); font: 700 1.2rem/1 var(--font); }
+.month-button:hover { background: var(--ground); }
+.month-button:disabled { background: var(--surface); color: #a9b4c0; }
+.month { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; text-align: center; font-size: 0.9rem; }
+.month th { padding: 0 0 2px; color: var(--ink-soft); font-size: 0.82rem; font-weight: 500; }
+.month td { padding: 0; }
+.month-day { position: relative; display: grid; place-items: center; height: 36px; border-radius: 7px; color: var(--ink-soft); font-variant-numeric: tabular-nums; line-height: 1; text-decoration: none; }
+a.month-day { color: var(--ink); font-weight: 700; }
+a.month-day:hover { background: var(--primary-tint); }
+.month-day[data-state="completed"], a.month-day[data-state="completed"]:hover { padding-bottom: 11px; background: var(--good); color: #fff; }
+.month-day[data-state="solved"], a.month-day[data-state="solved"]:hover { padding-bottom: 11px; background: var(--good-tint); }
+.month-day[data-state="completed"]::after, .month-day[data-state="solved"]::after { position: absolute; bottom: 4px; left: 0; right: 0; font-size: 0.68rem; }
+.month-day[data-state="completed"]::after { content: '✓'; }
+.month-day[data-state="solved"]::after { content: ''; right: auto; bottom: 5px; left: calc(50% - 3px); border: 3px solid var(--good); border-radius: 50%; }
+.month-day[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--ink); }
+a.month-day[data-state]:hover { text-decoration: underline; }
+.month-legend { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; color: var(--ink-soft); font-size: 0.86rem; list-style: none; }
+.month-legend li { display: flex; align-items: center; gap: 8px; }
+.month-legend .day-mark { width: 20px; height: 20px; border-radius: 6px; }
+
+@media (min-width: 1000px) {
+    .daily-panel { grid-template-columns: 1fr; margin-bottom: 0; }
+}
+@media (max-width: 999px) {
+    .daily-card { grid-template-columns: 1fr auto; }
+    .daily-main { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+    .daily-card { grid-template-columns: 1fr; padding: 20px 18px; }
+    .daily-panel { grid-template-columns: 1fr; }
+    .calendar-toggle { display: inline-flex; margin-top: 14px; }
+    .daily-panel:not(.is-open) .daily-calendar { display: none; }
+}
