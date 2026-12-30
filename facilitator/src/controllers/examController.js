@@ -25,6 +25,10 @@ async function createExam(req, res) {
       });
     }
     
+    if (result.error === 'Not Found') {
+      return res.status(404).json({ error: result.error, message: result.message });
+    }
+    
     // Handle other errors
     return res.status(500).json({ 
       error: result.error,
@@ -47,6 +51,8 @@ async function getCurrentExam(req, res) {
   
   if (!result.success) {
     if (result.error === 'Not Found') {
+      // Browsers log every 404 as an error, so pages that only look for a session can avoid it
+      if (req.query.optional === 'true') return res.json({});
       return res.status(404).json({ message: result.message });
     }
     return res.status(500).json({ 
@@ -199,6 +205,9 @@ async function endExam(req, res) {
   const result = await examService.endExam(examId);
   
   if (!result.success) {
+    if (result.error === 'Not Found') {
+      return res.status(404).json({ error: result.error, message: result.message });
+    }
     return res.status(500).json({ 
       error: result.error,
       message: result.message
@@ -292,7 +301,8 @@ async function getExamStatus(req, res) {
       id: examId,
       status: examStatus || 'UNKNOWN',
       warmUpTimeInSeconds: examInfo.warmUpTimeInSeconds || 30,
-      message: examStatus === 'READY' ? 'Exam environment is ready' : 'Exam environment is being prepared'
+      message: examStatus === 'READY' ? 'Exam environment is ready' : 'Exam environment is being prepared',
+      progress: examStatus === 'EVALUATING' ? examService.getEvaluationProgress(examId) : undefined
     });
   } catch (error) {
     logger.error('Error retrieving exam status', { error: error.message });

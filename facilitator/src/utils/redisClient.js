@@ -130,6 +130,22 @@ async function setCurrentExamId(examId, ttl = 3600000) {
 }
 
 /**
+ * Set the current exam ID, unless there is one already
+ * @param {string} examId - Exam identifier
+ * @param {number} [ttl=3600000] - Time to live in seconds
+ * @returns {Promise<boolean>} - false when another exam is active
+ */
+async function claimCurrentExamId(examId, ttl = 3600000) {
+  try {
+    const client = await getClient();
+    return await client.set(KEYS.CURRENT_EXAM_ID, examId, { EX: ttl, NX: true }) === 'OK';
+  } catch (error) {
+    logger.error(`Failed to claim the current exam ID: ${error.message}`);
+    throw error;
+  }
+}
+
+/**
  * Get exam information
  * @param {string} examId - Exam identifier
  * @returns {Promise<Object|null>} - Returns parsed JSON object or null if not found
@@ -329,6 +345,7 @@ module.exports = {
   persistExamStatus,
   persistExamResult,
   setCurrentExamId,
+  claimCurrentExamId,
   
   // Read operations
   getExamInfo,

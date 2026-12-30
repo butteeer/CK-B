@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const logger = require('../utils/logger');
 
 // The first topic whose pattern matches the question's concepts is used
 const TOPICS = [
@@ -47,6 +48,33 @@ function readAssessment(lab) {
   return { config, questions };
 }
 
+/** Title and topic of a question. Most have no title of their own and get it from the answers file. */
+function describe(question, labName, answer) {
+  const searchText = (question.concepts || []).join(' ').toLowerCase();
+  return {
+    title: question.title || answer?.title || `${labName}, question ${question.id}`,
+    topic: question.topic || TOPICS.find(([, pattern]) => pattern.test(searchText))[0]
+  };
+}
+
+/**
+ * Add the title and topic to the questions of a session
+ * @param {Object} lab - The exam, or the info of a session
+ * @param {Object} config - Content of the lab's config.json
+ * @param {Array<Object>} questions
+ * @returns {Array<Object>}
+ */
+function addTitles(lab, config, questions) {
+  let answers = {};
+  try {
+    answers = parseAnswers(fs.readFileSync(inApp(config.answers), 'utf8'));
+  } catch (error) {
+    // The exam works without its answers
+    logger.warn(`No titles from the answers of ${lab.id}`, { error: error.message });
+  }
+  return questions.map(question => ({ ...question, ...describe(question, lab.name, answers[question.id]) }));
+}
+
 function readLabQuestions(lab) {
   const { config, questions } = readAssessment(lab);
   const answers = parseAnswers(fs.readFileSync(inApp(config.answers), 'utf8'));
@@ -56,19 +84,18 @@ function readLabQuestions(lab) {
     // The ID is passed to a shell command later, so only plain numbers are accepted.
     .filter(question => question.practice !== false && /^\d+$/.test(String(question.id)))
     .map(question => {
-      const concepts = question.concepts || [];
-      const searchText = concepts.join(' ').toLowerCase();
-      const answer = answers[question.id] || {};
+      const answer = answers[question.id];
+      const { title, topic } = describe(question, lab.name, answer);
       return {
         lab,
         questionId: String(question.id),
-        solution: answer.body || '',
+        solution: answer?.body || '',
         summary: {
           id: `${lab.id}-${question.id}`,
-          title: question.title || answer.title || `${lab.name}, question ${question.id}`,
+          title,
           question: question.question,
-          topic: question.topic || TOPICS.find(([, pattern]) => pattern.test(searchText))[0],
-          concepts,
+          topic,
+          concepts: question.concepts || [],
           category: question.category || lab.category,
           difficulty: question.difficulty || lab.difficulty || 'Medium',
           source: question.source, // { name, url, license } when it is based on someone else's work
@@ -77,6 +104,29 @@ function readLabQuestions(lab) {
       };
     });
 }
+
+/**
+ * List the full exams. Labs marked practiceOnly are collections of single questions, not exams.
+ * @returns {Array<Object>} Entries of labs.json, with the number of questions
+ */
+function listExams() {
+  return getLabs().filter(lab => !lab.practiceOnly).map(lab => {
+    try {
+      return { ...lab, questionCount: readAssessment(lab).questions.length };
+    } catch (error) {
+      // One broken exam must not hide the others
+      logger.error(`Error reading the questions of ${lab.id}`, { error: error.message });
+      return lab;
+    }
+  });
+}
+
+/**
+ * Find a full exam
+ * @param {string} id - Lab ID, like "ckad-001"
+ * @returns {Object|undefined} Entry of listExams
+ */
+const findExam = id => listExams().find(exam => exam.id === id);
 
 /**
  * List all questions that can be practiced on their own
@@ -100,12 +150,16 @@ function listQuestionIds() {
  * @returns {Object|undefined} { lab, questionId, solution, summary }
  */
 function findQuestion(id) {
-  const lab = getLabs().find(candidate => String(id).startsWith(`${candidate.id}-`));
+  if (typeof id !== 'string') return undefined;
+  const lab = getLabs().find(candidate => id.startsWith(`${candidate.id}-`));
   return lab && readLabQuestions(lab).find(entry => entry.summary.id === id);
 }
 
 module.exports = {
   parseAnswers,
+  addTitles,
+  listExams,
+  findExam,
   listQuestions,
   listQuestionIds,
   findQuestion

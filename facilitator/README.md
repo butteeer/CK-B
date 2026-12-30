@@ -128,7 +128,7 @@ The service is accessible at:
 
 Users are optional. Requests from a logged-in user carry the `ckb_session` cookie, and their answer checks and exam results are saved in their history.
 
-- **GET /api/v1/account**: the logged-in user and the questions they solved, or `{ "user": null }`
+- **GET /api/v1/account**: the logged-in user, the questions they solved and the exams they finished, or `{ "user": null }`
 - **POST /api/v1/account/signup**: `{ "username", "password" }`
 - **POST /api/v1/account/login**: `{ "username", "password" }`
 - **POST /api/v1/account/logout**

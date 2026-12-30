@@ -11,9 +11,16 @@ const redisClient = require('../utils/redisClient');
 const jumphostService = require('./jumphostService');
 const MetricService = require('./metricService');
 const historyService = require('./historyService');
+const questionService = require('./questionService');
 
 // Question checks in progress, by exam ID. The promises never reject.
 const runningQuestionChecks = new Map();
+
+// Progress of the evaluations that are running, by exam ID: { done, total } in questions
+const runningEvaluations = new Map();
+
+// Sessions that are being ended, by exam ID. Holds the promise of the result.
+const runningEnds = new Map();
 
 // Exam statuses in which the environment is up and not being evaluated
 const CHECKABLE_STATUSES = ['READY', 'EVALUATION_FAILED'];
@@ -22,12 +29,31 @@ const CHECKABLE_STATUSES = ['READY', 'EVALUATION_FAILED'];
 // the cluster can be reused for every question.
 const PRACTICE_WORKER_NODES = 2;
 
+const alreadyExists = currentExamId => ({
+  success: false,
+  error: 'Exam already exists',
+  message: 'Only one exam can be active at a time. End the current exam before creating a new one.',
+  currentExamId
+});
+
 /**
- * Create a new exam
- * @param {Object} examData - The exam data
+ * Create a new exam. Everything about it comes from labs.json, only the options come from the request.
+ * @param {Object} request - { id: lab ID, noTimeLimit, userAgent }, other fields are ignored
  * @returns {Promise<Object>} Result object with success status and data
  */
-async function createExam(examData) {
+async function createExam({ id, noTimeLimit, userAgent }) {
+  const exam = questionService.findExam(id);
+  if (!exam) return { success: false, error: 'Not Found', message: 'Exam not found' };
+  return createSession({ ...exam, noTimeLimit: noTimeLimit === true }, userAgent);
+}
+
+/**
+ * Create a session, which is an exam or a practice question
+ * @param {Object} examData - The lab, and the options of the session
+ * @param {string} [userAgent] - Browser of the user
+ * @returns {Promise<Object>} Result object with success status and data
+ */
+async function createSession(examData, userAgent) {
   try {
     // Check if there's already an active exam
     const currentExamId = await redisClient.getCurrentExamId();
@@ -35,12 +61,7 @@ async function createExam(examData) {
     // If currentExamId exists, don't allow creating a new exam
     if (currentExamId) {
       logger.warn(`Attempted to create a new exam while exam ${currentExamId} is still active`);
-      return {
-        success: false,
-        error: 'Exam already exists',
-        message: 'Only one exam can be active at a time. End the current exam before creating a new one.',
-        currentExamId
-      };
+      return alreadyExists(currentExamId);
     }
     
     const examId = uuidv4();
@@ -48,7 +69,7 @@ async function createExam(examData) {
     // fetch exam config from the asset path and append it to the examData
     const examConfig = fs.readFileSync(path.join(process.cwd(),  examData.assetPath, 'config.json'), 'utf8');
     examData.config = JSON.parse(examConfig); 
-    delete examData.answers;
+    if (typeof userAgent === 'string') examData.userAgent = userAgent;
 
     //persist created at time
     examData.createdAt = new Date().toISOString();
@@ -58,8 +79,11 @@ async function createExam(examData) {
     // Set initial exam status
     await redisClient.persistExamStatus(examId, 'CREATED');
     
-    // Set as current exam ID
-    await redisClient.setCurrentExamId(examId);
+    // Another request can have created an exam since the check above
+    if (!await redisClient.claimCurrentExamId(examId)) {
+      await redisClient.deleteAllExamData(examId);
+      return alreadyExists(await redisClient.getCurrentExamId());
+    }
     
     logger.info(`Exam created successfully with ID: ${examId}`);
     
@@ -153,7 +177,7 @@ function toPracticeData({ lab, questionId, summary }) {
  * @returns {Promise<Object>} Result object with success status and data
  */
 function createPractice(entry, userAgent) {
-  return createExam({ ...toPracticeData(entry), userAgent });
+  return createSession(toPracticeData(entry), userAgent);
 }
 
 /**
@@ -343,7 +367,7 @@ async function getExamQuestions(examId) {
     return {
       success: true,
       data: {
-        questions: questions.questions || []
+        questions: questionService.addTitles(examInfo, config, questions.questions || [])
       }
     };
   } catch (error) {
@@ -364,16 +388,20 @@ async function getExamQuestions(examId) {
  * @returns {Promise<Object>} Result object with success status and data
  */
 async function evaluateExam(examId, evaluationData, userId) {
-  try {
-    // Update exam status to EVALUATING
-    await redisClient.updateExamStatus(examId, 'EVALUATING');
+  const started = {
+    success: true,
+    data: {
+      examId,
+      status: 'EVALUATING',
+      message: 'Exam evaluation started'
+    }
+  };
+  // Two at once would disturb each other, some scripts create test pods with fixed names
+  if (runningEvaluations.has(examId)) return started;
+  const progress = { done: 0, total: 0 };
+  runningEvaluations.set(examId, progress);
 
-    MetricService.sendMetrics(examId, {
-      event: {
-        examEvaluationState: 'EVALUATING'
-      }
-    });
-    
+  try {
     // Get exam data and question information
     const examInfo = await redisClient.getExamInfo(examId);
     if (!examInfo) {
@@ -395,6 +423,16 @@ async function evaluateExam(examId, evaluationData, userId) {
     if (!assetPath) {
       throw new Error('Asset path not defined in exam info');
     }
+
+    // Update exam status to EVALUATING
+    await redisClient.updateExamStatus(examId, 'EVALUATING');
+    progress.total = questionsResponse.data.questions.length;
+
+    MetricService.sendMetrics(examId, {
+      event: {
+        examEvaluationState: 'EVALUATING'
+      }
+    });
     
     // Start evaluation asynchronously using Promise
     // This will happen in the background while the response is sent back to the client
@@ -404,7 +442,9 @@ async function evaluateExam(examId, evaluationData, userId) {
         await runningQuestionChecks.get(examId);
 
         // Call the jumphost service to perform the evaluation
-        const evaluation = await jumphostService.evaluateExamOnJumphost(examId, questionsResponse.data.questions);
+        const evaluation = await jumphostService.evaluateExamOnJumphost(examId, questionsResponse.data.questions, () => {
+          progress.done += 1;
+        });
         if (userId && evaluation.success) {
           await historyService.recordExam(userId, examInfo, evaluation.data);
         }
@@ -413,17 +453,11 @@ async function evaluateExam(examId, evaluationData, userId) {
         // Update exam status to EVALUATION_FAILED
         await redisClient.updateExamStatus(examId, 'EVALUATION_FAILED');
       }
-    });
+    }).finally(() => runningEvaluations.delete(examId));
     
-    return {
-      success: true,
-      data: {
-        examId,
-        status: 'EVALUATING',
-        message: 'Exam evaluation started'
-      }
-    };
+    return started;
   } catch (error) {
+    runningEvaluations.delete(examId);
     logger.error('Error starting exam evaluation', { error: error.message });
     return {
       success: false,
@@ -431,6 +465,12 @@ async function evaluateExam(examId, evaluationData, userId) {
       message: error.message
     };
   }
+}
+
+/** @returns {Object|undefined} { done, total } in questions, while an exam is evaluated */
+function getEvaluationProgress(examId) {
+  const progress = runningEvaluations.get(examId);
+  return progress?.total ? progress : undefined;
 }
 
 /**
@@ -524,6 +564,23 @@ async function evaluateQuestion(examId, questionId, userId) {
   }
 }
 
+// Work that ends with the server, and what its sessions are afterwards
+const INTERRUPTED_STATUSES = {
+  CREATED: 'PREPARATION_FAILED',
+  PREPARING: 'PREPARATION_FAILED',
+  EVALUATING: 'EVALUATION_FAILED'
+};
+
+/** Run at the start of the server: nothing works on the open session any more, so it must not wait forever */
+async function failInterruptedSession() {
+  const examId = await redisClient.getCurrentExamId();
+  if (!examId) return;
+  const status = await redisClient.getExamStatus(examId);
+  if (!(status in INTERRUPTED_STATUSES)) return;
+  logger.warn(`Session ${examId} was interrupted while its status was ${status}`);
+  await redisClient.updateExamStatus(examId, INTERRUPTED_STATUSES[status]);
+}
+
 /**
  * Get exam evaluation result
  * @param {string} examId - The exam ID
@@ -560,17 +617,25 @@ async function getExamResult(examId) {
 }
 
 /**
- * End an exam
+ * End an exam. A second request for the same exam waits for the first and gets its result.
  * @param {string} examId - The exam ID
  * @returns {Promise<Object>} Result object with success status and data
  */
-async function endExam(examId) {
+function endExam(examId) {
+  if (!runningEnds.has(examId)) {
+    runningEnds.set(examId, cleanUpExam(examId).finally(() => runningEnds.delete(examId)));
+  }
+  return runningEnds.get(examId);
+}
+
+async function cleanUpExam(examId) {
   try {
-    // Get current exam ID to verify this is the active exam
+    // The cleanup is for the whole environment, so only the active exam can be ended
     const currentExamId = await redisClient.getCurrentExamId();
     
     if (currentExamId !== examId) {
       logger.warn(`Attempted to end exam ${examId} but current exam is ${currentExamId || 'not set'}`);
+      return { success: false, error: 'Not Found', message: 'This session has already ended.' };
     }
 
     // Clean up the exam environment
@@ -615,7 +680,9 @@ module.exports = {
   getExamAssets,
   getExamQuestions,
   evaluateExam,
+  getEvaluationProgress,
   evaluateQuestion,
   endExam,
+  failInterruptedSession,
   getExamResult
 }; 

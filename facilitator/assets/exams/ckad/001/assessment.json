@@ -24,7 +24,7 @@
                 },
                 {
                     "id": "3",
-                    "description": "Deployment is is using correct image nginx",
+                    "description": "Deployment is using correct image nginx",
                     "verificationScriptFile": "q1_s3_validate_deployment_running.sh",
                     "expectedOutput": "0",
                     "weightage": 2

@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const questionService = require('../services/questionService');
 const logger = require('../utils/logger');
 
 /**
@@ -22,11 +23,7 @@ async function getAssessments(req, res) {
       });
     }
     
-    const labsData = fs.readFileSync(labsFilePath, 'utf8');
-    const labs = JSON.parse(labsData);
-    
-    // Labs marked practiceOnly are collections of single questions, not exams
-    const exams = (labs.labs || []).filter(lab => !lab.practiceOnly);
+    const exams = questionService.listExams();
     
     logger.info(`Successfully retrieved ${exams.length} labs`);
 

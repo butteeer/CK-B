@@ -35,9 +35,14 @@ async function executeCommand(command, target = config.ssh) {
           stderr += data.toString();
         });
         
-        stream.on('close', (code) => {
-          logger.info(`Command execution completed with exit code: ${code}`);
+        // A command that was killed has a signal instead of an exit code
+        stream.on('close', (code, signal) => {
           conn.end();
+          if (typeof code !== 'number' && !signal) {
+            logger.error('The connection was lost while a command was running');
+            return reject(new Error('The connection was lost before the command finished'));
+          }
+          logger.info(`Command execution completed with exit code: ${code ?? signal}`);
           resolve({
             exitCode: code,
             stdout,

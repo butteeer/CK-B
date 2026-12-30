@@ -36,6 +36,11 @@ async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
     //restart vnc session
     await remoteDesktopService.restartVncSession();
 
+    // The session can end while the desktop restarts. Then its cluster must not be set up.
+    if (await redisClient.getExamStatus(examId) !== 'PREPARING') {
+      return { success: false, error: 'The session ended before its environment was prepared' };
+    }
+
     // Execute the prepare-exam-env command on the jumphost
     const command = `prepare-exam-env ${nodeCount} ${examId} ${questionId}`.trim();
     
@@ -297,13 +302,15 @@ async function evaluateQuestionOnJumphost(question) {
  * 
  * This method executes verification scripts for each question and its steps
  * to validate student solutions. It updates the exam status during evaluation
- * and stores the final results in Redis.
+ * and stores the final results in Redis. When a script could not be run at all, the
+ * evaluation stops as EVALUATION_FAILED and stores nothing. It can be started again.
  * 
  * @param {string} examId - The ID of the exam to evaluate
  * @param {Array} questions - Array of questions with verification steps
+ * @param {Function} [onQuestionDone] - Called after each question
  * @returns {Promise<Object>} Result object with evaluation data
  */
-async function evaluateExamOnJumphost(examId, questions) {
+async function evaluateExamOnJumphost(examId, questions, onQuestionDone = () => {}) {
   try {
     let totalScore = 0;
     let totalPossibleScore = 0;
@@ -314,10 +321,15 @@ async function evaluateExamOnJumphost(examId, questions) {
     
     // Process each question
     for (const question of questions) {
-      const { questionResult, score, possibleScore } = await evaluateQuestionOnJumphost(question);
+      const { questionResult, score, possibleScore, executionErrors } = await evaluateQuestionOnJumphost(question);
+      // A script that never ran says nothing about the answer, so there is no fair score
+      if (executionErrors > 0) {
+        throw new Error(`${executionErrors} checks of question ${question.id} could not be run`);
+      }
       totalScore += score;
       totalPossibleScore += possibleScore;
       evaluationResults.push(questionResult);
+      onQuestionDone();
     }
 
     // Calculate percentage score

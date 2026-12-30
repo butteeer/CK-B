@@ -1,3 +1,4 @@
+const { STATUS_CODES } = require('http');
 const express = require('express');
 const morgan = require('morgan');
 const helmet = require('helmet');
@@ -15,6 +16,7 @@ const practiceRoutes = require('./routes/practiceRoutes');
 const accountRoutes = require('./routes/accountRoutes');
 const dailyRoutes = require('./routes/dailyRoutes');
 const { loadUser } = require('./middleware/session');
+const examService = require('./services/examService');
 
 // Initialize Express app
 const app = express();
@@ -64,6 +66,14 @@ app.use((req, res) => {
 
 // Error handler
 app.use((err, req, res, next) => {
+  // The request itself is the problem, for example broken JSON or a body that is too large
+  if (err.status >= 400 && err.status < 500) {
+    logger.warn('Request could not be read', { error: err.message });
+    return res.status(err.status).json({
+      error: STATUS_CODES[err.status],
+      message: err.status === 413 ? 'The request is too large.' : 'The request could not be read.'
+    });
+  }
   logger.error('Unhandled error', { error: err.message, stack: err.stack });
   res.status(500).json({
     error: 'Internal Server Error',
@@ -78,6 +88,12 @@ app.use((err, req, res, next) => {
     logger.info('Redis connected successfully');
   } catch (error) {
     logger.error(`Redis connection failed: ${error.message}`);
+    return;
+  }
+  try {
+    await examService.failInterruptedSession();
+  } catch (error) {
+    logger.error('Error checking for an interrupted session', { error: error.message });
   }
 })();
 

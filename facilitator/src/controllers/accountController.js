@@ -40,14 +40,16 @@ const logOut = handle(async (req, res) => {
   return res.json({ success: true });
 });
 
-/** Who is logged in, and which questions they solved. The user is null without a log-in. */
+/** Who is logged in, which questions they solved and which exams they finished. The user is null without a log-in. */
 const getAccount = handle(async (req, res) => {
   if (!req.user) return res.json({ user: null });
   await accountService.extendSession(req.sessionToken, req.user);
   setSessionCookie(req, res, req.sessionToken);
+  const [solved, exams] = await Promise.all([store.getSolved(req.user.id), store.getExams(req.user.id)]);
   return res.json({
     user: { username: req.user.username },
-    solved: Object.keys(await store.getSolved(req.user.id))
+    solved: Object.keys(solved),
+    exams: exams.map(({ name, category, at, percent }) => ({ name, category, at, percent }))
   });
 });
 
