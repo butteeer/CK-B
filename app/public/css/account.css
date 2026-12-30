@@ -5,7 +5,7 @@
 
 .account-form { display: grid; gap: 20px; padding: 28px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .field label { display: block; margin-bottom: 6px; font-weight: 700; }
-.field input { width: 100%; height: 46px; padding: 0 12px; border: 1px solid #8b98a8; border-radius: var(--radius-small); background: var(--surface); color: var(--ink); font: inherit; }
+.field input { width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--radius-small); background: var(--surface); color: var(--ink); font: inherit; }
 .field input[aria-invalid="true"] { border-color: var(--bad); }
 .field-note { margin: 6px 0 0; color: var(--ink-soft); font-size: 0.9rem; }
 .field-note:empty { display: none; }

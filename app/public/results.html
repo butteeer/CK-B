@@ -3,14 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Exam Results - CK-B Simulator</title>
+    <title>Exam results | CK-B</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/results.css">
     <link rel="stylesheet" href="/css/feedback.css">
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
     <header class="site-nav">
@@ -20,143 +18,122 @@
                 <a href="/practice">Practice</a>
                 <a href="/#exams">Exams</a>
                 <a href="/#contribute">Contribute</a>
+                <a href="https://github.com/butteeer/CK-B" target="_blank" rel="noopener">GitHub</a>
             </nav>
             <div class="site-account" id="siteAccount"></div>
         </div>
     </header>
 
     <main class="wrap results-container">
-        <!-- Loading state -->
+        <!-- Loading, or waiting for the evaluation -->
         <div id="pageLoader" class="page-loader">
-            <div class="spinner"></div>
-            <p id="loaderMessage">Loading exam results...</p>
-        </div>
-
-        <!-- Error message -->
-        <div id="errorMessage" class="error-message" style="display: none;">
-            <p id="errorText">An error occurred while loading the results.</p>
-            <button id="retryButton" class="btn btn-secondary">Retry</button>
-        </div>
-
-        <!-- Results content -->
-        <div id="resultsContent" style="display: none;">
-            <section class="results-summary">
-                <div class="score-ring" id="scoreRing"><span id="scorePercent">0%</span></div>
-                <div class="results-text">
-                    <span id="rankBadge" class="rank-badge"><span id="rankText">Score</span></span>
-                    <h1 id="examName">Exam results</h1>
-                    <p><strong><span id="totalScore">0</span> of <span id="totalPossibleScore">0</span> points</strong> across all questions</p>
-                    <p class="exam-info"><span id="completedAt">Completed: Loading...</span><span id="examId">Exam ID: Loading...</span></p>
-                    <p class="exam-info" id="browserOnly" hidden><span>This score is only saved in this browser. <a href="/profile" id="keepScoreLink">Keep it in an account</a></span></p>
-                </div>
-                <div class="results-main-actions">
-                    <button id="viewAnswersBtn" class="btn btn-primary">View answers</button>
-                    <button id="shareResultBtn" class="btn btn-secondary">Share result</button>
-                </div>
-            </section>
-
-            <nav class="question-map" id="questionMap" aria-label="Score by question"></nav>
-
-            <div id="questionsContainer" class="questions-container">
-                <!-- Questions will be added here dynamically -->
+            <div class="spinner" aria-hidden="true"></div>
+            <h1 id="loaderTitle" role="status">Loading your results...</h1>
+            <div id="evaluationInfo" hidden>
+                <progress id="evaluationMeter" aria-labelledby="loaderTitle" hidden></progress>
+                <p id="evaluationTime"></p>
+                <p>Every step of every question is checked in your environment. This usually takes 2 to 3 minutes. You can leave this page and come back later, the score is kept.</p>
             </div>
         </div>
 
-        <!-- Always available, also when the results could not be loaded -->
-        <div class="results-actions">
-            <button id="currentExamBtn" class="btn btn-secondary">Back to exam</button>
-            <button id="reEvaluateBtn" class="btn btn-secondary">Re-evaluate exam</button>
-            <button id="dashboardBtn" class="btn btn-secondary">All exams</button>
-            <a href="https://forms.gle/Dac9ALQnQb2dH1mw8" target="_blank" rel="noopener" class="btn btn-secondary" id="feedbackBtn">Give feedback</a>
-            <button id="terminateBtn" class="btn btn-outline-danger">Terminate session</button>
+        <div id="errorMessage" class="error-message" role="alert" hidden>
+            <h1 id="errorTitle"></h1>
+            <p id="errorText"></p>
+            <div class="error-actions">
+                <button type="button" id="retryButton" class="btn btn-primary">Try again</button>
+                <a href="/#exams" class="btn btn-secondary">All exams</a>
+            </div>
+        </div>
+
+        <div id="resultsContent" hidden>
+            <section class="results-summary" aria-labelledby="examName">
+                <div class="score-ring" id="scoreRing"><span id="scorePercent">0%</span></div>
+                <div class="results-text">
+                    <h1 id="examName">Exam results</h1>
+                    <p class="results-points"><strong><span id="totalScore">0</span> of <span id="totalPossibleScore">0</span> points</strong></p>
+                    <p id="questionSummary"></p>
+                    <p class="exam-info" id="completedAt"></p>
+                    <p class="exam-info" id="browserOnly" hidden>This score is only saved in this browser. <a href="/profile" id="keepScoreLink">Keep it in an account</a></p>
+                </div>
+                <div class="results-main-actions">
+                    <a id="viewAnswersBtn" class="btn btn-primary">See all answers</a>
+                    <button type="button" id="shareResultBtn" class="btn btn-secondary">Share result</button>
+                </div>
+            </section>
+
+            <section aria-labelledby="questionsTitle">
+                <div class="questions-head">
+                    <h2 id="questionsTitle">Your questions</h2>
+                    <div class="switch" role="group" aria-label="Which questions to show">
+                        <button type="button" id="showLost" aria-pressed="false"></button>
+                        <button type="button" id="showAll" aria-pressed="true"></button>
+                    </div>
+                </div>
+                <nav class="question-map" id="questionMap" aria-label="Score by question"></nav>
+                <div id="questionsContainer" class="questions-container"></div>
+            </section>
+
+            <section class="after-exam" aria-labelledby="afterTitle">
+                <h2 id="afterTitle">Your environment is still running</h2>
+                <ul>
+                    <li>
+                        <p>Look at your work again, or fix what went wrong.</p>
+                        <a id="currentExamBtn" class="btn btn-secondary">Open the environment</a>
+                    </li>
+                    <li>
+                        <p>Score everything once more, after you changed something. This replaces the score above.</p>
+                        <button type="button" id="reEvaluateBtn" class="btn btn-secondary">Score it again</button>
+                    </li>
+                    <li>
+                        <p>Done here? Delete the environment, so that you can start something new.</p>
+                        <button type="button" id="terminateBtn" class="btn btn-outline-danger">Delete session</button>
+                    </li>
+                </ul>
+            </section>
+
+            <details class="feedback" id="feedbackPanel">
+                <summary>Rate CK-B</summary>
+                <form id="feedbackForm" novalidate>
+                    <fieldset class="star-rating" aria-describedby="ratingError">
+                        <legend>How do you like it?</legend>
+                        <label><input type="radio" name="rating" value="1"><span aria-hidden="true">★</span><span class="visually-hidden">1 star</span></label>
+                        <label><input type="radio" name="rating" value="2"><span aria-hidden="true">★</span><span class="visually-hidden">2 stars</span></label>
+                        <label><input type="radio" name="rating" value="3"><span aria-hidden="true">★</span><span class="visually-hidden">3 stars</span></label>
+                        <label><input type="radio" name="rating" value="4"><span aria-hidden="true">★</span><span class="visually-hidden">4 stars</span></label>
+                        <label><input type="radio" name="rating" value="5"><span aria-hidden="true">★</span><span class="visually-hidden">5 stars</span></label>
+                    </fieldset>
+                    <p class="field-error" id="ratingError" role="alert"></p>
+                    <label for="feedbackComment">What should be better? (optional)</label>
+                    <textarea id="feedbackComment" rows="3"></textarea>
+                    <label class="check"><input type="checkbox" id="testimonialConsent"> You may quote me with my name</label>
+                    <div id="testimonialFields" hidden>
+                        <label for="testimonialName">Your name</label>
+                        <input type="text" id="testimonialName" autocomplete="name" aria-describedby="nameError">
+                        <p class="field-error" id="nameError" role="alert"></p>
+                        <label for="testimonialSocial">Social media name (optional)</label>
+                        <input type="text" id="testimonialSocial">
+                    </div>
+                    <button type="submit" id="submitFeedbackBtn" class="btn btn-secondary">Send</button>
+                    <p class="form-note">It is sent to the CK-X project, which CK-B is based on. Prefer a form? <a href="https://forms.gle/Dac9ALQnQb2dH1mw8" target="_blank" rel="noopener" id="feedbackBtn">Give feedback on Google Forms</a></p>
+                </form>
+                <p id="feedbackDone" role="status"></p>
+            </details>
         </div>
     </main>
 
     <footer class="site-footer">
         <div class="wrap">
             <p>Based on CK-X, made by <a href="https://play.sailor.sh" target="_blank" rel="noopener">sailor.sh</a></p>
+            <p>Not affiliated with CNCF or the Linux Foundation. <a href="https://github.com/butteeer/CK-B/blob/master/docs/PRIVACY_POLICY.md" target="_blank" rel="noopener">Privacy policy</a></p>
         </div>
     </footer>
 
+    <script src="/js/ui.js"></script>
     <script src="/js/account.js"></script>
     <script src="/js/progress.js"></script>
     <script src="/js/share.js"></script>
+    <script src="/js/markdown.js"></script>
     <script src="/js/results.js"></script>
     <script src="/js/feedback.js"></script>
-    
-    <!-- Terminate Session Confirmation Modal -->
-    <div id="terminateModal" class="modal-overlay" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h4>Terminate Session</h4>
-                <button id="closeModalBtn" class="modal-close-btn">&times;</button>
-            </div>
-            <div class="modal-body">
-                <p>Are you sure you want to terminate this exam session?</p>
-                <p>This will <strong>clear all your progress</strong> and your <strong>environment will be cleaned up</strong> immediately.</p>
-                <p class="warning-text">This action cannot be undone.</p>
-            </div>
-            <div class="modal-footer">
-                <button id="cancelTerminateBtn" class="btn btn-secondary">Cancel</button>
-                <button id="confirmTerminateBtn" class="btn btn-danger">
-                    <i class="fas fa-power-off"></i> Terminate Session
-                </button>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Feedback Modal -->
-    <div id="feedbackModal" class="modal-overlay" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h4>Your Feedback Matters</h4>
-            </div>
-            <div class="modal-body">
-                <div class="feedback-form">
-                    <div class="rating-container">
-                        <p>How would you rate your overall experience with CK-B?</p>
-                        <div class="star-rating">
-                            <input type="radio" id="star5" name="rating" value="5" />
-                            <label for="star5" title="5 stars"><i class="fas fa-star"></i></label>
-                            <input type="radio" id="star4" name="rating" value="4" />
-                            <label for="star4" title="4 stars"><i class="fas fa-star"></i></label>
-                            <input type="radio" id="star3" name="rating" value="3" />
-                            <label for="star3" title="3 stars"><i class="fas fa-star"></i></label>
-                            <input type="radio" id="star2" name="rating" value="2" />
-                            <label for="star2" title="2 stars"><i class="fas fa-star"></i></label>
-                            <input type="radio" id="star1" name="rating" value="1" />
-                            <label for="star1" title="1 star"><i class="fas fa-star"></i></label>
-                        </div>
-                    </div>
-                    
-                    <div class="feedback-text">
-                        <label for="feedbackComment">How was your overall experience?</label>
-                        <textarea id="feedbackComment" rows="4" placeholder="Please share your thoughts..."></textarea>
-                    </div>
-                    
-                    <div class="testimonial-option">
-                        <input type="checkbox" id="testimonialConsent" />
-                        <label for="testimonialConsent">I'd like to be featured in testimonials</label>
-                    </div>
-                    
-                    <div id="testimonialFields" style="display: none;">
-                        <div class="form-field">
-                            <label for="testimonialName">Name <span class="required">*</span></label>
-                            <input type="text" id="testimonialName" placeholder="Your name" required />
-                        </div>
-                        <div class="form-field">
-                            <label for="testimonialSocial">Social Handle (optional)</label>
-                            <input type="text" id="testimonialSocial" placeholder="@yoursocialhandle" />
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button id="submitFeedbackBtn" class="btn btn-primary">
-                    <i class="fas fa-paper-plane"></i> Submit Feedback
-                </button>
-            </div>
-        </div>
-    </div>
 </body>
-</html> 
+</html>

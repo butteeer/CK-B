@@ -21,12 +21,14 @@ The `exam.html` file serves as the main exam interface for the CK-B Simulator. H
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CK-B Simulator - Exam</title>
+    <title>Exam | CK-B</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <!-- External Dependencies -->
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css" rel="stylesheet">
     <!-- Custom CSS -->
+    <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/exam.css">
 </head>
 ```
@@ -36,97 +38,71 @@ The `exam.html` file serves as the main exam interface for the CK-B Simulator. H
 #### Loader Component
 ```html
 <div class="loader" id="pageLoader">
-    <div class="spinner-border text-light" role="status">
-        <span class="visually-hidden">Loading...</span>
-    </div>
+    <div class="loader-spinner" aria-hidden="true"></div>
+    <p id="pageLoaderText" role="status">Loading...</p>
+    <button type="button" class="btn-custom btn-outline" id="loadAgainBtn" onclick="window.location.reload()" hidden>Load again</button>
 </div>
 ```
-- **Purpose**: Displays during initial page load and environment setup
-- **State Management**: Controlled by `showLoader()` and `hideLoader()` functions
-
-#### Toast Container
-```html
-<div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer">
-    <!-- Toasts will be added here dynamically -->
-</div>
-```
-- **Purpose**: Displays notifications and alerts
-- **Dynamic Content**: Toasts added/removed based on events
-
-#### Exam End Modal
-```html
-<div class="modal fade" id="examEndModal" data-bs-backdrop="static" data-bs-keyboard="false">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <!-- Modal content -->
-        </div>
-    </div>
-</div>
-```
-- **Purpose**: Handles exam completion
-- **Static Backdrop**: Prevents accidental dismissal
-- **Results Button**: Triggers results page navigation
-
-#### Start Exam Modal
-```html
-<div class="modal fade" id="startExamModal" data-bs-backdrop="static" data-bs-keyboard="false">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <!-- Different content states -->
-            <div class="modal-body" id="newExamContent">
-                <!-- New exam content -->
-            </div>
-            <div class="modal-body" id="examInProgressContent">
-                <!-- In-progress exam content -->
-            </div>
-            <div class="modal-body" id="examCompletedContent">
-                <!-- Completed exam content -->
-            </div>
-        </div>
-    </div>
-</div>
-```
-- **Multiple States**: Handles different exam scenarios
-- **Static Backdrop**: Prevents accidental dismissal
-- **Dynamic Content**: Updates based on exam state
+- **Purpose**: Displays during initial page load, environment setup, and while the exam is ended
+- **State Management**: Controlled by `showLoader(text)` and `hideLoader()` functions
+- **Slow Scripts**: A small script in the page offers "Load again" when `exam.js` did not start after 15 seconds
 
 #### Header Section
 ```html
-<div class="header">
-    <div class="header-title-section">
-        <div class="header-title">CK-B Simulator</div>
-        <div class="timer" id="examTimer">120:00</div>
+<header class="header">
+    <div class="header-start">
+        <span class="header-title">CK-B</span>
+        <span class="mode-badge" id="modeBadge" hidden>Finished</span>
+        <h1 class="header-name" id="examName"></h1>
+        <div class="timer" id="examTimer" role="timer" hidden><!-- Time left --></div>
+    </div>
+    <div class="switch switch-dark" id="viewSwitch" role="group" aria-label="What to work in">
+        <!-- Question (small screens only), Desktop, Terminal -->
     </div>
     <div class="header-controls">
-        <!-- Dropdown menus -->
+        <!-- Kubernetes docs, Full screen, "More" menu, End exam -->
     </div>
-</div>
+</header>
 ```
-- **Timer Display**: Shows remaining exam time
-- **Control Menus**: Interface, controls, and information options
+- **Timer Display**: Shows remaining exam time, hidden without a time limit
+- **View Switch**: Changes between the desktop and the terminal
+- **Controls**: The most used actions are buttons, the others are in the "More" menu
+
+#### Toast Stack
+```html
+<div class="toast-stack" id="toastStack" role="status"></div>
+```
+- **Purpose**: Displays notifications below the header, like the time that is left
+- **Dynamic Content**: `showToast()` adds a notice and removes it after a few seconds
 
 #### Main Container
 ```html
-<div class="main-container" id="mainContainer">
+<main class="main-container" id="mainContainer">
     <!-- Question Panel -->
-    <div class="question-panel" id="questionPanel">
-        <!-- Question navigation and content -->
-    </div>
+    <section class="question-panel" id="questionPanel" aria-label="Question">
+        <!-- Question navigation, content and buttons -->
+    </section>
     
     <!-- Resizable Divider -->
-    <div class="panel-divider" id="panelDivider">
-        <!-- Resize controls -->
-    </div>
+    <div class="panel-divider" id="panelDivider" role="separator" aria-orientation="vertical" aria-label="Width of the question" tabindex="0"></div>
     
-    <!-- VNC Panel -->
-    <div class="vnc-panel" id="vncPanel">
-        <!-- Terminal and VNC containers -->
-    </div>
-</div>
+    <!-- Environment Panel -->
+    <section class="work-panel" id="workPanel" aria-label="Environment">
+        <!-- Desktop (VNC) and terminal containers -->
+    </section>
+</main>
 ```
 - **Split Layout**: Questions and environment panels
-- **Resizable**: Adjustable panel sizes
+- **Resizable**: Adjustable panel sizes, by mouse, touch or arrow keys
 - **Dual Interface**: VNC and terminal options
+- **Small Screens**: Up to a width of 760 px only one panel is shown at a time
+
+#### Dialogs
+The page has no dialogs in its HTML. `ckbUi.ask()` and `ckbUi.tell()` in `js/ui.js` create a native `<dialog class="ckb-dialog">` when one is needed:
+- **Start**: Facts and rules of a new exam, with "Start exam" and "Not now"
+- **Continue**: Shown when the page of a running exam is opened again
+- **End**: Says how many questions are checked, solved and flagged before the exam is scored
+- **Finished**: Offers the results or a look at the work in the environment
 
 ## Functionality Overview
 
@@ -135,34 +111,32 @@ The `exam.html` file provides the core exam interface for the CK-B Simulator. He
 ### 1. Exam Interface Components
 
 #### Header Controls
-1. **Exam Interface Dropdown**
-   - Terminal resize options
-   - Fullscreen toggle
-   - View switching
-   - Help resources
+1. **View Switch**
+   - Desktop or terminal
+   - Question as a third view on small screens
 
-2. **Exam Controls Dropdown**
-   - End exam option
-   - Session termination
-   - Emergency controls
+2. **Buttons**
+   - Kubernetes docs and full screen, in the "More" menu on narrower screens
+   - End exam, or "All questions" when practicing, or "See results" for a finished exam
 
-3. **Exam Information Dropdown**
-   - Exam instructions
-   - Documentation links
-   - Help resources
+3. **More Menu**
+   - Reconnect the desktop, desktop on full screen, reset the panel sizes
+   - Rules of the real exams and help on GitHub
+   - Start this question over (practice only)
+   - Delete this session
 
 #### Main Interface
 1. **Question Panel**
    - Question navigation
    - Question content display
-   - Progress tracking
-   - Answer submission
+   - Flags and progress in the question list
+   - Check of a single answer
+   - Solution (practice and finished exams only)
 
 2. **Environment Panel**
    - VNC connection
    - Terminal access
-   - View switching
-   - Fullscreen options
+   - Connection status
 
 ### 2. Exam Flow Management
 
@@ -173,7 +147,7 @@ The `exam.html` file provides the core exam interface for the CK-B Simulator. He
    - Environment preparation
 
 2. **Interface Initialization**
-   - Panel setup
+   - Start or continue dialog
    - Timer configuration
    - Connection establishment
 
@@ -185,55 +159,73 @@ The `exam.html` file provides the core exam interface for the CK-B Simulator. He
 #### During Exam
 1. **Timer Management**
    - Countdown tracking
-   - Time warnings
-   - Auto-submission
+   - Notices at 30, 10, 5 and 1 minutes
+   - Scoring starts by itself when the time is up
 
 2. **Question Navigation**
    - Next/Previous controls
    - Question selection
-   - Progress tracking
+   - Flags, and the result of the last check
 
 3. **Environment Control**
    - View switching
    - Panel resizing
    - Fullscreen management
+   - Ctrl + Shift + Left or Right moves between the question and the environment
 
 ### 3. State Management
 
 #### Exam State
-- Timer tracking
-- Question progress
-- Answer submissions
-- Environment state
+- Start and end time, saved by the server as events
+- Open question
+- Flagged questions
+- Results of the checks
 
 #### UI State
 - Panel sizes
 - View selection
-- Modal states
+- Dialogs
 - Loading states
 
 ### 4. API Integration
 
 #### Endpoints
 1. **Exam Status**
-   - `/facilitator/api/v1/exams/{id}`
-   - Status updates
-   - Time tracking
+   - `/facilitator/api/v1/exams/{id}/status`
+   - Asked every second until the environment is ready
 
-2. **Question Data**
+2. **Exam Information**
+   - `/facilitator/api/v1/exams/current`
+   - Name, duration and start time of the exam
+
+3. **Question Data**
    - `/facilitator/api/v1/exams/{id}/questions`
-   - Question loading
-   - Answer submission
+   - Loads all questions at once
 
-3. **Question Check**
+4. **Question Check**
    - `POST /facilitator/api/v1/exams/{id}/questions/{questionId}/evaluate`
    - Scores a single question and returns the result of each check
    - Does not end the exam or change its final result
 
-4. **Environment Control**
-   - `/facilitator/api/v1/exams/{id}/environment`
-   - Connection management
-   - State updates
+5. **Exam Events**
+   - `POST /facilitator/api/v1/exams/{id}/events`
+   - Saves when the exam was started and ended
+
+6. **Exam End**
+   - `POST /facilitator/api/v1/exams/{id}/evaluate` scores all questions
+   - `POST /facilitator/api/v1/exams/{id}/terminate` deletes the session without a score
+
+7. **Finished Exam**
+   - `/facilitator/api/v1/exams/{id}/result`
+   - `/facilitator/api/v1/exams/{id}/answers`
+
+8. **Practice**
+   - `/facilitator/api/v1/practice/questions` and `/facilitator/api/v1/practice/questions/{questionId}/solution`
+   - `POST /facilitator/api/v1/practice/{id}/question` prepares another question on the same cluster
+
+9. **Remote Desktop**
+   - `/api/vnc-info`
+   - `POST /facilitator/api/v1/remote-desktop/clipboard`
 
 ### 5. Error Handling
 
@@ -244,7 +236,7 @@ The `exam.html` file provides the core exam interface for the CK-B Simulator. He
 
 #### State Recovery
 - Session restoration
-- Timer synchronization
+- Timer calculated from the saved start time
 - Question state recovery
 
 ### 6. Security Features
@@ -318,18 +310,24 @@ sequenceDiagram
     participant API
     participant Environment
 
-    User->>Browser: Access exam.html
-    Browser->>UI: DOMContentLoaded
-    UI->>UI: Show Loader
-    UI->>API: Get examId from URL
-    API-->>UI: Return examId
-    UI->>API: initializeExamSession(examId)
-    API-->>UI: Return session data
-    UI->>Environment: initializeEnvironment()
-    Environment-->>UI: Environment ready
-    UI->>UI: setupUIComponents()
-    UI->>UI: startExamTimer()
-    UI->>UI: Hide Loader
+    User->>Browser: Access exam.html?id={id}
+    Browser->>UI: load()
+    UI->>UI: showLoader()
+    loop Until the environment is prepared
+        UI->>API: checkExamStatus(examId)
+        API-->>UI: Status
+    end
+    UI->>API: fetchCurrentExamInfo() and fetchExamData(examId)
+    API-->>UI: Exam information and questions
+    alt Finished exam
+        UI->>UI: openFinished()
+    else Practice question
+        UI->>UI: openPractice()
+    else Full exam
+        UI->>UI: openExam()
+    end
+    UI->>UI: hideLoader()
+    UI->>Environment: openEnvironment(), for an exam after the dialog
     UI-->>User: Display exam interface
 ```
 
@@ -342,17 +340,15 @@ sequenceDiagram
     participant Environment
     participant Timer
 
-    User->>UI: Click "Start Exam"
-    UI->>UI: showStartExamModal()
-    User->>UI: Confirm start
-    UI->>UI: updateModalContent('new')
-    UI->>API: Create exam session
-    API-->>UI: Session created
-    UI->>Environment: Initialize VNC/Terminal
-    Environment-->>UI: Connection established
-    UI->>Timer: startExamTimer()
-    Timer-->>UI: Timer running
+    Note over UI: The home page already created the session
+    UI->>User: ask(describeStart())
+    User->>UI: Click "Start exam"
+    UI->>API: trackExamEvent(examStartTime)
     UI->>UI: Enter fullscreen mode
+    UI->>Environment: openEnvironment()
+    Environment-->>UI: Connection established
+    UI->>Timer: startClock()
+    Timer-->>UI: Timer running
     UI-->>User: Exam interface ready
 ```
 
@@ -361,15 +357,13 @@ sequenceDiagram
 sequenceDiagram
     participant User
     participant UI
-    participant API
     participant State
 
+    Note over UI: All questions are already loaded
     User->>UI: Navigate to question
-    UI->>State: saveCurrentQuestion()
-    UI->>API: loadQuestion(questionId)
-    API-->>UI: Question data
-    UI->>UI: displayQuestion()
-    UI->>State: updateProgress()
+    UI->>UI: showQuestion(id)
+    UI->>UI: renderFlag(), renderResult(), renderList()
+    UI->>State: saveState()
     UI-->>User: Display new question
 ```
 
@@ -383,16 +377,16 @@ sequenceDiagram
     participant State
 
     User->>UI: Switch view mode
-    alt VNC Mode
-        UI->>VNC: initializeVNC()
-        VNC-->>UI: VNC ready
-        UI->>Terminal: hide()
-    else Terminal Mode
-        UI->>Terminal: initializeTerminal()
-        Terminal-->>UI: Terminal ready
-        UI->>VNC: hide()
+    UI->>UI: showView(name)
+    UI->>State: Save view preference
+    alt Desktop
+        UI->>VNC: connectDesktop(), only the first time
+        VNC-->>UI: Desktop loaded
+    else Terminal
+        UI->>Terminal: openTerminal(), only the first time
+        Terminal-->>UI: Terminal connected
     end
-    UI->>State: saveViewPreference()
+    Note over VNC,Terminal: The hidden one stays connected
     UI-->>User: View switched
 ```
 
@@ -404,15 +398,13 @@ sequenceDiagram
     participant State
 
     User->>UI: Start dragging divider
-    UI->>UI: isResizing = true
+    UI->>UI: setPointerCapture()
     loop While dragging
-        User->>UI: Mouse move
-        UI->>UI: calculateNewWidth()
-        UI->>UI: updatePanelSize()
+        User->>UI: Pointer move
+        UI->>UI: show(percent)
     end
-    User->>UI: Release mouse
-    UI->>UI: isResizing = false
-    UI->>State: savePanelSizes()
+    User->>UI: Release pointer
+    UI->>State: save()
     UI-->>User: Panels resized
 ```
 
@@ -421,22 +413,15 @@ sequenceDiagram
 sequenceDiagram
     participant User
     participant UI
-    participant API
     participant Environment
-    participant State
 
     Note over UI: Connection error detected
-    UI->>UI: showError(message)
-    UI->>Environment: attemptReconnect()
-    alt Reconnection successful
-        Environment-->>UI: Connection restored
-        UI->>State: restoreState()
-        UI-->>User: Recovery complete
-    else Reconnection failed
-        Environment-->>UI: Connection failed
-        UI->>API: reportError()
-        UI-->>User: Show recovery options
+    UI-->>User: showConnectionStatus(message, 'error')
+    loop Until it works
+        UI->>Environment: Connect again
     end
+    Environment-->>UI: Connection restored
+    UI-->>User: showConnectionStatus(message, 'success')
 ```
 
 ### 7. Exam End Flow
@@ -445,19 +430,18 @@ sequenceDiagram
     participant User
     participant UI
     participant API
-    participant Environment
-    participant State
+    participant Timer
 
-    User->>UI: Click "End Exam"
-    UI->>UI: showExamEndModal()
+    User->>UI: Click "End exam"
+    UI->>User: confirmEnd()
     User->>UI: Confirm end
-    UI->>API: submitExam()
-    API-->>UI: Submission successful
-    UI->>State: clearExamState()
-    UI->>Environment: cleanup()
-    Environment-->>UI: Cleanup complete
-    UI->>UI: redirectToResults()
-    UI-->>User: Show results page
+    UI->>UI: finishExam()
+    UI->>Timer: stopTimer()
+    UI->>API: trackExamEvent(examEndTime)
+    UI->>API: evaluateExam(examId)
+    API-->>UI: Scoring started
+    UI-->>User: Open /results?id={id}
+    Note over UI,API: The environment stays until the session is deleted
 ```
 
 ### 8. State Management Flow
@@ -468,34 +452,32 @@ sequenceDiagram
     participant State
     participant localStorage
 
-    Note over UI: Periodic state save
-    UI->>State: saveExamState()
-    State->>localStorage: setItem('examState')
+    Note over UI: Question, flag or check result changed
+    UI->>State: saveState()
+    State->>localStorage: setItem('ckb_exam_state')
     Note over UI: Page reload
-    UI->>localStorage: getItem('examState')
-    localStorage-->>UI: State data
-    UI->>State: restoreExamState()
-    State->>UI: Update UI components
+    UI->>State: loadState(session)
+    State->>localStorage: getItem('ckb_exam_state')
+    localStorage-->>State: State data
+    State-->>UI: State, empty for another session
     UI-->>User: State restored
 ```
 
 ### 9. Timer Management Flow
 ```mermaid
 sequenceDiagram
-    participant User
     participant UI
     participant Timer
-    participant State
 
-    UI->>Timer: startExamTimer()
-    loop Every second
-        Timer->>Timer: decrementTime()
-        Timer->>UI: updateTimerDisplay()
-        Timer->>State: saveTimeRemaining()
-        alt Time <= 0
-            Timer->>UI: triggerExamEnd()
-        else Time <= warningThreshold
-            Timer->>UI: showWarning()
+    UI->>Timer: getRemainingMs(info)
+    Timer-->>UI: Start time + duration - now
+    UI->>Timer: startTimer()
+    loop Every half second
+        Timer->>UI: Update the time
+        alt No time left
+            Timer->>UI: onEnd(), finishExam(true)
+        else 30, 10, 5 or 1 minutes left
+            Timer->>UI: onNotice(), showToast()
         end
     end
 ```
@@ -508,277 +490,180 @@ sequenceDiagram
     participant API
     participant VNC
     participant Terminal
-    participant State
 
-    UI->>API: requestEnvironment()
-    API-->>UI: Environment config
-    UI->>VNC: initializeVNC()
-    VNC-->>UI: VNC ready
-    UI->>Terminal: initializeTerminal()
-    Terminal-->>UI: Terminal ready
-    UI->>State: saveEnvironmentState()
+    UI->>UI: openEnvironment()
+    alt Desktop is the saved view
+        UI->>API: getVncInfo()
+        API-->>UI: Connection details
+        UI->>VNC: Load the frame
+        VNC-->>UI: Desktop loaded
+    else Terminal is the saved view, or the screen is small
+        UI->>Terminal: openTerminal()
+        Terminal-->>UI: Terminal connected
+    end
     UI-->>User: Environment ready
 ```
 
 ## API Integration
 
+All requests are in `js/components/exam-api.js`.
+
 ### 1. Exam Session Management
 ```javascript
-async function initializeExamSession(examId) {
-    try {
-        const response = await fetch(`/facilitator/api/v1/exams/${examId}`);
-        if (!response.ok) throw new Error('Failed to load exam session');
-        
-        const data = await response.json();
-        setupExamSession(data);
-        
-        return data;
-    } catch (error) {
-        console.error('Error initializing exam session:', error);
-        showError('Failed to load exam session');
-        return null;
+/** Send a request and read the JSON answer. Errors carry the status of the response. */
+async function request(path, body) {
+    const response = await fetch(`${API}${path}`, body === undefined ? {} : {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    // Error pages from the proxy are not JSON
+    const data = await response.json().catch(() => null);
+    if (!response.ok || data === null) {
+        const error = new Error(data?.message || `Status ${response.status}`);
+        error.status = response.status;
+        error.isExplained = Boolean(data?.message);
+        throw error;
     }
+    return data;
 }
+
+const checkExamStatus = async examId => (await request(`/exams/${examId}/status`)).status;
+const fetchExamData = examId => request(`/exams/${examId}/questions`);
+const fetchCurrentExamInfo = () => request('/exams/current');
 ```
 
 ### 2. Question Management
 ```javascript
-async function loadQuestion(questionId) {
+// Function to evaluate a single question without ending the exam.
+// practiceId is only needed for a practice question.
+async function evaluateQuestion(examId, questionId, practiceId) {
     try {
-        const response = await fetch(`/facilitator/api/v1/exams/${examId}/questions/${questionId}`);
-        if (!response.ok) throw new Error('Failed to load question');
-        
-        const data = await response.json();
-        displayQuestion(data);
-        
-        return data;
+        if (practiceId) await requirePractice(examId, practiceId);
+        return await request(`/exams/${examId}/questions/${encodeURIComponent(questionId)}/evaluate`, {});
     } catch (error) {
-        console.error('Error loading question:', error);
-        showError('Failed to load question');
-        return null;
+        if (!error.isExplained) error.message = 'Your answer could not be checked. Please try again in a moment.';
+        throw error;
     }
 }
 ```
 
 ### 3. Environment Control
 ```javascript
-async function initializeEnvironment() {
-    try {
-        const response = await fetch(`/facilitator/api/v1/exams/${examId}/environment`);
-        if (!response.ok) throw new Error('Failed to initialize environment');
-        
-        const data = await response.json();
-        setupEnvironment(data);
-        
-        return data;
-    } catch (error) {
-        console.error('Error initializing environment:', error);
-        showError('Failed to initialize environment');
-        return null;
-    }
+// Function to get VNC info
+async function getVncInfo() {
+    const response = await fetch('/api/vnc-info');
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    return response.json();
 }
 ```
 
 ## Event Handlers
 
-### 1. Modal Management
+### 1. Dialog Management
 ```javascript
-// Show Exam End Modal
-function showExamEndModal() {
-    const modal = new bootstrap.Modal(document.getElementById('examEndModal'));
-    modal.show();
-}
-
-// Show Start Exam Modal
-function showStartExamModal() {
-    const modal = new bootstrap.Modal(document.getElementById('startExamModal'));
-    modal.show();
-}
-
-// Handle Modal State
-function updateModalContent(state) {
-    const newExamContent = document.getElementById('newExamContent');
-    const inProgressContent = document.getElementById('examInProgressContent');
-    const completedContent = document.getElementById('examCompletedContent');
-    
-    // Hide all content
-    [newExamContent, inProgressContent, completedContent].forEach(el => {
-        el.style.display = 'none';
+// ask() resolves to true for the action, and to false for cancel or Escape
+$('resetQuestionBtn').addEventListener('click', async () => {
+    const isSure = await ask({
+        title: 'Start this question over?',
+        text: 'The cluster is cleaned and the question is prepared again. Everything you did for it is lost.',
+        action: 'Start over',
+        danger: true
     });
-    
-    // Show relevant content
-    switch (state) {
-        case 'new':
-            newExamContent.style.display = 'block';
-            break;
-        case 'in_progress':
-            inProgressContent.style.display = 'block';
-            break;
-        case 'completed':
-            completedContent.style.display = 'block';
-            break;
-    }
-}
+    if (isSure) openPracticeQuestion(practice.id);
+});
 ```
 
 ### 2. View Management
 ```javascript
-// Switch to Terminal View
-function switchToTerminal() {
-    document.getElementById('vncPanel').style.display = 'none';
-    document.getElementById('sshTerminalContainer').style.display = 'block';
-    initializeTerminal();
-}
-
-// Switch to VNC View
-function switchToVNC() {
-    document.getElementById('sshTerminalContainer').style.display = 'none';
-    document.getElementById('vncPanel').style.display = 'block';
-    initializeVNC();
-}
-
-// Toggle Fullscreen
-function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen();
-    } else {
-        document.exitFullscreen();
+function updateView() {
+    document.body.dataset.view = view.environment;
+    document.body.classList.toggle('shows-question', view.isQuestion);
+    const shown = narrow.matches && view.isQuestion ? 'question' : view.environment;
+    document.querySelectorAll('#viewSwitch button').forEach(button => {
+        button.setAttribute('aria-pressed', button.dataset.view === shown);
+    });
+    if (!view.isOpen || shown === 'question') return;
+    if (view.environment === 'desktop') {
+        if (!view.hasDesktop) connectDesktop();
+    } else if (!Terminal.isOpen()) {
+        Terminal.openTerminal($('terminal'), {
+            showStatus: (message, type) => UiUtils.showConnectionStatus($('sshConnectionStatus'), message, type),
+            onLeave: focusQuestion
+        });
     }
 }
+
+// In the header on wide screens, or else in the menu
+const fullscreenButtons = [$('fullscreenBtn'), $('fullscreenMenuBtn')];
+fullscreenButtons.forEach(button => button.addEventListener('click', () => {
+    if (UiUtils.isFullscreen()) UiUtils.exitFullscreen();
+    else UiUtils.requestFullscreen(document.documentElement);
+}));
 ```
 
 ## State Management
 
 ### 1. Exam State
+The state is kept in this browser under `ckb_exam_state`, only for the last session. The time isn't part of it, because the server knows when the exam started.
 ```javascript
-// Save Exam State
-function saveExamState() {
-    const state = {
-        currentQuestion: currentQuestionId,
-        timeLeft: timeLeft,
-        answers: submittedAnswers,
-        environment: environmentState
-    };
-    
-    localStorage.setItem('examState', JSON.stringify(state));
+function saveState() {
+    if (isReview) return;
+    state.question = currentId;
+    state.flagged = questions.filter(question => question.flagged).map(question => question.id);
+    state.results = Object.fromEntries(questions
+        .filter(question => question.checkResult)
+        .map(({ id, checkResult: { score, possibleScore, verificationResults } }) => [id, { score, possibleScore, verificationResults }]));
+    ExamState.saveState(state);
 }
 
-// Load Exam State
-function loadExamState() {
-    const state = localStorage.getItem('examState');
-    if (state) {
-        const parsedState = JSON.parse(state);
-        restoreExamState(parsedState);
+function loadState(session) {
+    const empty = { session, question: null, flagged: [], results: {} };
+    try {
+        const saved = JSON.parse(localStorage.getItem(KEY));
+        return saved?.session === session ? { ...empty, ...saved } : empty;
+    } catch (error) {
+        return empty;
     }
-}
-
-// Clear Exam State
-function clearExamState() {
-    localStorage.removeItem('examState');
 }
 ```
 
 ### 2. UI State
-```javascript
-// Update UI State
-function updateUIState() {
-    updateQuestionNavigation();
-    updateTimerDisplay();
-    updateEnvironmentStatus();
-    updatePanelSizes();
-}
-
-// Save UI Preferences
-function saveUIPreferences() {
-    const preferences = {
-        panelSizes: {
-            question: document.getElementById('questionPanel').offsetWidth,
-            environment: document.getElementById('vncPanel').offsetWidth
-        },
-        viewMode: currentViewMode,
-        fullscreen: document.fullscreenElement !== null
-    };
-    
-    localStorage.setItem('uiPreferences', JSON.stringify(preferences));
-}
-
-// Load UI Preferences
-function loadUIPreferences() {
-    const preferences = localStorage.getItem('uiPreferences');
-    if (preferences) {
-        const parsedPreferences = JSON.parse(preferences);
-        applyUIPreferences(parsedPreferences);
-    }
-}
-```
+| Key in localStorage | Content |
+|---|---|
+| `ckb_exam_view` | `desktop` or `terminal`, whatever was used last |
+| `examPanelWidth` | Width of the question panel in percent |
+| `ckb_terminal_note` | Set once the note about the terminal was shown |
 
 ## Error Handling
 
 ### 1. Connection Error Handling
+The desktop and the terminal show their status over their own panel and connect again by themselves. The desktop tries again every 5 seconds until it can be reached, see `connectToRemoteDesktop()`.
 ```javascript
-// Handle VNC Connection Error
-function handleVNCError(error) {
-    console.error('VNC Connection Error:', error);
-    showError('Failed to connect to exam environment');
-    
-    // Attempt recovery
-    attemptVNCReconnect();
+/** Show the status of a connection over its panel. A success goes away by itself. */
+function showConnectionStatus(element, message, type = 'info') {
+    element.textContent = message;
+    element.dataset.type = type;
+    element.classList.add('show');
+    clearTimeout(element.hideTimer);
+    if (type === 'success') element.hideTimer = setTimeout(() => element.classList.remove('show'), STATUS_MS);
 }
 
-// Handle Terminal Connection Error
-function handleTerminalError(error) {
-    console.error('Terminal Connection Error:', error);
-    showError('Failed to connect to terminal');
-    
-    // Attempt recovery
-    attemptTerminalReconnect();
-}
-
-// Show Error Message
-function showError(message) {
-    const toast = document.createElement('div');
-    toast.className = 'toast';
-    toast.innerHTML = `
-        <div class="toast-header">
-            <strong class="me-auto">Error</strong>
-            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
-        </div>
-        <div class="toast-body">${message}</div>
-    `;
-    
-    document.getElementById('toastContainer').appendChild(toast);
-    const bsToast = new bootstrap.Toast(toast);
-    bsToast.show();
-}
+// The terminal connects again after 2 seconds
+socket.on('disconnect', () => {
+    showStatus('The terminal lost its connection. Connecting again...', 'error');
+    terminal.writeln('\r\n\x1b[1;31mConnection lost.\x1b[0m Connecting again...\r\n');
+    setTimeout(() => { if (!socket.connected) socket.connect(); }, RETRY_MS);
+});
 ```
 
 ### 2. State Recovery
-```javascript
-// Attempt State Recovery
-async function attemptStateRecovery() {
-    try {
-        // Check exam status
-        const examStatus = await checkExamStatus();
-        
-        if (examStatus.isActive) {
-            // Restore exam state
-            await restoreExamState(examStatus);
-            return true;
-        }
-        
-        return false;
-    } catch (error) {
-        console.error('State Recovery Error:', error);
-        return false;
-    }
-}
-
-// Handle Session Timeout
-function handleSessionTimeout() {
-    showError('Session timeout. Attempting to reconnect...');
-    attemptStateRecovery();
-}
-```
+- **Page opened again**: `describeReturn()` says how much time is left, then the exam goes on with the saved state
+- **Time ran out while the page was closed**: The user chooses between the score and going on without a clock
+- **Session deleted, or another question opened in it**: `leave()` explains it and goes back to the home page or the question list
+- **Server not reached while loading**: A dialog offers to try again
+- **Check failed**: The message is shown below the question, and the last result stays in the question list
+- **Scoring could not start**: The user can try again or go back to the exam
 
 ## Conclusion
 

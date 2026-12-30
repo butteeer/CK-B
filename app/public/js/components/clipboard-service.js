@@ -1,50 +1,43 @@
 /**
  * Clipboard Service
- * Handles clipboard-related functionality
+ * Copies names and code from the question to this computer and to the remote desktop
  */
 
-/**
- * Copy text to remote desktop clipboard via facilitator API
- * @param {string} content - Text content to copy
- * @private
- */
-async function copyToRemoteClipboard(content) {
-    try {
-        // Fire and forget API call
-        fetch('/facilitator/api/v1/remote-desktop/clipboard', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ content })
-        });
-    } catch (error) {
-        console.error('Failed to copy to remote clipboard:', error);
-        // Don't throw error as this is a non-critical operation
+const { copy, notify } = window.ckbUi;
+
+/** Put text on the clipboard of the remote desktop. It is extra, so nobody waits for it. */
+function copyToRemoteDesktop(content) {
+    fetch('/facilitator/api/v1/remote-desktop/clipboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+    }).catch(error => console.error('Error copying to the remote desktop:', error));
+}
+
+async function copyCode(node) {
+    const text = node.textContent;
+    copyToRemoteDesktop(text);
+    if (await copy(text)) {
+        node.classList.add('is-copied');
+        setTimeout(() => node.classList.remove('is-copied'), 1200);
+        notify(`Copied: ${text.length > 40 ? `${text.slice(0, 40)}...` : text}`);
+    } else {
+        notify('Could not copy. Select the text and copy it yourself.');
     }
 }
 
-/**
- * Setup click-to-copy functionality for inline code elements
- * Uses event delegation to handle all inline-code elements
- */
-function setupInlineCodeCopy() {
-    document.addEventListener('click', function(event) {
-        if (event.target && event.target.matches('.inline-code')) {
-            const codeText = event.target.textContent;
-
-            // Copy to remote desktop clipboard
-            copyToRemoteClipboard(codeText);
-            
-            // Copy to local clipboard
-            navigator.clipboard.writeText(codeText).catch(err => {
-                console.error('Could not copy text to clipboard:', err);
-            });
-
-        }
+/** Make every piece of code in the text copy itself with a click, Enter or space */
+function setupCodeCopy(container) {
+    container.addEventListener('click', event => {
+        const node = event.target.closest('.inline-code');
+        // Someone who selects a part of it wants that part
+        if (node && window.getSelection().isCollapsed) copyCode(node);
+    });
+    container.addEventListener('keydown', event => {
+        if (!event.target.matches('.inline-code') || !['Enter', ' '].includes(event.key)) return;
+        event.preventDefault();
+        copyCode(event.target);
     });
 }
 
-export {
-    setupInlineCodeCopy
-}; 
+export { copyToRemoteDesktop, setupCodeCopy };

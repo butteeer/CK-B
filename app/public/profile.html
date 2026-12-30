@@ -41,8 +41,16 @@
                 </div>
                 <div class="import-actions">
                     <button type="button" class="btn btn-primary" id="importBtn">Add to my account</button>
-                    <button type="button" class="btn btn-secondary" id="discardBtn">Delete</button>
+                    <button type="button" class="btn btn-secondary" id="discardBtn">Delete it</button>
                 </div>
+            </section>
+
+            <section class="panel import-panel" id="firstPanel" aria-labelledby="firstTitle" hidden>
+                <div>
+                    <h2 id="firstTitle">Solve your first question</h2>
+                    <p>Everything you check from now on is saved here: your days, your topics and your scores.</p>
+                </div>
+                <a class="btn btn-primary" href="/practice">Practice a question</a>
             </section>
 
             <section class="panel" aria-labelledby="activityTitle">
@@ -110,6 +118,7 @@
         </div>
     </footer>
 
+    <script src="/js/ui.js"></script>
     <script src="/js/account.js"></script>
     <script src="/js/progress.js"></script>
     <script src="/js/daily.js"></script>

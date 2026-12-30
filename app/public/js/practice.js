@@ -3,70 +3,129 @@
  */
 (function() {
     const API = '/facilitator/api/v1';
-    const LEVELS = ['Easy', 'Medium', 'Hard'];
-    const FILTERS = ['category', 'topic', 'difficulty', 'status'];
+    const FILTERS = ['topic', 'difficulty', 'status'];
+    const LIST_KEY = 'ckb_practice_list';
+    const OPEN_ALL_UP_TO = 30; // With fewer questions, looking for the right topic takes longer than scrolling
     
+    const { LEVELS, el, count, createLevel, createCategory, categoryName, categoryTitle, sortCategories, tell, isPhone } = window.ckbUi;
     const $ = id => document.getElementById(id);
-    const list = $('questionList');
     const search = $('questionSearch');
     const siteTitle = document.title;
     
     let questions = [];
     let solved = window.ckbProgress.solved();
+    let last = null; // The question that was checked last, see progress.js
+    let session = null;
     let daily = null;
     let month = ''; // The month in the calendar, like "2026-12"
-    
-    function el(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
-    }
+    let category = '';
+    let openTopics = new Set();
+    let shownQuestion = ''; // ID of the question in its own view
     
     const linkTo = question => `/practice?question=${encodeURIComponent(question.id)}`;
-    const count = number => `${number} question${number === 1 ? '' : 's'}`;
+    const isOpenNow = question => session?.info?.practice?.id === question.id && session.status !== 'PREPARATION_FAILED';
     
-    window.ckbSession.showBar().then(session => {
-        if (session?.info?.practice) {
-            $('replaceHint').textContent = `This replaces the question you have open: ${session.info.name}.`;
-        }
+    window.ckbSession.watch(changed => {
+        session = changed;
+        if (questions.length > 0) render();
     });
     loadQuestions();
     window.ckbDaily.watch(showDaily, text => { $('dailyTimeLeft').textContent = text; });
     
     async function loadQuestions() {
-        list.replaceChildren(el('li', 'grid-note', 'Loading questions...'));
+        showNote('Loading questions...');
         try {
-            const [response] = await Promise.all([fetch(`${API}/practice/questions`), window.ckbProgress.ready]);
+            const [response, checked] = await Promise.all([
+                fetch(`${API}/practice/questions`),
+                window.ckbProgress.last().catch(error => {
+                    // Only the suggestion needs it
+                    console.error('Error loading the last question:', error);
+                    return null;
+                }),
+                window.ckbProgress.ready
+            ]);
             if (!response.ok) throw new Error(`Status ${response.status}`);
             questions = await response.json();
+            last = checked;
         } catch (error) {
             console.error('Error loading questions:', error);
-            const retry = el('button', 'btn btn-secondary', 'Try again');
-            retry.addEventListener('click', loadQuestions);
-            const note = el('li', 'grid-note', 'The questions could not be loaded.');
-            note.append(el('br'), retry);
-            list.replaceChildren(note);
+            showNote('The questions could not be loaded.', 'Try again', loadQuestions);
             return;
         }
-        fillFilter('category', [...new Set(questions.map(question => question.category))]);
         fillFilter('topic', [...new Set(questions.map(question => question.topic))].sort());
         fillFilter('difficulty', LEVELS);
+        readAddress();
+        openTopics = new Set(readList().open);
+        if (openTopics.size === 0) openMatchingTopics();
         render();
+        const id = new URLSearchParams(window.location.search).get('question');
+        if (id && !questions.some(question => question.id === id)) {
+            tell({ title: 'This question does not exist', text: 'It may have been removed. Here are all the others.' });
+        }
     }
     
+    function showNote(message, buttonText, onClick) {
+        const note = el('div', 'grid-note', message);
+        if (buttonText) {
+            const button = el('button', 'btn btn-secondary', buttonText);
+            button.type = 'button';
+            button.addEventListener('click', onClick);
+            note.append(el('br'), button);
+        }
+        $('questionGroups').replaceChildren(note);
+    }
+    
+    // --- Address ---
+    
     function fillFilter(name, values) {
-        values.forEach(value => $(`${name}Filter`).append(new Option(value, value)));
-        // Filters are part of the address, so a filtered list can be shared
-        $(`${name}Filter`).value = new URLSearchParams(window.location.search).get(name) || '';
-        if ($(`${name}Filter`).selectedIndex < 0) $(`${name}Filter`).value = '';
+        $(`${name}Filter`).append(...values.map(value => new Option(value, value)));
+    }
+    
+    // The filters are part of the address, so a filtered list can be shared
+    function readAddress() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('question')) return;
+        category = questions.some(question => question.category === params.get('category')) ? params.get('category') : '';
+        search.value = params.get('q') || '';
+        FILTERS.forEach(name => {
+            const filter = $(`${name}Filter`);
+            filter.value = params.get(name) || '';
+            if (filter.selectedIndex < 0) filter.value = '';
+        });
+    }
+    
+    function listAddress() {
+        const params = new URLSearchParams();
+        if (category) params.set('category', category);
+        FILTERS.forEach(name => {
+            if ($(`${name}Filter`).value) params.set(name, $(`${name}Filter`).value);
+        });
+        if (search.value.trim()) params.set('q', search.value.trim());
+        return `/practice${params.size ? `?${params}` : ''}`;
+    }
+    
+    // Coming back from a question should show the same list again
+    function readList() {
+        try {
+            const { address, open } = JSON.parse(sessionStorage.getItem(LIST_KEY));
+            return address === listAddress() ? { open } : { open: [] };
+        } catch (error) {
+            return { open: [] };
+        }
+    }
+    
+    function saveList() {
+        try {
+            sessionStorage.setItem(LIST_KEY, JSON.stringify({ address: listAddress(), open: [...openTopics] }));
+        } catch (error) {
+            // Storage can be turned off. The list then starts closed.
+        }
     }
     
     // Show the view that matches the address
     function render() {
         solved = window.ckbProgress.solved();
-        const params = new URLSearchParams(window.location.search);
-        const id = params.get('question');
+        const id = new URLSearchParams(window.location.search).get('question');
         const question = questions.find(candidate => candidate.id === id);
         $('listView').hidden = Boolean(question);
         $('questionView').hidden = !question;
@@ -75,20 +134,37 @@
         else renderList();
     }
     
-    window.addEventListener('popstate', render);
-    
-    function open(address) {
-        history.pushState(null, '', address);
+    window.addEventListener('popstate', () => {
+        const before = shownQuestion;
+        readAddress();
         render();
-        window.scrollTo(0, 0);
-    }
+        // The focus was in the view that is gone now
+        if ($('questionView').hidden) document.querySelector(`.question-link[data-id="${CSS.escape(before)}"]`)?.focus({ preventScroll: true });
+        else $('questionTitle').focus();
+    });
     
     // Follow links between the views without loading the page again
     document.addEventListener('click', event => {
         const link = event.target.closest('a[data-view]');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
         event.preventDefault();
-        open(link.getAttribute('href'));
+        // Remember that the list is one step back
+        history.pushState({ hasList: !$('listView').hidden }, '', link.getAttribute('href'));
+        render();
+        window.scrollTo(0, 0);
+        $('questionTitle').focus();
+    });
+    
+    $('backLink').addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        if (history.state?.hasList) {
+            history.back(); // The browser also goes back to the old place in the list
+            return;
+        }
+        history.pushState(null, '', listAddress());
+        render();
+        window.scrollTo(0, 0);
     });
     
     // --- Daily challenge ---
@@ -181,7 +257,7 @@
         node.href = linkTo(day);
         node.dataset.view = '';
         node.title = day.title;
-        node.setAttribute('aria-label', `${formatDate(date, { month: 'long', day: 'numeric' })}: ${day.title}, ${day.category}, ${day.difficulty}, ${STATE_TEXT[state]}`);
+        node.setAttribute('aria-label', `${formatDate(date, { month: 'long', day: 'numeric' })}: ${day.title}, ${categoryName(day)}, ${day.difficulty}, ${STATE_TEXT[state]}`);
         return node;
     }
     
@@ -198,13 +274,42 @@
     $('nextMonth').addEventListener('click', event => changeMonth(event, 1));
     
     // Past the days of the calendar with one key
-    $('skipDaily').addEventListener('click', () => search.focus());
+    $('skipDaily').addEventListener('click', () => ($('suggestion').hidden ? search : $('suggestionLink')).focus());
     
-    // Phones show the calendar only when asked, so the questions stay in reach
+    // Small screens show the calendar only when asked, so the questions stay in reach
     $('calendarToggle').addEventListener('click', () => {
         const isOpen = $('dailyPanel').classList.toggle('is-open');
         $('calendarToggle').setAttribute('aria-expanded', isOpen);
     });
+    
+    // --- Suggestion ---
+    
+    // What to do next: the question that is not solved yet, or the one after it
+    function findSuggestion() {
+        const inCategory = questions.filter(question => !category || question.category === category);
+        const latest = inCategory.find(question => question.id === last?.id);
+        if (latest && !solved.has(latest.id) && !last.isSolved) return { label: 'Continue with', question: latest };
+        
+        const unsolved = inCategory.filter(question => !solved.has(question.id));
+        if (unsolved.length === 0) return null;
+        if (latest) return { label: 'Next for you', question: window.ckbProgress.next(inCategory, latest.id) };
+        const easiest = LEVELS.map(level => unsolved.find(question => question.difficulty === level)).find(Boolean) || unsolved[0];
+        return { label: unsolved.length === inCategory.length ? 'Start here' : 'Next for you', question: easiest };
+    }
+    
+    function renderSuggestion() {
+        // Someone who filters by more than the certification is looking for something else
+        const isSearching = search.value.trim() || FILTERS.some(name => $(`${name}Filter`).value);
+        const suggestion = isSearching ? null : findSuggestion();
+        $('suggestion').hidden = !suggestion;
+        if (!suggestion) return;
+        const { label, question } = suggestion;
+        $('suggestionLabel').textContent = label;
+        $('suggestionTitle').textContent = question.title;
+        $('suggestionMeta').replaceChildren(createCategory(question), createLevel(question.difficulty), el('span', '', question.topic));
+        $('suggestionLink').href = linkTo(question);
+        $('suggestionLink').setAttribute('aria-label', `Open question: ${question.title}`);
+    }
     
     // --- List ---
     
@@ -212,35 +317,86 @@
         const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
         const status = $('statusFilter').value;
         return questions.filter(question => {
-            const text = `${question.title} ${question.question} ${question.concepts.join(' ')} ${question.topic} ${question.category}`.toLowerCase();
-            return ['category', 'topic', 'difficulty'].every(name => !$(`${name}Filter`).value || question[name] === $(`${name}Filter`).value)
+            const text = `${question.title} ${question.question} ${question.concepts.join(' ')} ${question.topic} ${categoryName(question)}`.toLowerCase();
+            return (!category || question.category === category)
+                && ['topic', 'difficulty'].every(name => !$(`${name}Filter`).value || question[name] === $(`${name}Filter`).value)
                 && (!status || (status === 'solved') === solved.has(question.id))
                 && words.every(word => text.includes(word));
         });
     }
     
-    function renderList() {
+    function groupByTopic(matches) {
+        const groups = new Map();
+        matches.forEach(question => groups.set(question.topic, [...(groups.get(question.topic) || []), question]));
+        return [...groups].sort(([a], [b]) => a.localeCompare(b));
+    }
+    
+    function openMatchingTopics() {
         const matches = visibleQuestions();
+        const isNarrow = search.value.trim() || $('topicFilter').value || matches.length <= OPEN_ALL_UP_TO;
+        openTopics = new Set(isNarrow ? matches.map(question => question.topic) : []);
+    }
+    
+    function renderList() {
         const solvedCount = questions.filter(question => solved.has(question.id)).length;
         $('progressText').textContent = `${solvedCount} of ${questions.length} solved`;
         $('progressMeter').max = questions.length;
         $('progressMeter').value = solvedCount;
         $('progressHint').hidden = window.ckbProgress.isSaved();
-        $('resultCount').textContent = count(matches.length);
+        renderCategories();
+        renderSuggestion();
         
-        if (matches.length === 0) {
-            const reset = el('button', 'btn btn-secondary', 'Clear filters');
-            reset.addEventListener('click', () => {
-                search.value = '';
-                FILTERS.forEach(name => { $(`${name}Filter`).value = ''; });
-                applyFilters();
-            });
-            const note = el('li', 'grid-note', 'No questions match these filters.');
-            note.append(el('br'), reset);
-            list.replaceChildren(note);
-            return;
-        }
-        list.replaceChildren(...matches.map(createRow));
+        const groups = groupByTopic(visibleQuestions());
+        const total = groups.reduce((sum, [, items]) => sum + items.length, 0);
+        $('resultCount').textContent = groups.length > 1 ? `${count(total, 'question')} in ${count(groups.length, 'topic')}` : count(total, 'question');
+        $('clearFilters').hidden = listAddress() === '/practice' || total === 0;
+        if (total === 0) showNote('No questions match these filters.', 'Clear filters', clearFilters);
+        else $('questionGroups').replaceChildren(...groups.map(createGroup));
+        renderToggle();
+        saveList();
+    }
+    
+    function renderCategories() {
+        const createOption = (value, name, number) => {
+            const button = el('button', '', `${name} (${number})`);
+            button.type = 'button';
+            button.dataset.category = value;
+            button.setAttribute('aria-pressed', value === category);
+            return button;
+        };
+        const focused = document.activeElement?.dataset.category;
+        $('categorySwitch').replaceChildren(
+            createOption('', 'All', questions.length),
+            ...sortCategories(questions).map(value => createOption(value, categoryTitle(value, questions), questions.filter(question => question.category === value).length))
+        );
+        if (focused !== undefined) $('categorySwitch').querySelector(`[data-category="${CSS.escape(focused)}"]`)?.focus();
+    }
+    
+    function createGroup([topic, items]) {
+        const group = el('details', 'topic');
+        group.open = openTopics.has(topic);
+        const solvedCount = items.filter(question => solved.has(question.id)).length;
+        const progress = $('statusFilter').value ? count(items.length, 'question') : `${solvedCount} of ${items.length} solved`;
+        
+        const summary = el('summary');
+        const bar = el('span', 'topic-bar');
+        bar.setAttribute('aria-hidden', 'true');
+        const fill = el('i');
+        fill.style.width = `${(solvedCount / items.length) * 100}%`;
+        bar.append(fill);
+        summary.append(el('h3', '', topic), el('span', 'topic-count', progress), ...($('statusFilter').value ? [] : [bar]));
+        // Runs before the browser opens or closes it, also for the keyboard
+        summary.addEventListener('click', () => {
+            if (group.open) openTopics.delete(topic);
+            else openTopics.add(topic);
+            renderToggle();
+            saveList();
+        });
+        
+        const list = el('ul', 'question-list');
+        list.append(...items.map(question => createRow(question)));
+        group.append(summary, list);
+        return group;
     }
     
     function createRow(question) {
@@ -248,9 +404,11 @@
         const link = el('a', 'question-link', question.title);
         link.href = linkTo(question);
         link.dataset.view = '';
+        link.dataset.id = question.id;
         
         const main = el('div', 'question-main');
-        main.append(link, el('span', 'question-topic', question.topic));
+        main.append(link);
+        if (isOpenNow(question)) main.append(el('span', 'open-tag', 'Open now'));
         row.append(createStatus(question), main, createCategory(question), createLevel(question.difficulty));
         return row;
     }
@@ -263,58 +421,71 @@
         return mark;
     }
     
-    function createCategory(question) {
-        const tag = el('span', 'cat-tag', question.category);
-        tag.dataset.cat = question.category;
-        return tag;
+    const shownTopics = () => [...new Set(visibleQuestions().map(question => question.topic))];
+    
+    function renderToggle() {
+        const topics = shownTopics();
+        $('toggleTopics').hidden = topics.length < 2;
+        $('toggleTopics').textContent = topics.every(topic => openTopics.has(topic)) ? 'Close all topics' : 'Open all topics';
     }
     
-    function createLevel(difficulty) {
-        const level = el('span', 'level');
-        const bars = el('span', 'level-bars');
-        bars.setAttribute('aria-hidden', 'true');
-        LEVELS.forEach((_, index) => bars.append(el('i', index <= LEVELS.indexOf(difficulty) ? 'on' : '')));
-        level.append(bars, difficulty);
-        return level;
-    }
+    $('toggleTopics').addEventListener('click', () => {
+        const topics = shownTopics();
+        openTopics = new Set(topics.every(topic => openTopics.has(topic)) ? [] : topics);
+        renderList();
+    });
     
     function applyFilters() {
-        const params = new URLSearchParams();
-        FILTERS.forEach(name => {
-            if ($(`${name}Filter`).value) params.set(name, $(`${name}Filter`).value);
-        });
-        history.replaceState(null, '', `/practice${params.size ? `?${params}` : ''}`);
+        history.replaceState(history.state, '', listAddress());
+        openMatchingTopics();
         renderList();
+        // The new list can be shorter, so go back to its start when that is above the screen
+        if ($('questionGroups').getBoundingClientRect().top < 0) $('categorySwitch').scrollIntoView();
     }
     
+    function clearFilters() {
+        category = '';
+        search.value = '';
+        FILTERS.forEach(name => { $(`${name}Filter`).value = ''; });
+        applyFilters();
+        search.focus({ preventScroll: true });
+    }
+    
+    $('categorySwitch').addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        category = button.dataset.category;
+        applyFilters();
+    });
+    $('clearFilters').addEventListener('click', clearFilters);
     FILTERS.forEach(name => $(`${name}Filter`).addEventListener('change', applyFilters));
-    search.addEventListener('input', renderList);
+    search.addEventListener('input', () => {
+        clearTimeout(search.timer);
+        search.timer = setTimeout(applyFilters, 200);
+    });
     
     // --- One question ---
     
     function renderQuestion(question) {
+        const isNew = shownQuestion !== question.id;
+        shownQuestion = question.id;
+        $('backLink').href = listAddress();
         $('questionTitle').textContent = question.title;
         $('questionMeta').replaceChildren(
             createCategory(question),
             createLevel(question.difficulty),
             el('span', '', question.topic),
-            el('span', '', `${question.points} points`),
+            el('span', '', count(question.points, 'point')),
             ...(daily?.question.id === question.id ? [el('span', 'daily-tag', 'Daily challenge')] : []),
             ...(solved.has(question.id) ? [el('span', 'solved-note', '✓ Solved')] : [])
         );
         $('questionText').replaceChildren(window.ckbMarkdown(question.question));
-        
-        $('startPracticeBtn').onclick = async event => {
-            const button = event.currentTarget;
-            button.disabled = true;
-            await window.ckbSession.start({ name: question.title, path: '/practice', body: { questionId: question.id } });
-            button.disabled = false;
-        };
-        $('shareQuestionBtn').onclick = () => window.ckbShare({
-            title: question.title,
-            text: `Can you solve this ${question.category === 'Other' ? 'Kubernetes' : question.category} question? ${question.title}`,
-            url: window.location.origin + linkTo(question)
-        });
+        window.ckbUi.addCopyButtons($('questionText'));
+        if (isNew) {
+            $('solution').replaceChildren();
+            showSolution(false);
+        }
+        renderActions(question);
         
         $('sourceNote').replaceChildren();
         if (question.source && /^https:\/\//.test(question.source.url)) {
@@ -325,9 +496,72 @@
             $('sourceNote').append('Based on ', link, ` (${question.source.license})`);
         }
         
-        const related = questions.filter(other => other.topic === question.topic && other.id !== question.id).slice(0, 5);
+        const related = questions.filter(other => other.topic === question.topic && other.id !== question.id);
+        const nearby = [...related.filter(other => other.category === question.category), ...related.filter(other => other.category !== question.category)];
         $('related').hidden = related.length === 0;
         $('relatedTitle').textContent = `More on ${question.topic}`;
-        $('relatedList').replaceChildren(...related.map(createRow));
+        // The ones that are left to do come first
+        $('relatedList').replaceChildren(...[...nearby.filter(other => !solved.has(other.id)), ...nearby.filter(other => solved.has(other.id))].slice(0, 5).map(createRow));
+    }
+    
+    function renderActions(question) {
+        const onPhone = isPhone();
+        $('phoneNote').hidden = !onPhone;
+        $('startPracticeBtn').className = `btn ${onPhone ? 'btn-secondary' : 'btn-primary'}`;
+        $('shareQuestionBtn').className = `btn ${onPhone ? 'btn-primary' : 'btn-secondary'}`;
+        $('shareQuestionBtn').textContent = onPhone ? 'Send the link to my computer' : 'Share';
+        // What helps most comes first
+        const buttons = [$('startPracticeBtn'), $('solutionBtn'), $('shareQuestionBtn')];
+        if (buttons[0].matches(onPhone ? ':first-child' : ':last-child')) $('questionActions').append(...(onPhone ? buttons.reverse() : buttons));
+        const isReady = session?.status === 'READY';
+        $('startPracticeBtn').textContent = isOpenNow(question)
+            ? isReady ? 'Go back to this question' : 'Show progress'
+            : onPhone ? 'Start anyway' : 'Start practicing';
+        $('startHint').textContent = describeStart(question);
+        
+        $('startPracticeBtn').onclick = () => {
+            const preview = el('div', 'question-text');
+            preview.append(window.ckbMarkdown(question.question));
+            window.ckbSession.start({ name: question.title, path: '/practice', body: { questionId: question.id }, preview });
+        };
+        $('shareQuestionBtn').onclick = () => window.ckbShare({
+            title: question.title,
+            text: onPhone ? '' : `Can you solve this ${question.category === 'Other' ? categoryName(question) : question.category} question? ${question.title}`,
+            url: window.location.origin + linkTo(question)
+        });
+        $('solutionBtn').onclick = () => toggleSolution(question);
+    }
+    
+    // What happens when the question is started
+    function describeStart(question) {
+        const name = session?.info?.name;
+        if (isOpenNow(question)) return session.status === 'READY' ? 'This question is open, with your work in it.' : 'The environment of this question is being set up.';
+        if (session?.info?.practice && session.status === 'READY') return `Your cluster is still running with "${name}". It is cleaned for this question, so your work there is lost. This takes less than a minute.`;
+        if (session && session.status !== 'PREPARATION_FAILED') return `"${name}" is still open, and only one environment can run at a time. You decide what happens to it when you start.`;
+        return 'The first question takes 3 to 5 minutes to start, because it gets its own cluster. The next ones open in less than a minute.';
+    }
+    
+    function showSolution(isShown) {
+        $('solution').hidden = !isShown;
+        $('solutionBtn').textContent = isShown ? 'Hide solution' : 'Show solution';
+        $('solutionBtn').setAttribute('aria-expanded', isShown);
+    }
+    
+    async function toggleSolution(question) {
+        if ($('solution').hidden && !$('solution').childElementCount) {
+            try {
+                const response = await fetch(`${API}/practice/questions/${encodeURIComponent(question.id)}/solution`);
+                if (!response.ok) throw new Error(`Status ${response.status}`);
+                const { solution } = await response.json();
+                if (shownQuestion !== question.id) return;
+                $('solution').replaceChildren(el('h2', '', 'Solution'), window.ckbMarkdown(solution || 'This question has no written solution yet.'));
+                window.ckbUi.addCopyButtons($('solution'));
+            } catch (error) {
+                console.error('Error loading the solution:', error);
+                tell({ title: 'The solution could not be loaded', text: 'Please try again in a moment.' });
+                return;
+            }
+        }
+        showSolution($('solution').hidden);
     }
 })();

@@ -3,14 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Exam Answers - CK-B Simulator</title>
+    <title>Exam answers | CK-B</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/results.css">
     <link rel="stylesheet" href="/css/answers.css">
-    <!-- Marked.js for Markdown rendering -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <!-- Highlight.js for code syntax highlighting -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/github.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
@@ -23,35 +21,36 @@
                 <a href="/practice">Practice</a>
                 <a href="/#exams">Exams</a>
                 <a href="/#contribute">Contribute</a>
+                <a href="https://github.com/butteeer/CK-B" target="_blank" rel="noopener">GitHub</a>
             </nav>
             <div class="site-account" id="siteAccount"></div>
         </div>
     </header>
 
     <main class="wrap answers-container">
-        <!-- Loading state -->
         <div id="pageLoader" class="page-loader">
-            <div class="spinner"></div>
-            <p>Loading exam answers...</p>
+            <div class="spinner" aria-hidden="true"></div>
+            <h1 role="status">Loading the answers...</h1>
         </div>
 
-        <!-- Error message -->
-        <div id="errorMessage" class="error-message" style="display: none;">
-            <p id="errorText">An error occurred while loading the answers.</p>
-            <button id="retryButton" class="btn btn-secondary">Retry</button>
-        </div>
-
-        <!-- Answers content -->
-        <div id="answersContent" style="display: none;">
-            <div class="answers-header">
-                <div>
-                    <h1>Exam answers</h1>
-                    <p class="exam-info" id="examId">Exam ID: Loading...</p>
-                </div>
-                <button id="backToResultsBtn" class="btn btn-secondary">Back to results</button>
+        <div id="errorMessage" class="error-message" role="alert" hidden>
+            <h1>The answers could not be loaded</h1>
+            <p id="errorText"></p>
+            <div class="error-actions">
+                <button type="button" id="retryButton" class="btn btn-primary">Try again</button>
+                <a href="/#exams" class="btn btn-secondary">All exams</a>
             </div>
-            <div id="markdownContent" class="markdown-content">
-                <!-- Markdown content will be rendered here -->
+        </div>
+
+        <div id="answersContent" hidden>
+            <a class="back-link" id="backToResultsBtn" href="/">← Back to results</a>
+            <h1 id="answersTitle">Exam answers</h1>
+            <div class="answers-columns">
+                <nav class="answers-list" aria-labelledby="answersListTitle">
+                    <h2 id="answersListTitle">Questions</h2>
+                    <ol id="answersList"></ol>
+                </nav>
+                <div id="markdownContent" class="markdown-content"></div>
             </div>
         </div>
     </main>
@@ -59,10 +58,13 @@
     <footer class="site-footer">
         <div class="wrap">
             <p>Based on CK-X, made by <a href="https://play.sailor.sh" target="_blank" rel="noopener">sailor.sh</a></p>
+            <p>Not affiliated with CNCF or the Linux Foundation. <a href="https://github.com/butteeer/CK-B/blob/master/docs/PRIVACY_POLICY.md" target="_blank" rel="noopener">Privacy policy</a></p>
         </div>
     </footer>
 
+    <script src="/js/ui.js"></script>
     <script src="/js/account.js"></script>
+    <script src="/js/markdown.js"></script>
     <script src="/js/answers.js"></script>
 </body>
-</html> 
+</html>

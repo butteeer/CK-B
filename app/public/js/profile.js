@@ -5,16 +5,8 @@
     const DAY_MS = 24 * 60 * 60 * 1000;
     const WEEKS = 53;
     
+    const { el, count, ask, tell } = window.ckbUi;
     const $ = id => document.getElementById(id);
-    
-    function el(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
-    }
-    
-    const count = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
     const formatDate = (date, options) => new Date(date).toLocaleDateString('en', options);
     const formatWhen = at => new Date(at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
     
@@ -49,6 +41,8 @@
         $('profileContent').hidden = false;
         
         renderImport();
+        const { solved, checks, exams } = profile.totals;
+        $('firstPanel').hidden = solved + checks + exams > 0 || !$('importPanel').hidden;
         renderCalendar(profile);
         $('currentStreak').textContent = count(profile.streak.current, 'day');
         $('longestStreak').textContent = count(profile.streak.longest, 'day');
@@ -84,8 +78,14 @@
         button.disabled = false;
     });
     
-    $('discardBtn').addEventListener('click', () => {
-        if (!confirm('Delete the history that is only saved in this browser? This cannot be undone.')) return;
+    $('discardBtn').addEventListener('click', async () => {
+        const isSure = await ask({
+            title: 'Delete this history?',
+            text: `${window.ckbProgress.describeBrowser()}, saved only in this browser, will be deleted. This can't be undone.`,
+            action: 'Delete history',
+            danger: true
+        });
+        if (!isSure) return;
         window.ckbProgress.clearBrowser();
         renderImport();
     });
@@ -211,8 +211,10 @@
     function createMeter({ name, solved, total }, filter) {
         const link = el('a');
         link.href = `/practice?${filter}=${encodeURIComponent(name)}&status=unsolved`;
-        link.title = `Practice unsolved ${name} questions`;
-        link.append(el('span', '', name), el('span', '', `${solved} of ${total}`));
+        // "Other" doesn't say what it is about
+        const label = filter === 'category' && name === 'Other' ? 'Docker and Helm' : name;
+        link.title = `Practice unsolved ${label} questions`;
+        link.append(el('span', '', label), el('span', '', `${solved} of ${total}`));
         const item = el('li');
         item.append(link, createBar((solved / total) * 100));
         return item;
@@ -270,7 +272,7 @@
         } catch (error) {
             console.error('Error logging out:', error);
             button.disabled = false;
-            alert('You could not be logged out. Please try again.');
+            tell({ title: 'You could not be logged out', text: 'Please try again in a moment.' });
         }
     });
 })();

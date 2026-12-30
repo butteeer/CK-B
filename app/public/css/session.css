@@ -1,8 +1,13 @@
-/* Dialogs, setup progress and lists shared by the home page and the Practice page */
+/* The open session, its setup, and small parts shared by the home page and the Practice page */
 .session-bar { background: var(--ink); color: #fff; }
 .session-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 10px; padding-bottom: 10px; }
-.session-bar p { margin: 0; }
-.session-actions { display: flex; gap: 8px; }
+.session-bar p { flex: 1 1 260px; margin: 0; overflow-wrap: anywhere; }
+.session-bar :focus-visible { outline-color: #9dbbf7; }
+.session-note { margin-left: 8px; color: #c3cedb; font-variant-numeric: tabular-nums; }
+.session-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.session-actions .btn { min-height: 36px; padding-inline: 14px; }
+.btn-on-dark { border-color: rgb(255 255 255 / 0.5); color: #fff; }
+.btn-on-dark:hover, .btn-on-dark:focus-visible { background: rgb(255 255 255 / 0.14); color: #fff; }
 
 .grid-note { grid-column: 1 / -1; margin: 0; padding: 40px 20px; border: 1px dashed #bac5d1; border-radius: var(--radius); color: var(--ink-soft); text-align: center; }
 .grid-note .btn { margin-top: 14px; }
@@ -18,19 +23,23 @@
 
 .cat-tag { justify-self: start; padding: 2px 8px; border-radius: 6px; background: var(--cat-tint); color: var(--cat); font: 700 0.84rem/1.5 var(--mono); }
 
-/* Dialogs */
-.modal-content { overflow: hidden; border: 0; border-radius: var(--radius); }
-.modal-body { padding: 24px; }
-.modal-body h2 { margin: 0 0 10px; font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
-.modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.modal-actions .btn-primary { flex: 1 1 auto; }
-.fine-print { margin: 14px 0 0; color: var(--ink-soft); font-size: 0.86rem; }
+/* Said before someone starts on a phone and gets stuck */
+.phone-note { margin: 0; padding: 12px 16px; border-radius: var(--radius-small); background: var(--warn-tint); color: #6f4600; }
+.phone-note strong { display: block; }
+
+.fine-print { margin: 14px 0 0; overflow-wrap: anywhere; color: var(--ink-soft); font-size: 0.88rem; }
 .fine-print:empty { display: none; }
 
-/* Environment setup */
-.loading-overlay { position: fixed; inset: 0; z-index: 1100; display: none; align-items: center; justify-content: center; padding: 20px; background: rgb(22 32 46 / 0.82); }
-.loading-content { width: 100%; max-width: 480px; padding: 30px; border-radius: var(--radius); background: var(--surface); }
-.loading-content h2 { margin: 0; font-size: 1.45rem; font-weight: 800; }
-.loading-exam { margin: 6px 0 0; color: var(--ink-soft); }
-.custom-progress-bar { overflow: hidden; height: 10px; margin: 20px 0 12px; border-radius: 5px; background: var(--line); }
-.custom-progress { width: 0; height: 100%; background: var(--primary); transition: width 0.3s ease; }
+/* Setup of the environment */
+.setup-dialog { max-width: 560px; }
+.setup-dialog h2:focus-visible { outline: none; }
+.setup-dialog p { margin: 0; }
+.setup-name { overflow-wrap: anywhere; font-weight: 600; }
+.setup-progress { display: block; width: 100%; height: 10px; margin: 20px 0 10px; overflow: hidden; border: 0; border-radius: 5px; background: var(--line); appearance: none; }
+.setup-progress::-webkit-progress-bar { background: var(--line); }
+.setup-progress::-webkit-progress-value { background: var(--primary); transition: width 0.4s ease; }
+.setup-progress::-moz-progress-bar { background: var(--primary); }
+.setup-time { min-height: 1.5em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.setup-dialog .fine-print { margin-top: 8px; font-size: 0.95rem; }
+.setup-preview { max-height: 36vh; margin-top: 18px; padding: 14px 16px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--ground); }
+.setup-preview > :last-child { margin-bottom: 0; }

@@ -4,63 +4,31 @@
  */
 import { getVncInfo } from './exam-api.js';
 
-// Connect to VNC
-function connectToRemoteDesktop(vncFrame, statusCallback) {
-    if (statusCallback) {
-        statusCallback('Connecting to Remote Desktop...', 'info');
+const RETRY_MS = 5000;
+
+let attempt = 0;
+
+/**
+ * Open the remote desktop in the frame. Tries again until it works.
+ * @param {HTMLIFrameElement} vncFrame
+ * @param {Function} showStatus - Gets a message and "info", "success" or "error"
+ */
+async function connectToRemoteDesktop(vncFrame, showStatus) {
+    attempt += 1;
+    const current = attempt;
+    showStatus('Connecting to the desktop...', 'info');
+    while (current === attempt) {
+        try {
+            const { defaultPassword } = await getVncInfo();
+            vncFrame.addEventListener('load', () => showStatus('Desktop loaded', 'success'), { once: true });
+            vncFrame.src = `/vnc-proxy/?autoconnect=true&resize=scale&show_dot=true&reconnect=true&password=${encodeURIComponent(defaultPassword)}`;
+            return;
+        } catch (error) {
+            console.error('Error connecting to the remote desktop:', error);
+            showStatus('The desktop can\'t be reached. Trying again...', 'error');
+            await new Promise(resolve => setTimeout(resolve, RETRY_MS));
+        }
     }
-    
-    // Get VNC server info from API
-    return getVncInfo()
-        .then(data => {
-            console.log('Remote Desktop info:', data);
-            
-            // Create the VNC URL with proper parameters
-            const vncUrl = `/vnc-proxy/?autoconnect=true&resize=scale&show_dot=true&reconnect=true&password=${data.defaultPassword}`;
-            
-            // Set the iframe source to the VNC URL
-            vncFrame.src = vncUrl;
-            if (statusCallback) {
-                statusCallback('Connected to Session', 'success');
-            }
-            return vncUrl;
-        })
-        .catch(error => {
-            console.error('Error connecting to Remote Desktop:', error);
-            if (statusCallback) {
-                statusCallback('Failed to connect to Remote Desktop. Retrying...', 'error');
-            }
-            // Return a promise that will retry
-            return new Promise(resolve => {
-                setTimeout(() => {
-                    resolve(connectToRemoteDesktop(vncFrame, statusCallback));
-                }, 5000);
-            });
-        });
 }
 
-// Setup Remote Desktop frame event handlers
-function setupRemoteDesktopFrameHandlers(vncFrame, statusCallback) {
-    vncFrame.addEventListener('load', function() {
-        if (vncFrame.src !== 'about:blank') {
-            console.log('Remote Desktop frame loaded successfully');
-            if (statusCallback) {
-                statusCallback('Connected to Session', 'success');
-            }
-        }
-    });
-    
-    vncFrame.addEventListener('error', function(e) {
-        console.error('Error loading Remote Desktop frame:', e);
-        if (statusCallback) {
-            statusCallback('Error connecting to Remote Desktop. Retrying...', 'error');
-        }
-        // Try to reconnect after a delay
-        setTimeout(() => connectToRemoteDesktop(vncFrame, statusCallback), 5000);
-    });
-}
-
-export {
-    connectToRemoteDesktop,
-    setupRemoteDesktopFrameHandlers
-}; 
+export { connectToRemoteDesktop };

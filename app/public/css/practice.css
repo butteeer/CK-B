@@ -1,6 +1,6 @@
 /* Practice page. Shared styles are in theme.css and session.css */
 .practice { padding-top: 40px; }
-.practice h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; }
+.practice h1 { margin: 0; overflow-wrap: anywhere; font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -0.03em; }
 
 .practice-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 40px; margin-bottom: 26px; }
 .practice-head p { max-width: 58ch; margin: 10px 0 0; color: var(--ink-soft); }
@@ -11,23 +11,45 @@
 .practice-progress progress::-moz-progress-bar { background: var(--good); }
 .progress-hint { display: inline-block; margin-top: 8px; font-size: 0.9rem; font-weight: 600; }
 
-.filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.filters input { grid-column: 1 / -1; }
-.filters input, .filters select { width: 100%; min-width: 0; text-overflow: ellipsis; height: 46px; padding: 0 12px; border: 1px solid #bac5d1; border-radius: var(--radius-small); background-color: var(--surface); color: var(--ink); font: inherit; }
-.result-count { margin: 18px 0 10px; color: var(--ink-soft); font-size: 0.92rem; }
+.suggestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; margin-bottom: 26px; padding: 20px 22px; border: 1px solid var(--line); border-left: 5px solid var(--primary); border-radius: var(--radius); background: var(--surface); }
+.suggestion > div { flex: 1 1 300px; min-width: 0; }
+.suggestion .daily-title { font-size: 1.25rem; }
+
+/* The certification scrolls away, the other filters stay in reach */
+#categorySwitch { scroll-margin-top: 76px; }
+.filters { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px 0; background: var(--ground); }
+.filters input, .filters select { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--radius-small); background-color: var(--surface); color: var(--ink); font: inherit; text-overflow: ellipsis; }
+.list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 34px; margin-bottom: 8px; }
+.list-head p { flex: 1 1 auto; margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+.text-button { min-height: 34px; padding: 4px 0; border: 0; background: none; color: var(--primary); font: 600 0.92rem/1.3 var(--font); }
+.text-button:hover { text-decoration: underline; }
+
+/* One topic with its questions */
+.topics { display: grid; gap: 10px; }
+.topic { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.topic summary { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 110px; align-items: center; gap: 6px 14px; min-height: 54px; padding: 12px 20px; cursor: pointer; list-style: none; }
+.topic summary::-webkit-details-marker { display: none; }
+.topic summary::before { content: ''; width: 9px; height: 9px; border: solid var(--ink-soft); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 0.15s; }
+.topic[open] summary::before { transform: rotate(45deg); }
+.topic summary:hover { background: #f8fafc; }
+.topic summary:focus-visible { outline-offset: -3px; border-radius: var(--radius); }
+.topic h3 { margin: 0; overflow-wrap: anywhere; font-size: 1.08rem; font-weight: 700; }
+.topic-count { color: var(--ink-soft); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.topic-bar { height: 8px; overflow: hidden; border-radius: 4px; background: var(--line); }
+.topic-bar i { display: block; height: 100%; background: var(--good); }
+.topic .question-list { border-width: 1px 0 0; border-radius: 0; }
 
 .question-list { overflow: hidden; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); list-style: none; }
-.question-list .grid-note { border: 0; }
-.question-row { position: relative; display: grid; grid-template-columns: 24px 1fr 76px 100px; align-items: center; gap: 16px; padding: 13px 20px; font-size: 0.93rem; }
+.question-row { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) 76px 100px; align-items: center; gap: 16px; padding: 13px 20px; font-size: 0.93rem; }
 .question-row + .question-row { border-top: 1px solid var(--line); }
 .question-row:hover { background: #f8fafc; }
 .question-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; min-width: 0; }
-.question-link { color: var(--ink); font-size: 1.02rem; font-weight: 600; text-decoration: none; }
+.question-link { min-width: 0; overflow-wrap: anywhere; color: var(--ink); font-size: 1.02rem; font-weight: 600; text-decoration: none; }
 .question-link::after { content: ''; position: absolute; inset: 0; }
 .question-link:focus-visible { outline: none; }
-.question-row:has(.question-link:focus-visible) { outline: 3px solid #7fa3f2; outline-offset: -3px; }
-.question-topic { color: var(--ink-soft); }
-.solved-mark { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid #bac5d1; border-radius: 50%; font-size: 0.8rem; font-weight: 700; }
+.question-row:has(.question-link:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
+.open-tag { padding: 1px 8px; border-radius: 6px; background: var(--primary-tint); color: var(--primary-strong); font-size: 0.84rem; font-weight: 700; }
+.solved-mark { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid #8794a5; border-radius: 50%; font-size: 0.8rem; font-weight: 700; }
 .solved-mark.is-solved { border-color: var(--good); background: var(--good); color: #fff; }
 
 /* One question */
@@ -38,12 +60,17 @@
 .question-panel { padding: 26px 30px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .question-text { max-width: 72ch; overflow-wrap: anywhere; font-size: 1.05rem; line-height: 1.6; }
 .question-text p { margin: 0 0 14px; }
-.question-text ul { margin: 0 0 14px; padding-left: 22px; }
+#questionTitle:focus { outline: none; }
+.question-text ul, .question-text ol { margin: 0 0 14px; padding-left: 22px; }
 .question-text li { margin-bottom: 6px; }
 .question-text code { padding: 2px 6px; border-radius: 5px; background: var(--primary-tint); color: var(--primary-strong); font: 500 0.9em var(--mono); }
-.question-text pre { overflow-x: auto; padding: 14px; border-radius: var(--radius-small); background: var(--ground); }
-.question-text pre code { padding: 0; background: none; color: inherit; }
+.question-text .code-box { margin: 4px 0 16px; }
+.question-text .code-box code { padding: 0; background: none; color: inherit; font: inherit; }
 .question-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.question-panel .phone-note { margin-top: 20px; }
+.solution { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.solution h2 { margin: 0 0 12px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+.solution h3 { font-size: 1.05rem; }
 .related { margin-top: 44px; }
 .related h2 { margin: 0 0 14px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
 
@@ -56,11 +83,21 @@
 @media (min-width: 1000px) and (min-height: 700px) {
     .daily-panel { position: sticky; top: 82px; max-height: calc(100vh - 102px); overflow-y: auto; }
 }
-@media (max-width: 860px) {
-    .filters { grid-template-columns: 1fr 1fr; }
+@media (min-width: 720px) and (min-height: 560px) {
+    .filters { position: sticky; top: 63px; z-index: 5; }
+}
+@media (max-width: 719px) {
+    .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .filters input { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
-    .question-row { grid-template-columns: 24px 1fr auto; gap: 4px 12px; padding: 13px 14px; }
+    #categorySwitch { width: 100%; }
+    .suggestion .btn { flex: 1 1 100%; }
+    .filters { grid-template-columns: 1fr 1fr; }
+    .filters select:last-child { grid-column: 1 / -1; }
+    .topic summary { grid-template-columns: 12px minmax(0, 1fr) auto; padding: 12px 14px; }
+    .topic-bar { display: none; }
+    .question-row { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px 12px; padding: 13px 14px; }
     .question-row .level { grid-column: 2; }
     .question-row .cat-tag { grid-column: 3; grid-row: 1; }
     .question-panel { padding: 20px 18px; }

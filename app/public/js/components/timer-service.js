@@ -1,218 +1,82 @@
 /**
  * Timer Service
- * Handles timer functionality for the exam
+ * Counts down to the moment the exam ends. It compares clock times instead of counting
+ * seconds, because browsers slow down the timers of pages in the background.
  */
 
-let timerDuration = 120; // Default timer duration in minutes
-let timerInterval = null;
-let timerElement = null;
-let onTimerEndCallback = null;
-let isTimerRunning = false;
-const timeThresholds = [30, 10, 0]; // Time thresholds in minutes
-let timeThresholdCallbacks = {}; // Callbacks for time thresholds
-let processedThresholds = new Set(); // Track which thresholds have been processed
+const WARNING_MINUTES = 5;
+
+let interval = null;
 
 /**
- * Set timer duration
- * @param {number} duration - Duration in minutes
+ * @param {Object} info - Exam information with examDurationInMinutes and events
+ * @returns {number|null} Milliseconds left, null when the exam has no clock
  */
-function setTimerDuration(duration) {
-    timerDuration = duration;
-    // Reset processed thresholds when timer duration changes
-    processedThresholds.clear();
+function getRemainingMs(info) {
+    const minutes = Number(info?.examDurationInMinutes);
+    if (!minutes || info.noTimeLimit || info.events?.examEndTime) return null;
+    const startTime = Number(info.events?.examStartTime);
+    if (!startTime) return minutes * 60000;
+    return Math.max(0, startTime + minutes * 60000 - Date.now());
+}
+
+/** Format like the clock of a video: 1:59:03, or 9:03 in the last hour */
+function formatTime(ms) {
+    const seconds = Math.ceil(ms / 1000);
+    const parts = [Math.floor(seconds / 60) % 60, seconds % 60].map(part => String(part).padStart(2, '0'));
+    const hours = Math.floor(seconds / 3600);
+    return hours > 0 ? `${hours}:${parts.join(':')}` : `${Number(parts[0])}:${parts[1]}`;
+}
+
+/** Say how long something takes, like "1 hour 20 minutes" */
+function describeTime(ms) {
+    const { count } = window.ckbUi;
+    const minutes = Math.ceil(ms / 60000);
+    const hours = Math.floor(minutes / 60);
+    return [hours && count(hours, 'hour'), (minutes % 60 || !hours) && count(minutes % 60, 'minute')].filter(Boolean).join(' ');
 }
 
 /**
- * Register callbacks for specific time thresholds
- * @param {Object} callbacks - Object with threshold minutes as keys and callback functions as values
+ * Start the clock
+ * @param {HTMLElement} element - Shows the clock
+ * @param {HTMLElement} textElement - Gets the time as text
+ * @param {number} remainingMs
+ * @param {Object} options
+ * @param {Array<number>} options.notices - Minutes left at which onNotice is called
+ * @param {Function} options.onNotice - Gets the minutes
+ * @param {Function} options.onEnd
  */
-function registerTimeThresholdCallbacks(callbacks) {
-    timeThresholdCallbacks = { ...timeThresholdCallbacks, ...callbacks };
-}
-
-/**
- * Get remaining time
- * @returns {number} Remaining time in minutes
- */
-function getRemainingTime() {
-    return timerDuration;
-}
-
-/**
- * Calculate remaining exam time based on exam info
- * @param {Object} examInfo - The exam information object
- * @returns {number} Remaining time in minutes
- */
-function calculateRemainingTime(examInfo) {
-    // If exam hasn't started yet or no duration set, return default
-    if (!examInfo.info?.examDurationInMinutes) {
-        return getRemainingTime();
-    }
+function startTimer(element, textElement, remainingMs, { notices, onNotice, onEnd }) {
+    stopTimer();
+    const endsAt = Date.now() + remainingMs;
+    // Not the ones that are already in the past
+    let waiting = notices.filter(minutes => minutes * 60000 < remainingMs);
+    element.hidden = false;
     
-    // Check if exam has ended
-    if (examInfo.info?.events?.examEndTime) {
-        return 0; // No time remaining if exam is finished
-    }
-    
-    // If exam has started, calculate remaining time
-    if (examInfo.info?.events?.examStartTime) {
-        // Make sure we have a proper number value for startTime
-        let startTime = examInfo.info.events.examStartTime;
-        
-        // Parse the timestamp to ensure it's a number (could be stored as string)
-        if (typeof startTime === 'string') {
-            startTime = parseInt(startTime, 10);
-        }
-        
-        // Debug log to identify the issue
-        console.log('Start time (epoch):', startTime);
-        console.log('Current time (epoch):', Date.now());
-        console.log('Exam duration (minutes):', examInfo.info.examDurationInMinutes);
-        
-        const durationMs = examInfo.info.examDurationInMinutes * 60 * 1000;
-        const elapsedMs = Date.now() - startTime;
-        const remainingMs = Math.max(0, durationMs - elapsedMs);
-        
-        // Debug log for troubleshooting
-        console.log('Duration (ms):', durationMs);
-        console.log('Elapsed (ms):', elapsedMs);
-        console.log('Remaining (ms):', remainingMs);
-        console.log('Remaining (minutes):', Math.ceil(remainingMs / (60 * 1000)));
-        
-        // Convert ms to minutes
-        return Math.ceil(remainingMs / (60 * 1000));
-    }
-    
-    // Default: return full duration if exam hasn't started
-    return examInfo.info.examDurationInMinutes;
-}
-
-/**
- * Initialize the timer
- * @param {HTMLElement} element - DOM element to display the timer
- * @param {number} minutes - Timer duration in minutes
- * @param {Object} options - Optional configuration
- * @param {Function} options.onTimerEnd - Callback function when timer ends
- */
-function initTimer(element, minutes, options = {}) {
-    timerElement = element;
-    timerDuration = minutes;
-    onTimerEndCallback = options.onTimerEnd;
-    
-    // Reset processed thresholds when initializing new timer
-    processedThresholds.clear();
-    
-    updateTimerDisplay(minutes);
-}
-
-/**
- * Check if a time threshold has been reached and trigger callback
- * @param {number} remainingMinutes - Remaining time in minutes
- * @param {number} remainingSeconds - Remaining time in seconds
- */
-function checkTimeThresholds(remainingMinutes, remainingSeconds) {
-    // Check each threshold
-    timeThresholds.forEach(threshold => {
-        // If we just crossed this threshold and haven't processed it yet
-        if (remainingMinutes === threshold && 
-            remainingSeconds === 0 && 
-            !processedThresholds.has(threshold)) {
-            
-            // Mark as processed
-            processedThresholds.add(threshold);
-            
-            // Call the registered callback if exists
-            if (timeThresholdCallbacks[threshold]) {
-                timeThresholdCallbacks[threshold](threshold);
-            }
-        }
-    });
-}
-
-/**
- * Start the timer
- */
-function startTimer() {
-    if (isTimerRunning) return;
-    isTimerRunning = true;
-    
-    let remainingSeconds = timerDuration * 60;
-    
-    timerInterval = setInterval(() => {
-        remainingSeconds--;
-        
-        if (remainingSeconds <= 0) {
+    function tick() {
+        const left = Math.max(0, endsAt - Date.now());
+        textElement.textContent = formatTime(left);
+        element.classList.toggle('timer-warning', left < WARNING_MINUTES * 60000);
+        if (left === 0) {
             stopTimer();
-            updateTimerDisplay(0);
-            
-            if (onTimerEndCallback) {
-                onTimerEndCallback();
-            }
+            onEnd();
             return;
         }
-        
-        const minutes = Math.floor(remainingSeconds / 60);
-        const seconds = remainingSeconds % 60;
-        
-        // Check if we've hit any time thresholds
-        checkTimeThresholds(minutes, seconds);
-        
-        updateTimerDisplay(minutes, seconds);
-    }, 1000);
+        const passed = waiting.filter(minutes => left <= minutes * 60000);
+        if (passed.length > 0) {
+            // After a break of the computer several can pass at once
+            onNotice(Math.min(...passed));
+            waiting = waiting.filter(minutes => !passed.includes(minutes));
+        }
+    }
+    
+    interval = setInterval(tick, 500);
+    tick();
 }
 
-/**
- * Stop the timer
- */
 function stopTimer() {
-    if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        isTimerRunning = false;
-    }
+    clearInterval(interval);
+    interval = null;
 }
 
-/**
- * Reset the timer
- */
-function resetTimer() {
-    stopTimer();
-    timerDuration = 120; // Reset to default
-    processedThresholds.clear();
-    if (timerElement) {
-        updateTimerDisplay(timerDuration);
-    }
-}
-
-/**
- * Update the timer display
- * @param {number} minutes - Minutes remaining
- * @param {number} seconds - Seconds remaining
- */
-function updateTimerDisplay(minutes, seconds = 0) {
-    if (!timerElement) return;
-    
-    const formattedMinutes = String(minutes).padStart(2, '0');
-    const formattedSeconds = String(seconds).padStart(2, '0');
-    
-    timerElement.textContent = `${formattedMinutes}:${formattedSeconds}`;
-    
-    // Add visual warning when less than 5 minutes remaining
-    if (minutes < 5) {
-        timerElement.classList.add('timer-warning');
-    } else {
-        timerElement.classList.remove('timer-warning');
-    }
-}
-
-// Export the timer service
-export {
-    setTimerDuration,
-    getRemainingTime,
-    calculateRemainingTime,
-    initTimer,
-    startTimer,
-    stopTimer,
-    resetTimer,
-    registerTimeThresholdCallbacks
-}; 
+export { getRemainingMs, formatTime, describeTime, startTimer, stopTimer };

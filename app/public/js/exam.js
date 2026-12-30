@@ -1,1082 +1,721 @@
 /**
- * Exam Application
- * Main entry point for the exam functionality
+ * Exam page: a full exam, a single practice question, or a finished exam to look at again
  */
 
-// Import services and utilities
 import * as ExamApi from './components/exam-api.js';
-import * as TerminalService from './components/terminal-service.js';
-import * as RemoteDesktopService from './components/remote-desktop-service.js';
+import * as Terminal from './components/terminal-service.js';
+import { connectToRemoteDesktop } from './components/remote-desktop-service.js';
 import * as QuestionService from './components/question-service.js';
 import * as TimerService from './components/timer-service.js';
 import * as UiUtils from './components/ui-utils.js';
 import * as WakeLockService from './components/wake-lock-service.js';
-import * as ClipboardService from './components/clipboard-service.js';
+import { copyToRemoteDesktop, setupCodeCopy } from './components/clipboard-service.js';
+import * as ExamState from './components/exam-state.js';
 
-document.addEventListener('DOMContentLoaded', function() {
-    // DOM Elements
-    const pageLoader = document.getElementById('pageLoader');
-    const endExamBtnDropdown = document.getElementById('endExamBtnDropdown');
-    const confirmEndBtn = document.getElementById('confirmEndBtn');
-    const terminateSessionBtn = document.getElementById('terminateSessionBtn');
-    const confirmTerminateBtn = document.getElementById('confirmTerminateBtn');
-    const prevBtn = document.getElementById('prevBtn');
-    const nextBtn = document.getElementById('nextBtn');
-    const questionDropdown = document.getElementById('questionDropdown');
-    const questionDropdownMenu = document.getElementById('questionDropdownMenu');
-    const questionContent = document.getElementById('questionContent');
-    const examTimer = document.getElementById('examTimer');
-    const vncFrame = document.getElementById('vnc-frame');
-    const connectionStatus = document.getElementById('connectionStatus');
-    const startExamBtn = document.getElementById('startExamBtn');
-    const toggleViewBtn = document.getElementById('toggleViewBtn');
-    const sshTerminalContainer = document.getElementById('sshTerminalContainer');
-    const sshConnectionStatus = document.getElementById('sshConnectionStatus');
-    const viewResultsBtn = document.getElementById('viewResultsBtn');
-    
-    // Modals
-    const confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
-    const terminateModal = new bootstrap.Modal(document.getElementById('terminateModal'));
-    const startExamModal = new bootstrap.Modal(document.getElementById('startExamModal'));
-    const examEndModal = new bootstrap.Modal(document.getElementById('examEndModal'));
-    
-    // State variables
-    let examInfo = {}; // Store exam information
-    let currentQuestionId = 1;
-    let questions = [];
-    let isTerminalActive = false;
-    let isCompletedExamMode = false;
-    let practice = null; // Set when practicing a single question: { id, questionId }
-    const PREPARING_TEXT = 'Preparing the environment. This usually takes less than a minute.';
-    
-    // Add event listener for page unload to clean up resources
-    window.addEventListener('beforeunload', cleanupResources);
-    
-    // Initialize by fetching questions
-    fetchExamQuestions();
-    
-    // Listen for examCompletedSession event and handle connecting to a finished exam session
-    document.addEventListener('examCompletedSession', function(event) {
-        const { examId } = event.detail;
-        console.log('Connecting to completed exam session for exam:', examId);
-        
-        // Get DOM elements
-        const pageLoader = document.getElementById('pageLoader');
-        const vncFrame = document.getElementById('vnc-frame');
-        const connectionStatus = document.getElementById('connectionStatus');
-        const examTimer = document.getElementById('examTimer');
-        
-        // Set completed exam mode
-        isCompletedExamMode = true;
-        
-        // Show loader
-        pageLoader.style.display = 'flex';
-        
-        // Create a promises array for parallel fetching
-        const promises = [
-            // Fetch exam info
-            ExamApi.fetchCurrentExamInfo(),
-            // Fetch exam questions
-            ExamApi.fetchExamData(examId)
-        ];
-        
-        // Execute all promises in parallel
-        Promise.all(promises)
-            .then(([examInfoData, questionsData]) => {
-                // Store exam info for later use
-                examInfo = examInfoData;
-                
-                // Hide timer for completed exam
-                examTimer.style.display = 'none';
-                
-                // Add Review Mode badge next to title
-                const headerTitle = document.querySelector('.header-title');
-                if (headerTitle) {
-                    // Create the badge
-                    const reviewBadge = document.createElement('span');
-                    reviewBadge.className = 'review-mode-badge';
-                    reviewBadge.textContent = 'Review Mode';
-                    
-                    // Add badge next to title
-                    headerTitle.appendChild(reviewBadge);
-                }
-                
-                // Hide end exam button if it exists
-                const endExamItem = document.querySelector('.dropdown-item[href="#"][id="endExamBtnDropdown"]');
-                if (endExamItem) {
-                    endExamItem.style.display = 'none';
-                }
-                
-                if (questionsData) {
-                    // Transform the questions
-                    questions = QuestionService.transformQuestionsFromApi(questionsData);
-                    
-                    // Initialize the exam UI with questions
-                    initExamUI();
-                    
-                    console.log('Loaded', questions.length, 'questions for completed exam');
-                    
-                    // Add "View Results" button to header
-                    const headerControls = document.querySelector('.header-controls');
-                    if (headerControls) {
-                        const viewResultsBtn = document.createElement('button');
-                        viewResultsBtn.className = 'btn-custom';
-                        viewResultsBtn.textContent = 'View Results';
-                        viewResultsBtn.addEventListener('click', () => {
-                            window.location.href = `/results?id=${examId}`;
-                        });
-                        
-                        // Add button to beginning of controls
-                        headerControls.prepend(viewResultsBtn);
-                    }
-                }
-                
-                // Connect to Remote Desktop
-                RemoteDesktopService.connectToRemoteDesktop(vncFrame, showVncConnectionStatus);
-                
-                // Hide loader after a short delay
-                setTimeout(() => {
-                    pageLoader.style.display = 'none';
-                }, 1500);
-            })
-            .catch(error => {
-                console.error('Error loading exam environment:', error);
-                alert('Failed to connect to exam environment. Please try again.');
-                pageLoader.style.display = 'none';
-            });
-    });
-    
-    // Function declarations
-    
-    // Function to show VNC connection status
-    function showVncConnectionStatus(message, type) {
-        UiUtils.showConnectionStatus(connectionStatus, message, type);
+const VIEW_KEY = 'ckb_exam_view';
+const NOTE_KEY = 'ckb_terminal_note';
+const NOTICE_MINUTES = [30, 10, 5, 1];
+const PREPARING_TEXT = 'Preparing the environment. This usually takes less than a minute.';
+
+const $ = id => document.getElementById(id);
+const { el, count, ask, tell } = window.ckbUi;
+const narrow = window.matchMedia('(max-width: 760px)');
+
+const examId = ExamApi.getExamId();
+let info = {}; // What the server knows about the session
+let questions = [];
+let currentId = null;
+let state = null; // What is saved in this browser, see exam-state.js
+let practice = null; // Set when practicing a single question: { id, questionId }
+let nextPractice = null; // The question to go on with after this one
+let answers = []; // The solutions, once a finished exam is opened again
+let isReview = false;
+
+const current = () => questions.find(question => question.id === currentId);
+
+// --- Loading ---
+
+function showLoader(text) {
+    $('pageLoaderText').textContent = text;
+    $('pageLoader').hidden = false;
+    $('mainContainer').inert = true;
+}
+
+function hideLoader() {
+    $('pageLoader').hidden = true;
+    $('mainContainer').inert = false;
+}
+
+function readSetting(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch (error) {
+        return null;
     }
-    
-    // Function to show SSH connection status
-    function showSshConnectionStatus(message, type) {
-        UiUtils.showConnectionStatus(sshConnectionStatus, message, type);
+}
+
+function saveSetting(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch (error) {
+        // Storage can be turned off. The page then starts with its defaults.
     }
-    
-    // Setup callbacks for terminal service
-    TerminalService.setCallbacks({
-        showConnectionStatus: showSshConnectionStatus
-    });
-    
-    // Load exam environment for completed exams
-    function loadExamEnvironment(examId) {
-        // Show loader
-        pageLoader.style.display = 'flex';
-        
-        // Fetch exam info for connection details only
-        ExamApi.fetchCurrentExamInfo()
-            .then(data => {
-                examInfo = data;
-                
-                // Connect to environment
-                connectToExamSession();
-                
-                // Hide loader after a short delay
-                setTimeout(() => {
-                    pageLoader.style.display = 'none';
-                }, 1500);
-            })
-            .catch(error => {
-                console.error('Error loading exam environment:', error);
-                alert('Failed to connect to exam environment. Please try again.');
-                pageLoader.style.display = 'none';
-            });
+}
+
+async function leave(title, text, address = '/') {
+    hideLoader();
+    await tell({ title, text, action: address === '/' ? 'Go to the home page' : 'See all questions' });
+    window.location.href = address;
+}
+
+function leaveClosed() {
+    TimerService.stopTimer();
+    leave('This is not open anymore', 'The session was deleted, or another question was opened in it, probably in another tab.', practice ? lastList() : '/');
+}
+
+async function load() {
+    if (!examId) {
+        await leave('No exam chosen', 'Choose an exam or a question first. This page then opens by itself.');
+        return;
     }
-    
-    // Connect to exam session for review
-    function connectToExamSession() {
-        console.log('Connecting to exam session in completed exam mode');
-        
-        // Connect to Remote Desktop
-        RemoteDesktopService.connectToRemoteDesktop(vncFrame, showVncConnectionStatus);
-        
-        // Setup Remote Desktop frame handlers
-        RemoteDesktopService.setupRemoteDesktopFrameHandlers(vncFrame, showVncConnectionStatus);
-        
-        // Enter fullscreen mode for better visibility
-        UiUtils.requestFullscreen(document.documentElement);
-    }
-    
-    function setPageLoaderText(text) {
-        document.getElementById('pageLoaderText').textContent = text;
-    }
-
-    // Fetch questions from API
-    function fetchExamQuestions() {
-        // Show loader while fetching questions
-        pageLoader.style.display = 'flex';
-        
-        const examId = ExamApi.getExamId();
-        if (!examId) return;
-        
-        // First check exam status to handle completed exams
-        ExamApi.checkExamStatus(examId)
-            .then(status => {
-                if (status === 'EVALUATED' || status === 'EVALUATING') {
-                    // Show option to view results for completed exams
-                    UiUtils.showExamCompletedModal(examId, status);
-                    pageLoader.style.display = 'none';
-                    return null; // Skip loading questions
-                }
-                
-                // Wait when the page was refreshed too early. The cluster is still being
-                // cleaned then, and that would also remove what the user does.
-                if (status === 'PREPARING') {
-                    setPageLoaderText(PREPARING_TEXT);
-                    setTimeout(fetchExamQuestions, 1000);
-                    return null;
-                }
-                if (status === 'PREPARATION_FAILED') {
-                    window.location.href = '/'; // It shows which session failed
-                    return null;
-                }
-
-                // First fetch current exam info
-                return ExamApi.fetchCurrentExamInfo()
-                    .then(data => {
-                        examInfo = data;
-                        
-                        // Set timer based on examDurationInMinutes and examStartTime if available
-                        if (data.info?.noTimeLimit) {
-                            examTimer.style.display = 'none';
-                            document.getElementById('newExamTimeText').textContent = 'There is no time limit. The exam ends when you choose End Exam.';
-                            document.getElementById('continueExamTimeText').textContent = 'Your previous session will be restored. It has no time limit.';
-                        } else if (data.info) {
-                            if (data.info.events?.examStartTime && data.info.examDurationInMinutes) {
-                                // Calculate remaining time for in-progress exams
-                                const remainingMinutes = TimerService.calculateRemainingTime(data);
-                                console.log(`Setting timer to ${remainingMinutes} minutes (based on start time)`);
-                                TimerService.setTimerDuration(remainingMinutes);
-                            } else if (data.info.examDurationInMinutes) {
-                                // For new exams, use the full duration
-                                console.log(`Setting timer to ${data.info.examDurationInMinutes} minutes`);
-                                TimerService.setTimerDuration(data.info.examDurationInMinutes);
-                            } else {
-                                console.warn('examDurationInMinutes not found in API response, using default duration');
-                            }
-                        }
-                        
-                        return ExamApi.fetchExamData(examId);
-            })
-            .then(data => {
-                        if (!data) return;
-                        
-                        // Store exam info for later use
-                        examInfo = data.info || examInfo;
-                        
-                        // Transform the questions
-                        questions = QuestionService.transformQuestionsFromApi(data);
-                    
-                    practice = examInfo.info?.practice || null;
-                    if (practice) {
-                        startPractice();
-                        return;
-                    }
-
-                    // Initialize the exam UI after loading questions
-                    initExamUI();
-                    
-                    // Show the start exam modal
-                    showStartExamModal();
-                        
-                // Hide loader
-                pageLoader.style.display = 'none';
-            })
-            .catch(error => {
-                        console.error('Error loading exam:', error);
-                // Show an error message to the user
-                        alert('Failed to load exam data. Please refresh the page or contact support.');
-                pageLoader.style.display = 'none';
-                    });
-            })
-            .catch(error => {
-                console.error('Error loading exam:', error);
-                // Show an error message to the user
-                alert('Failed to load exam data. Please refresh the page or contact support.');
-                pageLoader.style.display = 'none';
-            });
-    }
-    
-    // Show start exam modal
-    function showStartExamModal() {
-        // Check if the exam has already been started or completed
-        if (examInfo.info?.events?.examStartTime) {
-            setupContinueExamButton();
-        } else {
-            setupNewExamButton();
-        }
-        
-        // Always show the modal regardless of exam state
-        startExamModal.show();
-    }
-    
-    // --- Practice by question ---
-
-    // Set up the page for a single question: no timer, no start dialog, no results
-    function startPractice() {
-        currentQuestionId = practice.questionId;
-        questions[0].practice = { title: examInfo.info.name };
-
-        document.title = `${examInfo.info.name} | CK-B`;
-        document.body.classList.add('practice-mode');
-        const badge = document.createElement('span');
-        badge.className = 'review-mode-badge';
-        badge.textContent = 'Practice';
-        document.querySelector('.header-title').appendChild(badge);
-        examTimer.style.display = 'none';
-        endExamBtnDropdown.parentElement.hidden = true;
-        document.getElementById('allQuestionsLink').hidden = false;
-
-        const resetBtn = document.getElementById('resetQuestionBtn');
-        resetBtn.hidden = false;
-        resetBtn.addEventListener('click', event => {
-            event.preventDefault();
-            if (confirm('Start this question again? Everything you did on the cluster is removed.')) {
-                openPracticeQuestion(practice.id);
-            }
-        });
-
-        initExamUI();
-        WakeLockService.acquireWakeLock();
-        RemoteDesktopService.connectToRemoteDesktop(vncFrame, showVncConnectionStatus);
-        pageLoader.style.display = 'none';
-    }
-
-    // Prepare a question on the running cluster, then load the page again with it
-    function openPracticeQuestion(practiceId) {
-        pageLoader.style.display = 'flex';
-        setPageLoaderText(PREPARING_TEXT);
-        ExamApi.changePracticeQuestion(ExamApi.getExamId(), practiceId)
-            .then(() => window.location.reload())
-            .catch(error => {
-                console.error('Error changing the practice question:', error);
-                pageLoader.style.display = 'none';
-                alert(error.message);
-            });
-    }
-
-    function openNextPracticeQuestion() {
-        Promise.all([ExamApi.fetchPracticeQuestions(), window.ckbProgress.ready])
-            .then(([all]) => {
-                const next = window.ckbProgress.next(all, practice.id);
-                if (next) openPracticeQuestion(next.id);
-                else alert('You have solved every question.');
-            })
-            .catch(error => {
-                console.error('Error finding the next question:', error);
-                alert('The next question could not be loaded. Please try again.');
-            });
-    }
-
-    // Show or hide the solution below the question
-    function toggleSolution(button) {
-        const container = document.getElementById('solutionContainer');
-        if (!container.hidden) {
-            container.hidden = true;
-            button.textContent = 'Solution';
+    showLoader('Loading...');
+    try {
+        const status = await waitUntilPrepared();
+        if (status === 'PREPARATION_FAILED') {
+            window.location.href = '/'; // It shows which session failed
             return;
         }
-        ExamApi.fetchSolution(practice.id)
-            .then(solution => {
-                const title = document.createElement('h2');
-                title.textContent = 'Solution';
-                container.replaceChildren(title, window.ckbMarkdown(solution));
-                container.hidden = false;
-                button.textContent = 'Hide solution';
-                container.scrollIntoView({ block: 'start' });
-            })
-            .catch(error => {
-                console.error('Error loading the solution:', error);
-                alert('The solution could not be loaded. Please try again.');
-            });
-    }
-
-    // Setup button for continuing an existing exam
-    function setupContinueExamButton() {
-        const modalTitle = document.getElementById('startExamModalLabel');
-        
-        // Hide default content
-        document.getElementById('newExamContent').style.display = 'none';
-        
-        if (examInfo.info.events.examEndTime) {
-            // Exam is finished - show completed content
-            document.getElementById('examCompletedContent').style.display = 'block';
-            document.getElementById('examInProgressContent').style.display = 'none';
-            
-            // Update modal title
-            modalTitle.textContent = 'Exam Completed';
-            startExamBtn.textContent = 'Continue to Session';
-        } else {
-            // Exam is in progress - show in-progress content
-            document.getElementById('examInProgressContent').style.display = 'block';
-            document.getElementById('examCompletedContent').style.display = 'none';
-            
-            // Update modal title
-            modalTitle.textContent = 'Exam in Progress';
-            startExamBtn.textContent = 'Continue Session';
-        }
-        
-        // Remove countdown behavior and just continue to session
-            startExamBtn.addEventListener('click', function() {
-                startExamModal.hide();
-                startExam();
-        }, { once: true });
-    }
-    
-    // Setup button for starting a new exam
-    function setupNewExamButton() {
-        // Show default content, hide others
-        document.getElementById('newExamContent').style.display = 'block';
-        document.getElementById('examInProgressContent').style.display = 'none';
-        document.getElementById('examCompletedContent').style.display = 'none';
-        
-        // Reset modal title
-        document.getElementById('startExamModalLabel').textContent = 'Ready to Begin Your Exam';
-        
-        // Initialize counter
-        let countDown = 3;
-        startExamBtn.innerHTML = `Start Exam (${countDown})`;
-        
-        // Remove any existing click handlers
-        startExamBtn.replaceWith(startExamBtn.cloneNode(true));
-        // Get the fresh reference after cloning
-        const freshStartExamBtn = document.getElementById('startExamBtn');
-        
-        // Add event listener to start exam button
-        if (freshStartExamBtn) {
-            freshStartExamBtn.addEventListener('click', function handleStartClick() {
-                // Decrease counter on each click
-                countDown--;
-                
-                if (countDown > 0) {
-                    // Update button text with new counter
-                    freshStartExamBtn.innerHTML = `Start Exam (${countDown})`;
-                } else {
-                    // Start exam when counter reaches 0
-                    freshStartExamBtn.removeEventListener('click', handleStartClick);
-                    startExamModal.hide();
-                    startExam();
-                }
-            });
-        }
-    }
-    
-    // Track exam start event
-    function trackExamStartEvent() {
-        // Track exam start event only if this is a new exam (not a continuation)
-        const examId = ExamApi.getExamId();
-        if (examId && !examInfo.info?.events?.examStartTime) {
-            const currentTime = Date.now();
-            console.log('Setting exam start time:', currentTime);
-            
-            ExamApi.trackExamEvent(examId, {
-                examStartTime: currentTime,
-                userAgent: navigator.userAgent,
-                screenResolution: `${window.screen.width}x${window.screen.height}`
-            });
-        }
-    }
-    
-    // Track exam end event
-    function trackExamEndEvent() {
-        const examId = ExamApi.getExamId();
-        if (!examId) return;
-        
-        const currentEndTime = Date.now();
-        console.log('Setting exam end time:', currentEndTime);
-
-        return ExamApi.trackExamEvent(examId, {
-            examEndTime: currentEndTime
-        }).catch(error => {
-            console.error('Error tracking exam end event:', error);
-            // Continue with exam evaluation regardless of tracking error
-        });
-    }
-    
-    // Setup timer threshold notifications
-    function setupTimerNotifications() {
-        TimerService.registerTimeThresholdCallbacks({
-            // 30 minutes remaining
-            30: (minutes) => {
-                UiUtils.showToast('30 minutes left in your exam', {
-                    bgColor: 'bg-warning',
-                    textColor: 'text-dark',
-                    delay: 7000
-                });
-            },
-            // 10 minutes remaining
-            10: (minutes) => {
-                UiUtils.showToast('Only 10 minutes remaining! ', {
-                    bgColor: 'bg-danger',
-                    textColor: 'text-white',
-                    delay: 10000
-                });
-            },
-            // Time's up
-            0: (minutes) => {
-                handleExamEnd();
-            }
-        });
-    }
-    
-    // Start exam functionality
-    function startExam() {
-        // Show loader while starting exam
-        pageLoader.style.display = 'flex';
-        
-        // Enter fullscreen mode
-        UiUtils.requestFullscreen(document.documentElement);
-        
-        // Acquire wake lock to prevent device from sleeping
-        WakeLockService.acquireWakeLock()
-            .then(success => {
-                if (success) {
-                    console.log('Wake lock acquired successfully');
-                } else {
-                    console.warn('Wake lock not acquired, device may sleep during exam');
-                }
-            });
-      
-        // Connect to Remote Desktop
-        RemoteDesktopService.connectToRemoteDesktop(vncFrame, showVncConnectionStatus);
-
-        // Calculate remaining time
-        const remainingTime = TimerService.calculateRemainingTime(examInfo);
-        
-        // Handle timer visibility and initialization
-        if (examInfo.info?.noTimeLimit || remainingTime <= 0 || examInfo.info?.events?.examEndTime) {
-            // Hide timer if there is no time limit, time is up or exam has ended
-            examTimer.style.display = 'none';
-        } else {
-            // Show and initialize timer with remaining time
-            examTimer.style.display = 'block';
-            
-            // Initialize timer with DOM element
-            TimerService.initTimer(examTimer, remainingTime, {
-                onTimerEnd: () => {
-                    handleExamEnd();
-                }
-            });
-            
-            // Set up timer notifications
-            setupTimerNotifications();
-
-        // Start the timer
-            TimerService.startTimer();
-        }
-        
-        // Track exam start
-        trackExamStartEvent();
-        
-        // Hide loader after a short delay
-        setTimeout(() => {
-            pageLoader.style.display = 'none';
-        }, 1500);
-    }
-    
-    // Handle exam end when timer reaches zero
-    function handleExamEnd() {
-        // Release wake lock as exam is ending
-        WakeLockService.releaseWakeLock()
-            .then(success => {
-                if (success) {
-                    console.log('Wake lock released successfully');
-                }
-            });
-            
-        // Show the exam end modal
-        examEndModal.show();
-        
-        // Get exam ID
-        const examId = ExamApi.getExamId();
-        if (!examId) return;
-        
-        // Track exam end event
-        trackExamEndEvent()
-            .then(() => {
-                // Make API call to end and evaluate the exam
-                return ExamApi.evaluateExam(examId);
-            })
-            .then(data => {
-                console.log('Exam evaluation started:', data);
-                // Set up the View Results button
-                if (viewResultsBtn) {
-                    viewResultsBtn.addEventListener('click', () => {
-                        window.location.href = `/results?id=${examId}`;
-                    });
-                }
-            })
-            .catch(error => {
-                console.error('Error ending exam:', error);
-                alert('There was an error evaluating your exam. Please try manually ending the exam.');
-            });
-    }
-    
-    // Update question content
-    function updateQuestionContent(questionId) {
-        const question = questions.find(q => q.id === questionId || q.id === questionId.toString());
-        
-        if (!question) {
-            console.error(`Question with ID ${questionId} not found`);
-            questionContent.innerHTML = '<div class="alert alert-danger">Question not found. Please try another question.</div>';
+        const [session, data] = await Promise.all([ExamApi.fetchCurrentExamInfo(), ExamApi.fetchExamData(examId)]);
+        info = session.info || {};
+        questions = QuestionService.transformQuestions(data);
+        if (questions.length === 0) throw new Error('The exam has no questions');
+        practice = info.practice || null;
+        isReview = ['EVALUATING', 'EVALUATED'].includes(status);
+        if (isReview) await openFinished(status);
+        else if (practice) await openPractice();
+        else await openExam();
+    } catch (error) {
+        console.error('Error loading the exam:', error);
+        if (error.status === 404) {
+            await leave('This session was ended', 'It was deleted here or in another tab. Start again to get a new environment.');
             return;
         }
-        
-        // Add fade effect
-        questionContent.classList.add('content-fade');
-        
-        // Use requestAnimationFrame for a smoother transition
-        requestAnimationFrame(() => {
-            // Short timeout for the transition to take effect
-            setTimeout(() => {
-                try {
-                    // Get formatted content from QuestionService
-                    const formattedContent = QuestionService.generateQuestionContent(question);
-                    
-                    // Update content
-                    questionContent.innerHTML = formattedContent;
-                    
-                    // Hide action buttons in completed exam review mode
-                    if (isCompletedExamMode) {
-                        const actionButtonsContainer = document.querySelector('.action-buttons-container');
-                        if (actionButtonsContainer) {
-                            actionButtonsContainer.style.display = 'none';
-                        }
-                    } else {
-                    // Add functionality to flag button
-                    const flagQuestionBtn = document.getElementById('flagQuestionBtn');
-                    if (flagQuestionBtn) {
-                        flagQuestionBtn.addEventListener('click', function() {
-                            toggleQuestionFlag(questionId);
-                        });
-                    }
-                    
-                    // Add functionality to check button and restore any earlier result
-                    const checkQuestionBtn = document.getElementById('checkQuestionBtn');
-                    if (checkQuestionBtn) {
-                        checkQuestionBtn.addEventListener('click', () => checkQuestion(question));
-                        QuestionService.renderCheckState(question);
-                    }
-                    
-                    const solutionBtn = document.getElementById('solutionBtn');
-                    if (solutionBtn) {
-                        solutionBtn.addEventListener('click', () => toggleSolution(solutionBtn));
-                    }
+        hideLoader();
+        await tell({
+            title: 'The exam could not be loaded',
+            text: 'CK-B could not be reached. Your work in the environment is safe. Check that CK-B is running, then try again.',
+            action: 'Try again'
+        });
+        load();
+    }
+}
 
-                    // Add functionality to next button
-                    const nextQuestionBtn = document.getElementById('nextQuestionBtn');
-                    if (nextQuestionBtn) {
-                        nextQuestionBtn.addEventListener('click', function() {
-                            if (practice) {
-                                openNextPracticeQuestion();
-                                return;
-                            }
-                                const currentIndex = questions.findIndex(q => q.id === currentQuestionId || q.id === currentQuestionId.toString());
-                            if (currentIndex < questions.length - 1) {
-                                currentQuestionId = questions[currentIndex + 1].id;
-                                updateQuestionContent(currentQuestionId);
-                                updateNavigationButtons();
-                            }
-                        });
-                        }
-                    }
-                    
-                    // Update dropdown button text
-                    questionDropdown.textContent = question.title || `Question ${questionId}`;
-                    
-                    // Add subtle transition indicator
-                    questionContent.classList.add('question-transition');
-                    
-                    // Remove fade effect
-                    requestAnimationFrame(() => {
-                        questionContent.classList.remove('content-fade');
-                        
-                        // Remove transition indicator after animation completes
-                        setTimeout(() => {
-                            questionContent.classList.remove('question-transition');
-                        }, 1000);
-                    });
-                } catch (error) {
-                    console.error('Error updating question content:', error);
-                    questionContent.innerHTML = '<div class="alert alert-danger">Error displaying question content. Please try refreshing the page.</div>';
-                    questionContent.classList.remove('content-fade');
-                }
-            }, 100);
+// Wait when the page was opened too early. The cluster is still being cleaned then,
+// and that would also remove what the user does.
+async function waitUntilPrepared() {
+    while (true) {
+        const status = await ExamApi.checkExamStatus(examId);
+        if (!['CREATED', 'PREPARING'].includes(status)) return status;
+        showLoader(PREPARING_TEXT);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+}
+
+// Set up everything that is the same for the three kinds of sessions
+function setUpPage() {
+    // A practice session can get another question, which starts from nothing
+    state = ExamState.loadState(practice ? `${examId}/${practice.id}` : examId);
+    questions.forEach(question => {
+        question.flagged = state.flagged.includes(question.id);
+        if (!isReview) question.checkResult = state.results[question.id] || null;
+    });
+    currentId = questions.some(question => question.id === state.question) ? state.question : questions[0].id;
+    
+    document.title = `${info.name || 'Exam'} | CK-B`;
+    $('examName').textContent = practice ? 'Practice' : info.name || '';
+    $('questionNav').hidden = questions.length < 2;
+    $('questionButtons').hidden = false;
+    $('flagQuestionBtn').hidden = Boolean(practice) || isReview;
+    $('checkQuestionBtn').hidden = isReview;
+    $('solutionBtn').hidden = !practice && !isReview;
+    showQuestion(currentId);
+}
+
+function saveState() {
+    if (isReview) return;
+    state.question = currentId;
+    state.flagged = questions.filter(question => question.flagged).map(question => question.id);
+    state.results = Object.fromEntries(questions
+        .filter(question => question.checkResult)
+        .map(({ id, checkResult: { score, possibleScore, verificationResults } }) => [id, { score, possibleScore, verificationResults }]));
+    ExamState.saveState(state);
+}
+
+// --- Full exam ---
+
+async function openExam() {
+    setUpPage();
+    hideLoader();
+    const remainingMs = TimerService.getRemainingMs(info);
+    if (remainingMs !== null) $('examTimerText').textContent = TimerService.formatTime(remainingMs);
+    $('examTimer').hidden = remainingMs === null;
+    
+    if (info.events?.examStartTime && remainingMs === 0) {
+        const wantsScore = await ask({
+            title: 'Your time is up',
+            text: 'The time of this exam ran out while the page was closed. Get your score now, or go on without a clock and end the exam yourself.',
+            action: 'Get my score',
+            cancel: 'Go on without a clock'
+        });
+        $('examTimer').hidden = true;
+        if (wantsScore) finishExam();
+        else enter();
+        return;
+    }
+    
+    const isNew = !info.events?.examStartTime;
+    const isStarting = await ask(isNew ? describeStart(remainingMs) : describeReturn(remainingMs));
+    if (!isStarting) {
+        window.location.href = '/';
+        return;
+    }
+    if (isNew) {
+        const examStartTime = Date.now();
+        info.events = { ...info.events, examStartTime };
+        ExamApi.trackExamEvent(examId, {
+            examStartTime,
+            userAgent: navigator.userAgent,
+            screenResolution: `${window.screen.width}x${window.screen.height}`
         });
     }
+    enter();
+    startClock();
+}
+
+function describeStart(remainingMs) {
+    const text = el('div');
+    const time = remainingMs === null ? 'no time limit' : TimerService.describeTime(remainingMs);
+    text.append(el('p', 'start-facts', `${count(questions.length, 'question')}, ${time}`));
     
-    // Toggle between VNC and Terminal views
-    function toggleView() {
-        const terminalContainer = document.querySelector('.terminal-container');
-        
-        if (isTerminalActive) {
-            // Switch to VNC
-            sshTerminalContainer.style.display = 'none';
-            terminalContainer.style.display = 'flex';
-            toggleViewBtn.textContent = 'Switch to Terminal';
-            isTerminalActive = false;
-        } else {
-            // Switch to Terminal
-            terminalContainer.style.display = 'none';
-            sshTerminalContainer.style.display = 'flex';
-            toggleViewBtn.textContent = 'Switch to Remote Desktop';
-            isTerminalActive = true;
-            
-            // Show toast notification about real exam constraints
-            UiUtils.showToast('Note: In the actual certification exam, only remote desktop access is available. Terminal access is provided here for practice convenience.', {
-                bgColor: 'bg-info',
-                textColor: 'text-white',
-                delay: 8000
-            });
-            
-            // Initialize terminal if not already done
-            if (!TerminalService.isInitialized()) {
-                TerminalService.initTerminal(sshTerminalContainer, true);
-            } else {
-                // Resize terminal to fit container
-                TerminalService.resizeTerminal(sshTerminalContainer);
-            }
-            
-            // Give a little time for the display change to take effect, then resize again
-            setTimeout(() => {
-                TerminalService.resizeTerminal(sshTerminalContainer);
-            }, 300);
-        }
+    const list = el('ul');
+    const addItem = (...parts) => {
+        const item = el('li');
+        item.append(...parts);
+        list.append(item);
+    };
+    addItem(remainingMs === null
+        ? 'The exam ends when you choose End exam.'
+        : 'The clock starts when you press Start exam. It keeps running when you close the page.');
+    addItem('Work in the desktop or in the terminal, and begin each question with its ', el('code', '', 'ssh'), ' command.');
+    addItem('Click on ', el('code', '', 'blue text'), ' in a question to copy it.');
+    addItem('Check answer scores one question, as often as you like. You can still change your work afterwards.');
+    text.append(list);
+    if (window.ckbUi.isPhone()) {
+        text.append(el('p', 'start-warning', 'On a phone you can read the questions, but solving them needs a computer with a keyboard.'));
     }
-    
-    // Initialize the exam UI
-    function initExamUI() {
-        // Set the first question
-        updateQuestionContent(currentQuestionId);
-        
-        // Dynamically populate question dropdown with fetched questions
-        updateQuestionDropdown();
-        
-        // Update navigation buttons
-        updateNavigationButtons();
-        
-        // Setup Remote Desktop frame handlers
-        RemoteDesktopService.setupRemoteDesktopFrameHandlers(vncFrame, showVncConnectionStatus);
-        
-        // Setup UI event listeners
-        setupUIEventListeners();
-        
-        // Setup clipboard copy for inline code elements
-        ClipboardService.setupInlineCodeCopy();
-        
-        // If in completed exam mode, ensure the question pane is visible
-        if (isCompletedExamMode) {
-            console.log('Setting up completed exam review mode UI');
-            
-            // Make sure question panel is visible and sized correctly
-            const questionPanel = document.getElementById('questionPanel');
-            if (questionPanel) {
-                questionPanel.style.display = 'block';
-                
-                // Initialize panel resizer if available to ensure question pane is correctly sized
-                if (window.panelResizer) {
-            setTimeout(() => {
-                        window.panelResizer.resetPanels();
-                    }, 500);
-                }
-            }
-            
-            // Add read-only indicator to question panel
-            const questionContent = document.getElementById('questionContent');
-            if (questionContent) {
-                const reviewBanner = document.createElement('div');
-                reviewBanner.className = 'alert alert-info mb-3';
-                reviewBanner.textContent = 'Review Mode: This exam has been completed. You can review questions and your environment.';
-                
-                // Insert at the beginning of question content
-                if (questionContent.firstChild) {
-                    questionContent.insertBefore(reviewBanner, questionContent.firstChild);
-                } else {
-                    questionContent.appendChild(reviewBanner);
-                }
-            }
-        }
+    return { title: `Ready to start ${info.name || 'the exam'}?`, text, action: 'Start exam', cancel: 'Not now' };
+}
+
+function describeReturn(remainingMs) {
+    const time = info.events.examEndTime
+        ? 'You ended this exam, but it has no score yet. Choose End exam to try that again.'
+        : remainingMs === null
+            ? 'This exam has no time limit.'
+            : `You have ${TimerService.describeTime(remainingMs)} left, and the clock is running.`;
+    return {
+        title: `Continue ${info.name || 'your exam'}?`,
+        text: `${time}\nYour work, flags and checked answers are still here.`,
+        action: 'Continue exam',
+        cancel: 'Not now'
+    };
+}
+
+function enter() {
+    $('endExamBtn').hidden = false;
+    // On a phone, full screen only takes away the way back
+    if (!narrow.matches) UiUtils.requestFullscreen(document.documentElement);
+    WakeLockService.acquireWakeLock();
+    openEnvironment();
+    $('questionContent').focus({ focusVisible: false });
+}
+
+function startClock() {
+    const remainingMs = TimerService.getRemainingMs(info);
+    if (remainingMs === null) {
+        $('examTimer').hidden = true;
+        return;
     }
-    
-    // Setup all UI event listeners
-    function setupUIEventListeners() {
-        // Setup fullscreen toggle button for page
-        const fullscreenBtn = document.getElementById('fullscreenBtn');
-        if (fullscreenBtn) {
-            fullscreenBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                UiUtils.toggleFullscreen();
-            });
-        }
-        
-        // Setup fullscreen toggle button for VNC iframe
-        const fullscreenVncBtn = document.getElementById('fullscreenVncBtn');
-        if (fullscreenVncBtn) {
-            fullscreenVncBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                // Request fullscreen for the VNC iframe
-                UiUtils.requestFullscreen(vncFrame);
-            });
-        }
-        
-        // Setup reconnect button for VNC
-        const reconnectVncBtn = document.getElementById('reconnectVncBtn');
-        if (reconnectVncBtn) {
-            reconnectVncBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                showVncConnectionStatus('Reconnecting to Remote Desktop...', 'info');
-                RemoteDesktopService.connectToRemoteDesktop(vncFrame, showVncConnectionStatus);
-            });
-        }
-        
-        // Setup fullscreen toggle button for Terminal
-        const fullscreenTerminalBtn = document.getElementById('fullscreenTerminalBtn');
-        if (fullscreenTerminalBtn) {
-            fullscreenTerminalBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                // Request fullscreen for the terminal container
-                UiUtils.requestFullscreen(sshTerminalContainer);
-            });
-        }
-        
-        // Setup toggle view button
-        if (toggleViewBtn) {
-            toggleViewBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                toggleView();
-            });
-        }
-        
-        // Add fullscreen change event listener to update UI accordingly
-        document.addEventListener('fullscreenchange', () => UiUtils.updateFullscreenUI(fullscreenBtn));
-        document.addEventListener('webkitfullscreenchange', () => UiUtils.updateFullscreenUI(fullscreenBtn));
-        document.addEventListener('mozfullscreenchange', () => UiUtils.updateFullscreenUI(fullscreenBtn));
-        document.addEventListener('MSFullscreenChange', () => UiUtils.updateFullscreenUI(fullscreenBtn));
-        
-        // Setup resize terminal button
-        const resizeTerminalBtn = document.getElementById('resizeTerminalBtn');
-        if (resizeTerminalBtn) {
-            resizeTerminalBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                // Use the globally exposed PanelResizer instance
-                if (window.panelResizer) {
-                    window.panelResizer.resetPanels();
-                } 
-                // Fallback: simulate a double-click on the divider
-                else {
-                    const divider = document.getElementById('panelDivider');
-                    if (divider) {
-                        const dblClickEvent = new MouseEvent('dblclick', {
-                            bubbles: true,
-                            cancelable: true,
-                            view: window
-                        });
-                        divider.dispatchEvent(dblClickEvent);
-                    }
-                }
-            });
-        }
+    TimerService.startTimer($('examTimer'), $('examTimerText'), remainingMs, {
+        notices: NOTICE_MINUTES,
+        onNotice: minutes => UiUtils.showToast(`${count(minutes, 'minute')} left.`, { isUrgent: minutes <= 10, delay: 10000 }),
+        onEnd: () => finishExam(true)
+    });
+}
+
+/** Score the exam and go to the results */
+async function finishExam(isTimeUp) {
+    TimerService.stopTimer();
+    WakeLockService.releaseWakeLock();
+    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+    showLoader(isTimeUp ? 'Your time is up. Your answers are being scored...' : 'Ending the exam...');
+    if (!info.events?.examEndTime) {
+        const examEndTime = Date.now();
+        info.events = { ...info.events, examEndTime };
+        await ExamApi.trackExamEvent(examId, { examEndTime });
     }
-    
-    // Event listeners for navigation
-    prevBtn.addEventListener('click', () => {
-            const currentIndex = questions.findIndex(q => q.id === currentQuestionId || q.id === currentQuestionId.toString());
-        if (currentIndex > 0) {
-            currentQuestionId = questions[currentIndex - 1].id;
-            updateQuestionContent(currentQuestionId);
-            updateNavigationButtons();
-        }
-    });
-    
-    nextBtn.addEventListener('click', () => {
-            const currentIndex = questions.findIndex(q => q.id === currentQuestionId || q.id === currentQuestionId.toString());
-        if (currentIndex < questions.length - 1) {
-            currentQuestionId = questions[currentIndex + 1].id;
-            updateQuestionContent(currentQuestionId);
-            updateNavigationButtons();
-        }
-    });
-    
-    // End exam button (dropdown option)
-    endExamBtnDropdown.addEventListener('click', () => {
-        confirmModal.show();
-    });
-    
-    // Confirm end exam
-    confirmEndBtn.addEventListener('click', () => {
-        pageLoader.style.display = 'flex';
-        confirmModal.hide();
-        
-        // Release wake lock as exam is ending
-        WakeLockService.releaseWakeLock();
-        
-        // Get exam ID
-        const examId = ExamApi.getExamId();
-        if (!examId) return;
-        
-        // Track exam end event
-        trackExamEndEvent()
-            .then(() => {
-        // Make API call to end and evaluate the exam
-                return ExamApi.evaluateExam(examId);
-        })
-        .then(data => {
-            console.log('Exam evaluation started:', data);
-                TimerService.stopTimer();
-                
-                // Show loader for 3 seconds before redirecting
-                setTimeout(() => {
-                window.location.href = `/results?id=${examId}`;
-                }, 3000);
-        })
-        .catch(error => {
-            console.error('Error ending exam:', error);
-            pageLoader.style.display = 'none';
-                alert('There was an error ending your exam. Please try again or contact support.');
-        });
-    });
-    
-    // Terminate session button
-    terminateSessionBtn.addEventListener('click', () => {
-        terminateModal.show();
-    });
-    
-    // Confirm terminate session
-    confirmTerminateBtn.addEventListener('click', () => {
-        // Show loader
-        pageLoader.style.display = 'flex';
-        terminateModal.hide();
-        
-        // Release wake lock as session is terminating
-        WakeLockService.releaseWakeLock();
-        
-        // Get exam ID
-        const examId = ExamApi.getExamId();
-        if (!examId) return;
-        
-        // Make API call to terminate session
-        ExamApi.terminateSession(examId)
-        .then(data => {
-            console.log('Session terminated successfully:', data);
-            // Stop timer
-                TimerService.stopTimer();
-            // Redirect to main page
-            window.location.href = practice ? '/practice' : '/';
-        })
-        .catch(error => {
-            console.error('Error terminating session:', error);
-            alert('Failed to terminate session. Please try again or contact support.');
-            // Hide loader
-            pageLoader.style.display = 'none';
-        });
-    });
-    
-    // Update question dropdown
-    function updateQuestionDropdown() {
-        QuestionService.updateQuestionDropdown(questions, questionDropdownMenu, currentQuestionId, (clickedQuestionId) => {
-            currentQuestionId = clickedQuestionId;
-            updateQuestionContent(currentQuestionId);
-            updateNavigationButtons();
-        });
-    }
-    
-    // Update navigation buttons (disabled state)
-    function updateNavigationButtons() {
-        const currentIndex = questions.findIndex(q => q.id === currentQuestionId || q.id === currentQuestionId.toString());
-        
-        // Disable prev button if on first question
-        prevBtn.disabled = currentIndex <= 0;
-        prevBtn.classList.toggle('nav-arrow-disabled', currentIndex <= 0);
-        
-        // Disable next button if on last question
-        nextBtn.disabled = currentIndex >= questions.length - 1;
-        nextBtn.classList.toggle('nav-arrow-disabled', currentIndex >= questions.length - 1);
-    }
-    
-    // Function to score a single question without ending the exam
-    function checkQuestion(question) {
-        const examId = ExamApi.getExamId();
-        if (!examId || question.checking) return;
-        
-        // The user may move to another question while the check is running
-        const renderIfCurrent = () => {
-            if (question.id.toString() === currentQuestionId.toString()) {
-                QuestionService.renderCheckState(question);
-                document.getElementById('checkResultContainer')?.scrollIntoView({ block: 'nearest' });
-            }
-        };
-        
-        question.checking = true;
-        question.checkError = null;
-        question.dailyNote = '';
-        renderIfCurrent();
-        
-        ExamApi.evaluateQuestion(examId, question.id)
-            .then(result => {
-                question.checkResult = result;
-                if (result.record) window.ckbProgress.saveCheck(result.record);
-                if (practice && result.score === result.possibleScore) {
-                    window.ckbProgress.markSolved(practice.id);
-                }
-                // Not returned, the result of the check doesn't wait for it
-                if (result.score === result.possibleScore) addDailyNote(question);
-            })
-            .catch(error => {
-                console.error('Error checking question:', error);
-                question.checkError = error.message;
-            })
-            .finally(() => {
-                question.checking = false;
-                renderIfCurrent();
-                updateQuestionDropdown();
-            });
-    }
-    
-    // Tell when the checked question completed today's challenge
-    async function addDailyNote(question) {
-        const result = question.checkResult;
-        const id = practice ? practice.id : `${examInfo.info?.id}-${question.id}`;
+    while (true) {
         try {
-            const daily = await window.ckbDaily.load();
-            // The question may have been checked again in the meantime
-            if (daily.question.id !== id || !daily.completed.has(daily.today) || question.checkResult !== result || question.checking) return;
-            question.dailyNote = `Daily challenge completed. ${window.ckbDaily.formatStreak(daily.streak)}.`;
-            if (question.id.toString() === currentQuestionId.toString()) QuestionService.renderDailyNote(question);
+            await ExamApi.evaluateExam(examId);
+            // Time to read why the page changes
+            if (isTimeUp) await new Promise(resolve => setTimeout(resolve, 2500));
+            window.location.href = `/results?id=${examId}`;
+            return;
         } catch (error) {
-            console.error('Error loading the daily challenge:', error);
+            console.error('Error ending the exam:', error);
+            hideLoader();
+            const again = await ask({
+                title: 'The exam could not be scored',
+                text: 'CK-B could not start the scoring. Your work is still in the environment.',
+                action: 'Try again',
+                cancel: 'Back to the exam'
+            });
+            if (!again) {
+                $('examTimer').hidden = true;
+                return;
+            }
+            showLoader('Ending the exam...');
         }
     }
+}
+
+async function confirmEnd() {
+    const checked = questions.filter(question => question.checkResult);
+    const solved = questions.filter(QuestionService.isSolved);
+    const flagged = questions.filter(question => question.flagged);
+    const isSure = await ask({
+        title: 'End the exam and get your score?',
+        text: [
+            checked.length ? `You checked ${checked.length} of ${count(questions.length, 'question')}, and ${solved.length} of them ${solved.length === 1 ? 'is' : 'are'} solved.` : 'You did not check any answer yet.',
+            flagged.length && `Still flagged: question ${flagged.map(question => question.id).join(', ')}.`,
+            'All questions are scored now, also the ones you did not check. This takes 2 to 3 minutes. You can\'t go on with the exam afterwards, but you can still look at your work.'
+        ].filter(Boolean).join('\n'),
+        action: 'End exam',
+        cancel: 'Back to the exam'
+    });
+    if (isSure) finishExam();
+}
+
+$('endExamBtn').addEventListener('click', confirmEnd);
+
+// --- Practice by question ---
+
+async function openPractice() {
+    setUpPage();
+    $('allQuestionsLink').hidden = false;
+    $('allQuestionsLink').href = lastList();
+    $('resetQuestionBtn').hidden = false;
+    WakeLockService.acquireWakeLock();
+    openEnvironment();
+    hideLoader();
+    $('questionContent').focus({ focusVisible: false });
     
-    // Function to toggle flag for a question
-    function toggleQuestionFlag(questionId) {
-        const questionIndex = questions.findIndex(q => q.id === questionId || q.id === questionId.toString());
-        if (questionIndex !== -1) {
-            // Toggle flag
-            questions[questionIndex].flagged = !questions[questionIndex].flagged;
-            
-            // Update the UI
-            updateQuestionContent(questionId);
-            
-            // Update the dropdown display
-            updateQuestionDropdown();
-        }
+    try {
+        const [all] = await Promise.all([ExamApi.fetchPracticeQuestions(), window.ckbProgress.ready]);
+        nextPractice = window.ckbProgress.next(all, practice.id) || null;
+        renderResult();
+    } catch (error) {
+        console.error('Error finding the next question:', error);
     }
+}
+
+// The Practice page saves its address with the filters
+function lastList() {
+    try {
+        const { address } = JSON.parse(sessionStorage.getItem('ckb_practice_list'));
+        return address.startsWith('/practice') ? address : '/practice';
+    } catch (error) {
+        return '/practice';
+    }
+}
+
+// Prepare a question on the running cluster, then load the page again with it
+async function openPracticeQuestion(practiceId) {
+    showLoader(PREPARING_TEXT);
+    try {
+        await ExamApi.changePracticeQuestion(examId, practice.id, practiceId);
+        ExamState.clearState();
+        window.location.reload();
+    } catch (error) {
+        console.error('Error changing the practice question:', error);
+        if (error.status === 404) {
+            leaveClosed();
+            return;
+        }
+        if (error.isFinal) {
+            await leave('The question could not be prepared', error.message, '/practice');
+            return;
+        }
+        hideLoader();
+        tell({ title: 'The question could not be prepared', text: error.message });
+    }
+}
+
+async function openNextPractice() {
+    if (!nextPractice) {
+        const goesBack = await ask({
+            title: 'No next question',
+            text: 'You solved every question, or the list could not be loaded.',
+            action: 'See all questions',
+            cancel: 'Stay here'
+        });
+        if (goesBack) window.location.href = '/practice';
+        return;
+    }
+    const isSure = QuestionService.isSolved(current()) || await ask({
+        title: 'Leave this question?',
+        text: `It isn't solved yet. The next one is "${nextPractice.title}". The cluster is cleaned for it, so what you did here is lost.`,
+        action: 'Open the next question',
+        cancel: 'Stay here'
+    });
+    if (isSure) openPracticeQuestion(nextPractice.id);
+}
+
+$('resetQuestionBtn').addEventListener('click', async () => {
+    const isSure = await ask({
+        title: 'Start this question over?',
+        text: 'The cluster is cleaned and the question is prepared again. Everything you did for it is lost.',
+        action: 'Start over',
+        danger: true
+    });
+    if (isSure) openPracticeQuestion(practice.id);
+});
+
+// --- Finished exam ---
+
+async function openFinished(status) {
+    const isScored = status === 'EVALUATED';
+    const [result, markdown] = (await Promise.allSettled([
+        isScored ? ExamApi.fetchExamResult(examId) : null,
+        ExamApi.fetchAnswers(examId)
+    ])).map(({ value }) => value);
+    answers = window.ckbSplitAnswers(markdown || '');
+    const sum = (steps, name) => steps.reduce((total, step) => total + step[name], 0);
+    questions.forEach(question => {
+        const steps = result?.evaluationResults?.find(entry => String(entry.id) === question.id)?.verificationResults;
+        question.isFinal = true;
+        question.checkResult = steps ? { score: sum(steps, 'score'), possibleScore: sum(steps, 'weightage'), verificationResults: steps } : null;
+    });
+    setUpPage();
+    $('modeBadge').hidden = false;
+    $('seeResultsLink').href = `/results?id=${examId}`;
+    $('seeResultsLink').hidden = false;
+    hideLoader();
     
-    // Function to clean up resources when page is unloaded
-    function cleanupResources() {
-        // Release wake lock
-        WakeLockService.releaseWakeLock();
-        
-        // Stop timer if running
-        if (TimerService.isTimerActive) {
-            TimerService.stopTimer();
-        }
-        
-        console.log('Resources cleaned up before page unload');
+    // Someone who comes from the results already chose to look around
+    const comesFromResults = document.referrer.startsWith(`${window.location.origin}/results`);
+    const wantsResults = !comesFromResults && await ask({
+        title: 'This exam is finished',
+        text: isScored
+            ? 'Your score is ready. You can also look at the questions and at your work in the environment.'
+            : 'Your answers are being checked. You can wait for the score, or look at your work in the environment.',
+        action: isScored ? 'See results' : 'Wait for the score',
+        cancel: 'Look at my work'
+    });
+    if (wantsResults) {
+        window.location.href = `/results?id=${examId}`;
+        return;
     }
-}); 
+    openEnvironment();
+    $('questionContent').focus({ focusVisible: false });
+}
+
+// --- Question ---
+
+function showQuestion(id) {
+    currentId = id;
+    const question = current();
+    const index = questions.indexOf(question);
+    QuestionService.renderQuestion($('questionContent'), question, practice ? info.name : question.title);
+    window.ckbUi.addCopyButtons($('questionContent'), copyToRemoteDesktop);
+    
+    $('questionDropdown').textContent = `Question ${question.id} of ${questions.length}`;
+    $('prevBtn').disabled = index === 0;
+    $('nextBtn').disabled = index === questions.length - 1;
+    const isLast = !practice && index === questions.length - 1;
+    $('nextQuestionBtn').hidden = isLast && isReview;
+    $('nextQuestionBtn').textContent = isLast ? 'End exam' : practice ? 'Next question' : 'Next';
+    $('solutionBtn').textContent = 'Solution';
+    $('solutionBtn').setAttribute('aria-expanded', 'false');
+    renderFlag();
+    renderResult();
+    renderList();
+    saveState();
+}
+
+function move(offset) {
+    const next = questions[questions.findIndex(question => question.id === currentId) + offset];
+    if (next) showQuestion(next.id);
+}
+
+function renderList() {
+    QuestionService.renderQuestionList(questions, $('questionDropdownMenu'), currentId, showQuestion);
+}
+
+function renderFlag() {
+    const { flagged } = current();
+    $('flagQuestionBtn').setAttribute('aria-pressed', flagged);
+    $('flagQuestionText').textContent = flagged ? 'Flagged' : 'Flag';
+}
+
+// The result of the last check. A solved practice question also says what comes next.
+function renderResult() {
+    const question = current();
+    let next = null;
+    if (practice && nextPractice && QuestionService.isSolved(question)) {
+        next = el('div', 'check-next');
+        const button = el('button', 'btn btn-primary btn-sm', 'Open the next question');
+        button.type = 'button';
+        button.addEventListener('click', openNextPractice);
+        next.append(el('p', '', `Next: ${nextPractice.title}`), button);
+    }
+    QuestionService.renderCheckState(question, next);
+}
+
+// Scroll only the question. scrollIntoView would also move the panels around it.
+function reveal(node, isAtTop) {
+    const content = $('questionContent');
+    const box = node.getBoundingClientRect();
+    const view = content.getBoundingClientRect();
+    const margin = 14;
+    if (isAtTop || box.top < view.top || box.height > view.height - 2 * margin) {
+        content.scrollTop += box.top - view.top - margin;
+    } else if (box.bottom > view.bottom - margin) {
+        content.scrollTop += box.bottom - view.bottom + margin;
+    }
+}
+
+async function checkQuestion() {
+    const question = current();
+    if (question.checking) return;
+    
+    // The user may move to another question while the check is running
+    const renderIfCurrent = () => {
+        if (question.id !== currentId) return;
+        renderResult();
+        reveal($('checkResultContainer'));
+    };
+    
+    question.checking = true;
+    question.checkError = null;
+    question.dailyNote = '';
+    $('checkStatus').textContent = 'Checking your answer';
+    renderIfCurrent();
+    try {
+        const result = await ExamApi.evaluateQuestion(examId, question.id, practice?.id);
+        question.checkResult = result;
+        if (result.record) window.ckbProgress.saveCheck(result.record);
+        if (QuestionService.isSolved(question)) {
+            if (practice) window.ckbProgress.markSolved(practice.id);
+            // Not awaited, the result of the check doesn't wait for it
+            addDailyNote(question);
+        }
+    } catch (error) {
+        console.error('Error checking the question:', error);
+        if (error.status === 404) {
+            leaveClosed();
+            return;
+        }
+        question.checkError = error.message;
+    }
+    question.checking = false;
+    renderIfCurrent();
+    renderList();
+    saveState();
+    const message = QuestionService.describeResult(question);
+    if (question.id === currentId) $('checkStatus').textContent = message;
+    else UiUtils.showToast(`Question ${question.id}: ${message}`);
+}
+
+// Tell when the checked question completed today's challenge
+async function addDailyNote(question) {
+    const result = question.checkResult;
+    const id = practice ? practice.id : `${info.id}-${question.id}`;
+    try {
+        const daily = await window.ckbDaily.load();
+        // The question may have been checked again in the meantime
+        if (daily.question.id !== id || !daily.completed.has(daily.today) || question.checkResult !== result || question.checking) return;
+        question.dailyNote = `Daily challenge completed. ${window.ckbDaily.formatStreak(daily.streak)}.`;
+        if (question.id === currentId) QuestionService.renderDailyNote(question);
+    } catch (error) {
+        console.error('Error loading the daily challenge:', error);
+    }
+}
+
+async function toggleSolution() {
+    const container = $('solutionContainer');
+    if (container.hidden && !container.childElementCount) {
+        const id = currentId;
+        try {
+            const solution = isReview ? answers.find(answer => answer.id === id)?.body : await ExamApi.fetchSolution(practice.id);
+            container.replaceChildren(el('h2', '', 'Solution'), window.ckbMarkdown(solution || 'This question has no written solution yet.'));
+            window.ckbUi.addCopyButtons(container, copyToRemoteDesktop);
+        } catch (error) {
+            console.error('Error loading the solution:', error);
+            tell({ title: 'The solution could not be loaded', text: 'Please try again in a moment.' });
+            return;
+        }
+    }
+    container.hidden = !container.hidden;
+    $('solutionBtn').textContent = container.hidden ? 'Solution' : 'Hide solution';
+    $('solutionBtn').setAttribute('aria-expanded', !container.hidden);
+    if (!container.hidden) reveal(container, true);
+}
+
+$('prevBtn').addEventListener('click', () => move(-1));
+$('nextBtn').addEventListener('click', () => move(1));
+$('nextQuestionBtn').addEventListener('click', () => {
+    if (practice) openNextPractice();
+    else if (currentId === questions[questions.length - 1].id) confirmEnd();
+    else move(1);
+});
+$('flagQuestionBtn').addEventListener('click', () => {
+    current().flagged = !current().flagged;
+    renderFlag();
+    renderList();
+    saveState();
+});
+$('checkQuestionBtn').addEventListener('click', checkQuestion);
+$('solutionBtn').addEventListener('click', toggleSolution);
+setupCodeCopy($('questionContent'));
+
+// --- Environment ---
+
+const view = {
+    // The desktop is of no use on a small screen
+    environment: narrow.matches ? 'terminal' : readSetting(VIEW_KEY) || 'desktop',
+    isQuestion: true, // Small screens show the question or the environment, not both
+    isOpen: false,
+    hasDesktop: false
+};
+
+function openEnvironment() {
+    view.isOpen = true;
+    updateView();
+}
+
+function updateView() {
+    document.body.dataset.view = view.environment;
+    document.body.classList.toggle('shows-question', view.isQuestion);
+    const shown = narrow.matches && view.isQuestion ? 'question' : view.environment;
+    document.querySelectorAll('#viewSwitch button').forEach(button => {
+        button.setAttribute('aria-pressed', button.dataset.view === shown);
+    });
+    if (!view.isOpen || shown === 'question') return;
+    if (view.environment === 'desktop') {
+        if (!view.hasDesktop) connectDesktop();
+    } else if (!Terminal.isOpen()) {
+        Terminal.openTerminal($('terminal'), {
+            showStatus: (message, type) => UiUtils.showConnectionStatus($('sshConnectionStatus'), message, type),
+            onLeave: focusQuestion
+        });
+    }
+}
+
+function connectDesktop() {
+    view.hasDesktop = true;
+    connectToRemoteDesktop($('vnc-frame'), (message, type) => UiUtils.showConnectionStatus($('connectionStatus'), message, type));
+}
+
+function showView(name) {
+    view.isQuestion = name === 'question';
+    if (!view.isQuestion) {
+        view.environment = name;
+        if (!narrow.matches) saveSetting(VIEW_KEY, name);
+    }
+    updateView();
+    if (view.isQuestion || !view.isOpen) return;
+    focusEnvironment();
+    if (name === 'terminal' && !narrow.matches && !practice && !isReview && !readSetting(NOTE_KEY)) {
+        saveSetting(NOTE_KEY, 'shown');
+        UiUtils.showToast('The real exam only has the desktop. This terminal is here because it is quicker to practice with.');
+    }
+}
+
+function focusEnvironment() {
+    if (view.environment === 'terminal') Terminal.focusTerminal();
+    else $('vnc-frame').focus();
+}
+
+function focusQuestion() {
+    if (narrow.matches) showView('question');
+    $('questionContent').focus({ focusVisible: true });
+}
+
+$('viewSwitch').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button) showView(button.dataset.view);
+});
+narrow.addEventListener('change', updateView);
+updateView();
+
+document.addEventListener('keydown', event => {
+    if (!event.ctrlKey || !event.shiftKey || !view.isOpen || document.querySelector('dialog[open]')) return;
+    if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        showView(view.environment);
+    } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        focusQuestion();
+    }
+});
+
+// --- Menu ---
+
+// In the header on wide screens, or else in the menu
+const fullscreenButtons = [$('fullscreenBtn'), $('fullscreenMenuBtn')];
+fullscreenButtons.forEach(button => button.addEventListener('click', () => {
+    if (UiUtils.isFullscreen()) UiUtils.exitFullscreen();
+    else UiUtils.requestFullscreen(document.documentElement);
+}));
+['fullscreenchange', 'webkitfullscreenchange'].forEach(name => document.addEventListener(name, () => {
+    fullscreenButtons.forEach(button => { button.textContent = UiUtils.isFullscreen() ? 'Leave full screen' : 'Full screen'; });
+}));
+$('fullscreenPanelBtn').addEventListener('click', () => {
+    showView('desktop');
+    UiUtils.requestFullscreen($('desktopContainer'));
+});
+$('reconnectVncBtn').addEventListener('click', () => {
+    showView('desktop');
+    connectDesktop();
+});
+$('resetPanelsBtn').addEventListener('click', () => window.ckbPanels.reset());
+
+$('terminateSessionBtn').addEventListener('click', async () => {
+    const isSure = await ask({
+        title: 'Delete this session?',
+        text: practice
+            ? 'The cluster and everything you did on it are deleted. What you solved stays solved.\nTo practice something else, choose All questions instead. Another question on this cluster opens much faster than on a new one.'
+            : isReview
+                ? 'The environment and the details of your result are deleted. Your score stays in your history.'
+                : 'The environment and everything you did in it are deleted, and you get no score.\nIf you want a score, choose End exam instead.',
+        action: 'Delete session',
+        danger: true
+    });
+    if (!isSure) return;
+    showLoader('Deleting the session...');
+    try {
+        await ExamApi.terminateSession(examId);
+        TimerService.stopTimer();
+        ExamState.clearState();
+        window.location.href = practice ? '/practice' : '/';
+    } catch (error) {
+        console.error('Error deleting the session:', error);
+        hideLoader();
+        tell({ title: 'The session could not be deleted', text: 'Please try again in a moment.' });
+    }
+});
+
+// Everything is here, so the hint in exam.html isn't needed
+clearTimeout(window.ckbLoadTimer);
+$('loadAgainBtn').hidden = true;
+load();

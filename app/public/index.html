@@ -37,14 +37,11 @@
         </div>
     </header>
 
-    <!-- Shown when an exam session already exists -->
+    <!-- Filled by session.js when a session is open -->
     <aside class="session-bar" id="sessionBar" aria-label="Current session" hidden>
         <div class="wrap">
-            <p><span id="sessionState"></span> <strong id="sessionName"></strong></p>
-            <div class="session-actions">
-                <a class="btn btn-secondary btn-sm" id="sessionOpen">Open exam</a>
-                <a class="btn btn-primary btn-sm" id="sessionResults" hidden>View results</a>
-            </div>
+            <p><span id="sessionState"></span> <strong id="sessionName"></strong> <span class="session-note" id="sessionNote"></span></p>
+            <div class="session-actions" id="sessionActions"></div>
         </div>
     </aside>
 
@@ -101,7 +98,8 @@
                     <input type="search" id="examSearch" placeholder="Search by topic, like networking" aria-label="Search exams">
                 </div>
                 <div class="chips" id="categoryChips" role="group" aria-label="Filter by certification"></div>
-                <div class="exam-grid" id="examGrid" aria-live="polite">
+                <p class="visually-hidden" id="examCount" role="status"></p>
+                <div class="exam-grid" id="examGrid">
                     <p class="grid-note">Loading exams...</p>
                 </div>
             </div>
@@ -129,36 +127,35 @@
     </footer>
 
     <!-- Exam details -->
-    <div class="modal fade" id="examModal" tabindex="-1" aria-labelledby="examModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" id="examModalContent">
-                <div class="exam-cover">
-                    <span class="exam-code" id="examModalCode"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <h2 id="examModalTitle"></h2>
-                    <p id="examModalDescription"></p>
-                    <dl class="exam-facts">
-                        <div><dt>Time</dt><dd id="examModalTime"></dd></div>
-                        <div><dt>Difficulty</dt><dd id="examModalDifficulty"></dd></div>
-                        <div><dt>Setup</dt><dd id="examModalSetup"></dd></div>
-                    </dl>
-                    <label class="time-option">
-                        <input type="checkbox" id="noTimeLimit">
-                        <span><strong>No time limit</strong> There is no clock, and the exam ends only when you end it.</span>
-                    </label>
-                    <div class="modal-actions">
-                        <button type="button" class="btn btn-primary" id="startExamBtn">Start exam</button>
-                        <button type="button" class="btn btn-secondary" id="shareExamBtn">Share</button>
-                    </div>
-                    <p class="fine-print">By starting, you accept the <a href="https://github.com/butteeer/CK-B/blob/master/docs/PRIVACY_POLICY.md" target="_blank" rel="noopener">privacy policy</a>.</p>
-                </div>
-            </div>
+    <dialog class="ckb-dialog exam-dialog" id="examDialog" aria-labelledby="examTitle">
+        <div class="exam-cover">
+            <span class="exam-code" id="examCode"></span>
+            <button type="button" class="dialog-close" id="closeExamBtn" aria-label="Close">×</button>
         </div>
-    </div>
+        <div class="exam-dialog-body">
+            <h2 id="examTitle" tabindex="-1" autofocus></h2>
+            <p id="examDescription"></p>
+            <p class="phone-note" id="phoneNote" hidden><strong>You need a computer for this exam</strong> The terminal and the desktop are too small on a phone. Send the link to your computer and start it there.</p>
+            <dl class="exam-facts">
+                <div><dt>Questions</dt><dd id="examQuestions"></dd></div>
+                <div><dt>Time</dt><dd id="examTime"></dd></div>
+                <div><dt>Difficulty</dt><dd id="examDifficulty"></dd></div>
+                <div><dt>Setup</dt><dd id="examSetup"></dd></div>
+            </dl>
+            <p class="exam-history" id="examHistory" hidden></p>
+            <label class="time-option">
+                <input type="checkbox" id="noTimeLimit">
+                <span><strong>No time limit</strong> There is no clock, and the exam ends only when you end it.</span>
+            </label>
+            <div class="dialog-actions" id="examActions">
+                <button type="button" class="btn btn-primary" id="startExamBtn">Start exam</button>
+                <button type="button" class="btn btn-secondary" id="shareExamBtn">Share</button>
+            </div>
+            <p class="fine-print">The clock starts when the environment is ready and you say so. By starting, you accept the <a href="https://github.com/butteeer/CK-B/blob/master/docs/PRIVACY_POLICY.md" target="_blank" rel="noopener">privacy policy</a>.</p>
+        </div>
+    </dialog>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/ui.js"></script>
     <script src="/js/account.js"></script>
     <script src="/js/progress.js"></script>
     <script src="/js/daily.js"></script>

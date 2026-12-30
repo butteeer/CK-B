@@ -8,15 +8,21 @@ window.ckbMarkdown = function(markdown) {
     let list = null;
     
     function appendInline(parent, text) {
-        text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).forEach(part => {
+        text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/).forEach(part => {
+            const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
             const isCode = /^`[^`]+`$/.test(part);
             const isBold = /^\*\*[^*]+\*\*$/.test(part);
-            if (!isCode && !isBold) {
+            if (!link && !isCode && !isBold) {
                 parent.append(part);
                 return;
             }
-            const node = document.createElement(isCode ? 'code' : 'strong');
-            node.textContent = isCode ? part.slice(1, -1) : part.slice(2, -2);
+            const node = document.createElement(link ? 'a' : isCode ? 'code' : 'strong');
+            node.textContent = link ? link[1] : isCode ? part.slice(1, -1) : part.slice(2, -2);
+            if (link) {
+                node.href = link[2];
+                node.target = '_blank';
+                node.rel = 'noopener';
+            }
             parent.append(node);
         });
     }
@@ -27,13 +33,27 @@ window.ckbMarkdown = function(markdown) {
         parent.append(node);
     }
     
-    // Odd parts are the insides of ``` fences
-    markdown.split(/^```.*\n([\s\S]*?)^```[ \t]*$/m).forEach((part, index) => {
-        if (index % 2 === 1) {
+    function appendItem(tag, text, number) {
+        if (!list || list.localName !== tag) {
+            list = document.createElement(tag);
+            // A numbered list goes on after the code between its steps
+            if (number > 1) list.start = number;
+            fragment.append(list);
+        }
+        appendBlock(list, 'li', text);
+    }
+    
+    // Of every three parts, the second is the space before a ``` fence and the third its inside
+    markdown.replace(/\r/g, '').split(/^([ \t]*)```.*\n([\s\S]*?)^[ \t]*```[ \t]*$/m).forEach((part, index) => {
+        if (index % 3 === 1) return;
+        if (index % 3 === 2) {
             list = null;
             const pre = document.createElement('pre');
             const code = document.createElement('code');
-            code.textContent = part.trimEnd();
+            // Code inside a list is indented as a whole
+            const lines = part.trimEnd().split('\n');
+            const indent = Math.min(...lines.filter(line => line.trim()).map(line => line.search(/\S/)));
+            code.textContent = lines.map(line => line.slice(Number.isFinite(indent) ? indent : 0)).join('\n');
             pre.append(code);
             fragment.append(pre);
             return;
@@ -42,18 +62,34 @@ window.ckbMarkdown = function(markdown) {
             const text = line.trim();
             const heading = text.match(/^#{1,6}\s+(.*)$/);
             const item = text.match(/^[-*]\s+(.*)$/);
+            const step = text.match(/^(\d+)[.)]\s+(.*)$/);
             if (item) {
-                if (!list) {
-                    list = document.createElement('ul');
-                    fragment.append(list);
-                }
-                appendBlock(list, 'li', item[1]);
+                appendItem('ul', item[1]);
                 return;
             }
+            if (step) {
+                appendItem('ol', step[2], Number(step[1]));
+                return;
+            }
+            // Blank lines between the items of a list don't end it
+            if (!text) return;
             list = null;
             if (heading) appendBlock(fragment, 'h3', heading[1]);
-            else if (text) appendBlock(fragment, 'p', text);
+            else appendBlock(fragment, 'p', text);
         });
     });
     return fragment;
+};
+
+/**
+ * Split the answers of an exam into one part per question, like the server does
+ * @returns {Array<Object>} [{ id, title, body }]
+ */
+window.ckbSplitAnswers = function(markdown) {
+    const parts = markdown.replace(/\r/g, '').split(/^## Question (\d+)[ \t]*[:.-]?[ \t]*(.*)$/m);
+    const answers = [];
+    for (let index = 1; index < parts.length; index += 3) {
+        answers.push({ id: parts[index], title: parts[index + 1].trim(), body: parts[index + 2].trim() });
+    }
+    return answers;
 };

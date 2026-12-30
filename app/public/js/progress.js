@@ -7,6 +7,7 @@ window.ckbProgress = (function() {
     const OLD_KEY = 'ckb_solved_questions'; // A list of question IDs, from before dates and scores were saved
     const MAX_CHECKS = 1000;
     let accountSolved = null;
+    let accountExams = null;
     
     function readItem(key) {
         try {
@@ -71,12 +72,31 @@ window.ckbProgress = (function() {
 
     return {
         // Wait for this before using the functions below
-        ready: window.ckbAccount.ready.then(({ user, solved }) => {
-            if (user) accountSolved = new Set(solved);
+        ready: window.ckbAccount.ready.then(({ user, solved, exams }) => {
+            if (!user) return;
+            accountSolved = new Set(solved);
+            accountExams = exams || [];
         }),
         solved: read,
         /** The checked answers that are only saved in this browser: [{ at, id, score, possible }] */
         checksInBrowser: () => readBrowser().checks,
+        /** Finished exams, the oldest first: [{ name, category, at, percent }] */
+        exams: () => accountExams || Object.values(readBrowser().exams).sort((a, b) => String(a.at).localeCompare(String(b.at))),
+        /**
+         * The question that was checked last
+         * @returns {Promise<Object|null>} { id, isSolved }
+         */
+        async last() {
+            const { user } = await window.ckbAccount.ready;
+            let checks = readBrowser().checks;
+            if (user) {
+                const response = await fetch('/facilitator/api/v1/account/profile');
+                if (!response.ok) throw new Error(`Status ${response.status}`);
+                checks = (await response.json()).recent.filter(({ type }) => type === 'check').reverse();
+            }
+            const check = checks[checks.length - 1];
+            return check ? { id: check.id, isSolved: read().has(check.id) } : null;
+        },
         isSaved: () => accountSolved !== null,
         // For results that the server already saved in the account
         markSolved(id) {
@@ -131,14 +151,18 @@ window.ckbProgress = (function() {
         },
         clearBrowser,
         
-        // The question to continue with: the next unsolved one of the same
-        // certification, or else any other unsolved one
+        // The question to continue with: the next unsolved one of the same certification
+        // and topic, or else of the same certification, or else any other unsolved one
         next(questions, currentId) {
             const solved = read();
             const index = questions.findIndex(question => question.id === currentId);
+            const current = questions[index];
             const rest = [...questions.slice(index + 1), ...questions.slice(0, Math.max(index, 0))]
                 .filter(question => !solved.has(question.id));
-            return rest.find(question => question.category === questions[index]?.category) || rest[0];
+            const isSame = (question, ...names) => names.every(name => question[name] === current?.[name]);
+            return rest.find(question => isSame(question, 'category', 'topic'))
+                || rest.find(question => isSame(question, 'category'))
+                || rest[0];
         }
     };
 })();

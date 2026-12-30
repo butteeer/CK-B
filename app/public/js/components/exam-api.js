@@ -3,128 +3,86 @@
  * Handles all API interactions for the exam functionality
  */
 
-// Function to get exam ID from URL
-function getExamId() {
-    // Extract exam ID from URL parameters
-    const urlParams = new URLSearchParams(window.location.search);
-    const examId = urlParams.get('id');
-    
-    if (!examId) {
-        console.error('No exam ID found in URL');
-        alert('Error: No exam ID provided. Please return to the dashboard.');
-        // redirect to dashboard
-        window.location.href = '/';
-    }
-    
-    return examId;
-}
+const API = '/facilitator/api/v1';
 
-// Function to check exam status
-function checkExamStatus(examId) {
-    return fetch(`/facilitator/api/v1/exams/${examId}/status`)
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            return data.status || null;
-        });
-}
-
-// Function to fetch exam data
-function fetchExamData(examId) {
-    const apiUrl = `/facilitator/api/v1/exams/${examId}/questions`;
-    
-    return fetch(apiUrl)
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            return data;
-        })
-        .catch(error => {
-            console.error('Error loading exam questions:', error);
-            throw error; // Re-throw to be handled by the calling function
-        });
-}
-
-// Function to fetch current exam information
-function fetchCurrentExamInfo() {
-    return fetch('/facilitator/api/v1/exams/current')
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            return data;
-        });
-}
-
-// Function to evaluate exam
-function evaluateExam(examId) {
-    return fetch(`/facilitator/api/v1/exams/${examId}/evaluate`, {
+/** Send a request and read the JSON answer. Errors carry the status of the response. */
+async function request(path, body) {
+    const response = await fetch(`${API}${path}`, body === undefined ? {} : {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        }
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-        return response.json();
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
     });
+    // Error pages from the proxy are not JSON
+    const data = await response.json().catch(() => null);
+    if (!response.ok || data === null) {
+        const error = new Error(data?.message || `Status ${response.status}`);
+        error.status = response.status;
+        error.isExplained = Boolean(data?.message);
+        throw error;
+    }
+    return data;
 }
 
-// Function to evaluate a single question without ending the exam
-function evaluateQuestion(examId, questionId) {
-    return fetch(`/facilitator/api/v1/exams/${examId}/questions/${encodeURIComponent(questionId)}/evaluate`, {
-        method: 'POST'
-    })
-    .then(async response => {
-        // Error pages from the proxy are not JSON
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-            throw new Error(data.message || 'The question could not be checked. Please try again.');
-        }
-        return data;
-    });
+// Function to get exam ID from URL
+const getExamId = () => new URLSearchParams(window.location.search).get('id');
+
+const checkExamStatus = async examId => (await request(`/exams/${examId}/status`)).status;
+const fetchExamData = examId => request(`/exams/${examId}/questions`);
+const fetchCurrentExamInfo = () => request('/exams/current');
+const fetchExamResult = async examId => (await request(`/exams/${examId}/result`)).data;
+const evaluateExam = examId => request(`/exams/${examId}/evaluate`, {});
+const fetchPracticeQuestions = () => request('/practice/questions');
+
+// Function to delete a session. One that is already gone is fine too.
+async function terminateSession(examId) {
+    try {
+        await request(`/exams/${examId}/terminate`, {});
+    } catch (error) {
+        if (error.status !== 404) throw error;
+    }
 }
 
-// Function to list all practice questions
-function fetchPracticeQuestions() {
-    return fetch('/facilitator/api/v1/practice/questions').then(response => {
-        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
-        return response.json();
-    });
+// Another tab can open a different practice question in the same session. The server only
+// knows its number, which can be the same, so it would check or replace the wrong one.
+async function requirePractice(examId, practiceId) {
+    const { id, info } = await fetchCurrentExamInfo();
+    if (id === examId && info?.practice?.id === practiceId) return;
+    const error = new Error('The question is not open anymore');
+    error.status = 404;
+    throw error;
+}
+
+// Function to evaluate a single question without ending the exam.
+// practiceId is only needed for a practice question.
+async function evaluateQuestion(examId, questionId, practiceId) {
+    try {
+        if (practiceId) await requirePractice(examId, practiceId);
+        return await request(`/exams/${examId}/questions/${encodeURIComponent(questionId)}/evaluate`, {});
+    } catch (error) {
+        if (!error.isExplained) error.message = 'Your answer could not be checked. Please try again in a moment.';
+        throw error;
+    }
 }
 
 // Function to get the solution of a practice question as Markdown
-function fetchSolution(practiceId) {
-    return fetch(`/facilitator/api/v1/practice/questions/${encodeURIComponent(practiceId)}/solution`).then(async response => {
-        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
-        return (await response.json()).solution;
-    });
+const fetchSolution = async practiceId => (await request(`/practice/questions/${encodeURIComponent(practiceId)}/solution`)).solution;
+
+// Function to get the solutions of all questions of an exam as one Markdown text
+async function fetchAnswers(examId) {
+    const response = await fetch(`${API}/exams/${examId}/answers`);
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    return response.text();
 }
 
-// Function to prepare another practice question on the same cluster.
-// Resolves when the environment is ready.
-async function changePracticeQuestion(examId, practiceId) {
-    const response = await fetch(`/facilitator/api/v1/practice/${examId}/question`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ questionId: practiceId })
-    });
-    if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || 'The question could not be prepared. Please try again.');
+// Function to prepare another practice question on the same cluster, in the place of
+// the open one. Resolves when the environment is ready.
+async function changePracticeQuestion(examId, openId, practiceId) {
+    try {
+        await requirePractice(examId, openId);
+        await request(`/practice/${examId}/question`, { questionId: practiceId });
+    } catch (error) {
+        if (!error.isExplained) error.message = 'The question could not be prepared. Please try again.';
+        throw error;
     }
     while (true) {
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -132,93 +90,42 @@ async function changePracticeQuestion(examId, practiceId) {
         const status = await checkExamStatus(examId).catch(() => null);
         if (status === 'READY') return;
         if (status === 'PREPARATION_FAILED') {
-            throw new Error('The environment could not be prepared. End this session and start the question again.');
+            const error = new Error('Something went wrong while the environment was prepared. You can try it again at the top of the next page.');
+            error.isFinal = true;
+            throw error;
         }
     }
 }
 
-// Function to terminate session
-function terminateSession(examId) {
-    return fetch(`/facilitator/api/v1/exams/${examId}/terminate`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        }
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-        return response.json();
-    });
-}
-
 // Function to get VNC info
-function getVncInfo() {
-    return fetch('/api/vnc-info')
-        .then(response => response.json())
-        .catch(error => {
-            console.error('Error fetching VNC info:', error);
-            throw error;
-        });
+async function getVncInfo() {
+    const response = await fetch('/api/vnc-info');
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    return response.json();
 }
 
-// Function to track exam events
-function trackExamEvent(examId, events) {
-    return fetch(`/facilitator/api/v1/exams/${examId}/events`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ events })
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-        return response.json();
-    })
-    .catch(error => {
-        console.error('Error tracking exam event:', error);
-        // Don't throw error to avoid disrupting exam flow
-        // But still log it for debugging
-    });
+// Function to track exam events. The exam goes on when it fails.
+async function trackExamEvent(examId, events) {
+    try {
+        await request(`/exams/${examId}/events`, { events });
+    } catch (error) {
+        console.error('Error tracking an exam event:', error);
+    }
 }
 
-// Function to submit user feedback
-function submitFeedback(examId, feedbackData) {
-    return fetch(`/facilitator/api/v1/exams/metrics/${examId}`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(feedbackData)
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-        return response.json();
-    })
-    .catch(error => {
-        console.error('Error submitting feedback:', error);
-        throw error; // Re-throw to be handled by the calling function
-    });
-}
-
-// Export the API functions
 export {
     getExamId,
     checkExamStatus,
     fetchExamData,
     fetchCurrentExamInfo,
+    fetchExamResult,
     evaluateExam,
     evaluateQuestion,
     fetchPracticeQuestions,
     fetchSolution,
+    fetchAnswers,
     changePracticeQuestion,
     terminateSession,
     getVncInfo,
-    trackExamEvent,
-    submitFeedback
-}; 
+    trackExamEvent
+};

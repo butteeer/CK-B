@@ -1,341 +1,129 @@
-document.addEventListener('DOMContentLoaded', function() {
-    // DOM elements
-    const pageLoader = document.getElementById('pageLoader');
-    const errorMessage = document.getElementById('errorMessage');
-    const errorText = document.getElementById('errorText');
-    const retryButton = document.getElementById('retryButton');
-    const resultsContent = document.getElementById('resultsContent');
-    const examIdElement = document.getElementById('examId');
-    const completedAtElement = document.getElementById('completedAt');
-    const totalScoreElement = document.getElementById('totalScore');
-    const totalPossibleScoreElement = document.getElementById('totalPossibleScore');
-    const rankTextElement = document.getElementById('rankText');
-    const rankBadgeElement = document.getElementById('rankBadge');
-    const questionsContainer = document.getElementById('questionsContainer');
-    const dashboardBtn = document.getElementById('dashboardBtn');
-    const reEvaluateBtn = document.getElementById('reEvaluateBtn');
-    const currentExamBtn = document.getElementById('currentExamBtn');
-    const terminateBtn = document.getElementById('terminateBtn');
-    const viewAnswersBtn = document.getElementById('viewAnswersBtn');
-    const shareResultBtn = document.getElementById('shareResultBtn');
-    const examNameElement = document.getElementById('examName');
-    const questionMap = document.getElementById('questionMap');
+/**
+ * Results page: waits for the evaluation, then shows the score and what to improve
+ */
+(function() {
+    const API = '/facilitator/api/v1';
+    const POLL_MS = 2000;
+    const SLOW_MS = 5 * 60 * 1000;
     
-    // Configuration for polling
-    const POLLING_INTERVAL = 2000; // 5 seconds
-    const MAX_POLLING_TIME = 100000; // 10 minutes (600 seconds)
-    let pollingStartTime = 0;
-    let pollingTimer = null;
-    let currentExamId = null; // Store the current exam ID
+    const $ = id => document.getElementById(id);
+    const { el, count, ask } = window.ckbUi;
+    const examId = new URLSearchParams(window.location.search).get('id');
     
-    // Add DOM elements for modal
-    const terminateModal = document.getElementById('terminateModal');
-    const closeModalBtn = document.getElementById('closeModalBtn');
-    const cancelTerminateBtn = document.getElementById('cancelTerminateBtn');
-    const confirmTerminateBtn = document.getElementById('confirmTerminateBtn');
+    let retry = load;
+    let examName = 'Exam results';
     
-    // Add event listeners for action buttons
-    dashboardBtn.addEventListener('click', function() {
-        window.location.href = '/';
-    });
+    // --- Loading ---
     
-    currentExamBtn.addEventListener('click', () => {
-        if (currentExamId) {
-            window.open(`/exam.html?id=${currentExamId}`, '_blank');
-        } else {
-            showError('No exam ID available for redirection.');
+    function show(id) {
+        ['pageLoader', 'errorMessage', 'resultsContent'].forEach(other => { $(other).hidden = other !== id; });
+    }
+    
+    function showLoader(title, isEvaluation) {
+        $('loaderTitle').textContent = title;
+        $('evaluationInfo').hidden = !isEvaluation;
+        show('pageLoader');
+    }
+    
+    function showError(title, text, action = 'Try again', onAction = load) {
+        document.title = 'Exam results | CK-B';
+        $('errorTitle').textContent = title;
+        $('errorText').textContent = text;
+        $('retryButton').textContent = action;
+        $('retryButton').hidden = !action;
+        retry = onAction;
+        show('errorMessage');
+    }
+    
+    async function get(path, read = response => response.json()) {
+        const response = await fetch(`${API}${path}`);
+        if (!response.ok) {
+            const error = new Error(`Status ${response.status}`);
+            error.status = response.status;
+            throw error;
         }
-    });
+        return read(response);
+    }
     
-    viewAnswersBtn.addEventListener('click', () => {
-        if (currentExamId) {
-            window.open(`/answers.html?id=${currentExamId}`, '_blank');
-        } else {
-            showError('No exam ID available for viewing answers.');
-        }
-    });
-    
-    reEvaluateBtn.addEventListener('click', function() {
-        if (currentExamId) {
-            // Disable the button while re-evaluating
-            reEvaluateBtn.disabled = true;
-            reEvaluateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Evaluating...';
-            
-            // Call the API to re-evaluate the exam
-            initiateReEvaluation(currentExamId);
-        } else {
-            showError('No exam ID available for re-evaluation.');
-        }
-    });
-    
-    terminateBtn.addEventListener('click', function() {
-        if (!currentExamId) {
-            showError('No exam ID available for termination.');
+    async function load() {
+        if (!examId) {
+            showError('No exam chosen', 'Open the results from the exam itself, or from the bar at the top of the home page.', null);
             return;
         }
-        
-        // Show modal instead of confirm dialog
-        terminateModal.style.display = 'flex';
-    });
-    
-    // Close modal when clicking the close button
-    closeModalBtn.addEventListener('click', function() {
-        terminateModal.style.display = 'none';
-    });
-    
-    // Close modal when clicking the cancel button
-    cancelTerminateBtn.addEventListener('click', function() {
-        terminateModal.style.display = 'none';
-    });
-    
-    // Handle confirm termination
-    confirmTerminateBtn.addEventListener('click', function() {
-        // Disable the button while terminating
-        confirmTerminateBtn.disabled = true;
-        confirmTerminateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Terminating...';
-        
-        // Call the API to terminate the session
-        fetch(`/facilitator/api/v1/exams/${currentExamId}/terminate`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            console.log('Session terminated:', data);
-            // Redirect to dashboard after successful termination
-            window.location.href = '/';
-        })
-        .catch(error => {
-            console.error('Error terminating session:', error);
-            confirmTerminateBtn.disabled = false;
-            confirmTerminateBtn.innerHTML = '<i class="fas fa-power-off me-2"></i>Terminate Session';
-            terminateModal.style.display = 'none';
-            showError('Failed to terminate session: ' + error.message);
-        });
-    });
-    
-    // Close modal when clicking outside of it
-    window.addEventListener('click', function(event) {
-        if (event.target === terminateModal) {
-            terminateModal.style.display = 'none';
-        }
-    });
-    
-    // Function to initiate re-evaluation
-    function initiateReEvaluation(examId) {
-        // Hide results and show loading
-        resultsContent.style.display = 'none';
-        pageLoader.style.display = 'flex';
-        
-        // Update loader message
-        updateLoaderMessage('Re-evaluation in progress...');
-        
-        fetch(`/facilitator/api/v1/exams/${examId}/evaluate`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        })
-        .then(response => {
-            if (!response.ok) {
-                throw new Error(`HTTP error! Status: ${response.status}`);
-            }
-            return response.json();
-        })
-        .then(data => {
-            console.log('Re-evaluation started:', data);
-            
-            // Start polling for results
-            startPolling(examId);
-        })
-        .catch(error => {
-            console.error('Error starting re-evaluation:', error);
-            reEvaluateBtn.disabled = false;
-            reEvaluateBtn.innerHTML = 'Re-evaluate exam';
-            showError('Failed to start re-evaluation: ' + error.message);
-        });
-    }
-    
-    // Get exam ID from URL
-    function getExamId() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const examId = urlParams.get('id');
-        
-        if (!examId) {
-            showError('No exam ID provided. Please return to the dashboard.');
-            return null;
-        }
-        
-        currentExamId = examId; // Store the exam ID for later use
-        return examId;
-    }
-    
-    // Format date for display
-    function formatDate(dateString) {
-        const options = { 
-            year: 'numeric', 
-            month: 'short', 
-            day: 'numeric', 
-            hour: '2-digit', 
-            minute: '2-digit' 
-        };
-        return new Date(dateString).toLocaleDateString(undefined, options);
-    }
-    
-    // Show error message
-    function showError(message) {
-        pageLoader.style.display = 'none';
-        errorText.textContent = message;
-        errorMessage.style.display = 'block';
-        resultsContent.style.display = 'none';
-    }
-    
-    // Update loader message
-    function updateLoaderMessage(message) {
-        const loaderMessage = document.getElementById('loaderMessage');
-        if (loaderMessage) {
-            loaderMessage.textContent = message;
-        }
-    }
-    
-    // Start polling for exam results
-    function startPolling(examId) {
-        // Save the start time for tracking elapsed time
-        pollingStartTime = Date.now();
-        
-        // Update UI to show evaluation in progress
-        updateLoaderMessage('Evaluation in progress... (typically takes 2-3 minutes)');
-        
-        // Start polling for status changes
-        pollingTimer = setInterval(() => {
-            checkExamStatus(examId);
-        }, POLLING_INTERVAL);
-    }
-    
-    // Stop polling
-    function stopPolling() {
-        if (pollingTimer) {
-            clearInterval(pollingTimer);
-            pollingTimer = null;
-        }
-    }
-    
-    // Update progress indicator
-    function updateProgressIndicator(elapsedSeconds) {
-        // Simplified - just show static message
-        updateLoaderMessage('Evaluation in progress... (typically takes 2-3 minutes)');
-    }
-    
-    // Check exam status (for polling)
-    function checkExamStatus(examId) {
-        // Check if we've exceeded maximum polling time
-        if (Date.now() - pollingStartTime > MAX_POLLING_TIME) {
-            stopPolling();
-            showError('Exam evaluation is taking longer than expected. Please try again later.');
-            return;
-        }
-        
-        // Calculate elapsed time for tracking only (not displayed)
-        const elapsedSeconds = Math.floor((Date.now() - pollingStartTime) / 1000);
-        
-        // Check if exam status and results are available
-        fetch(`/facilitator/api/v1/exams/${examId}/status`)
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP error! Status: ${response.status}`);
-                }
-                return response.json();
-            })
-            .then(data => {
-                // If evaluation is complete, fetch and display results
-                if (data.status === 'EVALUATED') {
-                    stopPolling();
-                    fetchExamResults(examId);
-                } else if (data.status === 'EVALUATING') {
-                    // Keep showing static message without progress updates
-                    updateLoaderMessage('Evaluation in progress... (typically takes 2-3 minutes)');
-                } else if (data.status === 'EVALUATION_FAILED') {
-                    stopPolling();
-                    showError('Exam evaluation failed. Please contact support.');
-                } else {
-                    // For any other status, show appropriate message
-                    updateLoaderMessage(`Waiting for evaluation to start... Current status: ${data.status}`);
-                }
-            })
-            .catch(error => {
-                console.error('Error checking exam status:', error);
-                // Don't stop polling on network errors - will retry on next interval
-            });
-    }
-    
-    // Fetch exam results from API
-    function fetchExamResults(examId = null) {
-        // If no exam ID provided, get it from the URL
-        if (!examId) {
-            examId = getExamId();
-            if (!examId) {
-                showError('No exam ID provided. Please return to the dashboard and try again.');
+        showLoader('Loading your results...');
+        try {
+            // Ask for the status first: while an exam is scored again, the old score is still there
+            const { status } = await get(`/exams/${examId}/status`);
+            if (status === 'EVALUATING') {
+                await waitForEvaluation();
+            } else if (status === 'EVALUATION_FAILED') {
+                showEvaluationFailed();
+                return;
+            } else if (status !== 'EVALUATED') {
+                showError('This exam has no score yet', 'End the exam first, then all your answers are scored.', 'Open the exam', () => { window.location.href = `/exam.html?id=${examId}`; });
                 return;
             }
+            await loadResult();
+        } catch (error) {
+            console.error('Error loading the results:', error);
+            if (error.status === 404) {
+                showError('These results are gone', 'The session of this exam was deleted, and the details went with it. Your score is still in your history.', null);
+            } else if (error.message === 'EVALUATION_FAILED') {
+                showEvaluationFailed();
+            } else {
+                showError('The results could not be loaded', 'CK-B could not be reached. Check that it is running, then try again.');
+            }
         }
-        
-        // Store current exam ID for later use
-        currentExamId = examId;
-        
-        // Show loader
-        pageLoader.style.display = 'flex';
-        updateLoaderMessage('Loading exam results...');
-        
-        errorMessage.style.display = 'none';
-        resultsContent.style.display = 'none';
-        
-        const apiUrl = `/facilitator/api/v1/exams/${examId}/result`;
-        
-        fetch(apiUrl)
-            .then(response => {
-                if (!response.ok) {
-                    if (response.status === 404) {
-                        // If results not found, check status to see if we need to start polling
-                        return checkResultsStatus(examId);
-                    }
-                    throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+    
+    const showEvaluationFailed = () => showError('Your answers could not be scored', 'Something went wrong while they were checked. Your work is still in the environment, so you can try it again.', 'Score it again', evaluate);
+    
+    // Resolves when the evaluation is done. It goes on in the server, so there is no reason to give up.
+    async function waitForEvaluation() {
+        const startedAt = Date.now();
+        document.title = 'Scoring... | CK-B';
+        $('evaluationMeter').hidden = true;
+        $('evaluationTime').textContent = '';
+        showLoader('Checking your answers...', true);
+        while (true) {
+            const elapsed = Date.now() - startedAt;
+            let note = elapsed > SLOW_MS ? ' This takes longer than usual, but it is still going on.' : '';
+            try {
+                const { status, progress } = await get(`/exams/${examId}/status`);
+                if (status === 'EVALUATED') return;
+                if (status !== 'EVALUATING') throw new Error(status);
+                if (progress?.total) {
+                    $('evaluationMeter').max = progress.total;
+                    $('evaluationMeter').value = progress.done;
+                    $('evaluationMeter').hidden = false;
+                    note = ` ${progress.done} of ${progress.total} questions done.${note}`;
                 }
-                return response.json();
-            })
-            .then(data => {
-                if (data && data.data) {
-                    renderExamResults(data.data);
-                    if (data.data.record) saveRecord(data.data.record);
-                    
-                    // Reset the Re-evaluate button state if it was disabled
-                    if (reEvaluateBtn.disabled) {
-                        reEvaluateBtn.disabled = false;
-                        reEvaluateBtn.innerHTML = 'Re-evaluate exam';
-                    }
-                } else if (data && data.status === 'polling_started') {
-                    // This is a special status returned by checkResultsStatus
-                    // Polling has been started, so we just wait
-                } else {
-                    throw new Error('Invalid response format');
-                }
-            })
-            .catch(error => {
-                console.error('Error loading exam results:', error);
-                showError(error.message || 'Failed to load exam results');
-                
-                // Reset the Re-evaluate button state if it was disabled
-                if (reEvaluateBtn.disabled) {
-                    reEvaluateBtn.disabled = false;
-                    reEvaluateBtn.innerHTML = 'Re-evaluate exam';
-                }
-            });
+            } catch (error) {
+                if (error.status === 404 || error.message === 'EVALUATION_FAILED') throw error;
+                note = ' Connection problem, trying again...';
+            }
+            const seconds = Math.floor(elapsed / 1000);
+            $('evaluationTime').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min.${note}`;
+            await new Promise(resolve => setTimeout(resolve, POLL_MS));
+        }
+    }
+    
+    async function loadResult() {
+        const { data: result } = await get(`/exams/${examId}/result`);
+        // The rest is extra. The score must also show when one of these is missing.
+        const [session, questions, answers, practice] = (await Promise.allSettled([
+            get('/exams/current?optional=true'),
+            get(`/exams/${examId}/questions`),
+            get(`/exams/${examId}/answers`, response => response.text()),
+            get('/practice/questions')
+        ])).map(({ value }) => value);
+        render(result, {
+            exam: session?.id === examId ? session.info : null,
+            questions: questions?.questions || [],
+            answers: answers ? window.ckbSplitAnswers(answers) : [],
+            practice: practice || []
+        });
+        if (result.record) saveRecord(result.record);
     }
     
     // Save the score in the history, when it was evaluated without an account
@@ -343,183 +131,215 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const isBrowserOnly = await window.ckbProgress.saveExam(record);
             const { user } = await window.ckbAccount.ready;
-            document.getElementById('keepScoreLink').href = user ? '/profile' : '/signup?next=/profile';
-            document.getElementById('browserOnly').hidden = !isBrowserOnly;
+            $('keepScoreLink').href = user ? '/profile' : '/signup?next=/profile';
+            $('browserOnly').hidden = !isBrowserOnly;
         } catch (error) {
             console.error('Error saving the score:', error);
         }
     }
     
-    // Check if we need to poll for results
-    function checkResultsStatus(examId) {
-        return fetch(`/facilitator/api/v1/exams/${examId}/status`)
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP error! Status: ${response.status}`);
-                }
-                return response.json();
-            })
-            .then(data => {
-                if (data.status === 'EVALUATING') {
-                    // Start polling if exam is being evaluated
-                    startPolling(examId);
-                    return { status: 'polling_started' };
-                } else if (data.status === 'EVALUATION_FAILED') {
-                    throw new Error('Exam evaluation failed');
-                } else if (data.status !== 'EVALUATED') {
-                    throw new Error(`Exam results not available. Current status: ${data.status}`);
-                } else {
-                    // If status is EVALUATED but no results found, there might be a delay
-                    // Start polling anyway in case results are being finalized
-                    startPolling(examId);
-                    return { status: 'polling_started' };
-                }
-            });
+    // --- Results ---
+    
+    const byNumber = (a, b) => parseInt(a.id, 10) - parseInt(b.id, 10);
+    const sum = (steps, name) => steps.reduce((total, step) => total + step[name], 0);
+    
+    function render(result, { exam, questions, answers, practice }) {
+        examName = exam?.name || examName;
+        const entries = [...(result.evaluationResults || [])].sort(byNumber).map(({ id, verificationResults }) => {
+            const steps = [...verificationResults].sort(byNumber);
+            const question = questions.find(candidate => String(candidate.id) === String(id)) || {};
+            const practiced = practice.find(candidate => candidate.id === `${exam?.id}-${id}`);
+            const score = sum(steps, 'score');
+            const possible = sum(steps, 'weightage');
+            return {
+                id, steps, score, possible,
+                state: score === possible ? 'full' : score > 0 ? 'partial' : 'none',
+                title: question.title || practiced?.title || '',
+                text: question.question || '',
+                solution: answers.find(answer => answer.id === String(id))?.body || '',
+                practiceId: practiced?.id
+            };
+        });
+        const countOf = state => entries.filter(entry => entry.state === state).length;
+        const lost = entries.length - countOf('full');
+        
+        document.title = `${result.percentageScore}% | ${examName} | CK-B`;
+        $('examName').textContent = examName;
+        $('scorePercent').textContent = `${result.percentageScore}%`;
+        $('scoreRing').style.setProperty('--score', result.percentageScore);
+        $('scoreRing').className = `score-ring rank-${result.rank}`;
+        $('totalScore').textContent = result.totalScore;
+        $('totalPossibleScore').textContent = result.totalPossibleScore;
+        $('questionSummary').textContent = [
+            `${countOf('full')} of ${count(entries.length, 'question')} solved`,
+            countOf('partial') && `${countOf('partial')} partly solved`,
+            countOf('none') && `${countOf('none')} without points`
+        ].filter(Boolean).join(', ');
+        $('completedAt').textContent = `Finished ${new Date(result.completedAt).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}`;
+        $('viewAnswersBtn').href = `/answers.html?id=${examId}`;
+        $('currentExamBtn').href = `/exam.html?id=${examId}`;
+        
+        $('questionMap').replaceChildren(...entries.map(createTile));
+        $('questionsContainer').replaceChildren(...entries.map(createCard));
+        $('showLost').textContent = `Lost points (${lost})`;
+        $('showAll').textContent = `All (${entries.length})`;
+        $('showLost').disabled = lost === 0;
+        showQuestions(lost > 0 && lost < entries.length);
+        show('resultsContent');
+        openHash();
     }
     
-    // Descriptions come from exam files, so they must not be treated as HTML
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+    const STATE_TEXT = { full: 'solved', partial: 'partly solved', none: 'no points' };
+    
+    function createTile(entry) {
+        const link = el('a', entry.state);
+        link.href = `#question-${entry.id}`;
+        link.title = entry.title;
+        link.append(
+            el('span', 'visually-hidden', 'Question '),
+            el('span', '', String(entry.id)),
+            el('strong', '', entry.state === 'full' ? '✓' : `${entry.score}/${entry.possible}`),
+            el('span', 'visually-hidden', ` ${STATE_TEXT[entry.state]}`)
+        );
+        return link;
     }
     
-    // Show the exam name, which is not part of the results
-    function showExamName(examId) {
-        fetch('/facilitator/api/v1/exams/current')
-            .then(response => response.ok ? response.json() : null)
-            .then(exam => {
-                if (exam && exam.id === examId && exam.info?.name) {
-                    examNameElement.textContent = exam.info.name;
-                }
-            })
-            .catch(error => console.error('Error loading the exam name:', error));
+    function createCard(entry) {
+        const card = el('section', 'question-card');
+        card.id = `question-${entry.id}`;
+        card.dataset.state = entry.state;
+        card.tabIndex = -1;
+        
+        const title = el('h3', 'question-title', `Question ${entry.id}`);
+        title.id = `question-title-${entry.id}`;
+        if (entry.title) title.append(' ', el('span', '', entry.title));
+        card.setAttribute('aria-labelledby', title.id);
+        const header = el('div', 'question-header');
+        header.append(title, el('span', `question-score ${entry.state}`, `${entry.score} of ${entry.possible}`));
+        
+        const steps = el('ul', 'verification-items');
+        steps.append(...entry.steps.map(step => {
+            const item = el('li', `verification-item ${step.validAnswer ? 'status-success' : 'status-failure'}`);
+            const mark = el('span', '', step.validAnswer ? '✓' : '✗');
+            mark.setAttribute('aria-hidden', 'true');
+            item.append(
+                mark,
+                el('span', 'visually-hidden', step.validAnswer ? 'Passed:' : 'Failed:'),
+                el('span', 'verification-description', step.description),
+                el('span', 'verification-score', `${step.score}/${step.weightage}`)
+            );
+            return item;
+        }));
+        card.append(header, steps);
+        
+        const actions = el('div', 'question-actions');
+        if (entry.text || entry.solution) actions.append(createSolutionToggle(entry, card));
+        if (entry.practiceId && entry.state !== 'full') {
+            const link = el('a', 'btn btn-secondary btn-sm', 'Practice this question');
+            link.href = `/practice?question=${encodeURIComponent(entry.practiceId)}`;
+            actions.append(link);
+        }
+        if (actions.childElementCount) card.append(actions);
+        return card;
     }
     
-    shareResultBtn.addEventListener('click', () => {
+    // The question and its solution, below the steps
+    function createSolutionToggle(entry, card) {
+        const button = el('button', 'btn btn-secondary btn-sm', 'Show question and solution');
+        button.type = 'button';
+        button.setAttribute('aria-expanded', 'false');
+        let panel = null;
+        button.addEventListener('click', () => {
+            if (!panel) {
+                panel = el('div', 'question-solution');
+                if (entry.text) panel.append(el('h4', '', 'Question'), window.ckbMarkdown(entry.text));
+                if (entry.solution) panel.append(el('h4', '', 'Solution'), window.ckbMarkdown(entry.solution));
+                window.ckbUi.addCopyButtons(panel);
+                panel.hidden = true;
+                card.append(panel);
+            }
+            panel.hidden = !panel.hidden;
+            button.setAttribute('aria-expanded', !panel.hidden);
+            button.textContent = panel.hidden ? 'Show question and solution' : 'Hide question and solution';
+        });
+        return button;
+    }
+    
+    function showQuestions(onlyLost) {
+        $('showLost').setAttribute('aria-pressed', onlyLost);
+        $('showAll').setAttribute('aria-pressed', !onlyLost);
+        document.querySelectorAll('.question-card').forEach(card => {
+            card.hidden = onlyLost && card.dataset.state === 'full';
+        });
+    }
+    
+    $('showLost').addEventListener('click', () => showQuestions(true));
+    $('showAll').addEventListener('click', () => showQuestions(false));
+    
+    // The overview also links to questions that are not shown right now
+    function openHash() {
+        const card = /^#question-\w+$/.test(window.location.hash) && document.querySelector(window.location.hash);
+        if (!card) return;
+        if (card.hidden) showQuestions(false);
+        card.scrollIntoView();
+        card.focus({ preventScroll: true });
+    }
+    
+    window.addEventListener('hashchange', openHash);
+    
+    // --- Actions ---
+    
+    $('retryButton').addEventListener('click', () => retry());
+    
+    $('shareResultBtn').addEventListener('click', () => {
         const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-        const name = examNameElement.textContent === 'Exam results' ? 'a Kubernetes practice exam' : examNameElement.textContent;
+        const name = examName === 'Exam results' ? 'a Kubernetes practice exam' : examName;
         window.ckbShare({
             title: 'My CK-B result',
-            text: `I scored ${document.getElementById('scorePercent').textContent} on ${name}, solved on a real cluster.`,
+            text: `I scored ${$('scorePercent').textContent} on ${name}, solved on a real cluster.`,
             // A localhost address is of no use to anyone else
             url: isLocal ? undefined : window.location.origin
         });
     });
     
-    // Render exam results
-    function renderExamResults(results) {
-        showExamName(results.examId);
-        document.getElementById('scorePercent').textContent = `${results.percentageScore}%`;
-        const scoreRing = document.getElementById('scoreRing');
-        scoreRing.style.setProperty('--score', results.percentageScore);
-        scoreRing.className = `score-ring rank-${results.rank}`;
-        questionMap.innerHTML = '';
-        
-        // Update basic info
-        examIdElement.textContent = `Exam ID: ${results.examId}`;
-        completedAtElement.textContent = `Completed: ${formatDate(results.completedAt)}`;
-        
-        // Update score
-        totalScoreElement.textContent = results.totalScore;
-        totalPossibleScoreElement.textContent = results.totalPossibleScore;
-        
-        // Update rank
-        rankTextElement.textContent = results.rank === 'high' ? 'High score' : 
-                                    results.rank === 'medium' ? 'Medium score' : 'Low score';
-        
-        // Apply rank class
-        rankBadgeElement.className = 'rank-badge';
-        rankBadgeElement.classList.add(`rank-${results.rank}`);
-        
-        // Clear questions container
-        questionsContainer.innerHTML = '';
-        
-        // Add questions and verifications
-        if (results.evaluationResults && results.evaluationResults.length > 0) {
-            // Sort questions by ID (convert to number for proper numeric sorting)
-            const sortedQuestions = [...results.evaluationResults].sort((a, b) => {
-                const idA = parseInt(a.id);
-                const idB = parseInt(b.id);
-                return idA - idB;
-            });
-            
-            sortedQuestions.forEach(question => {
-                // Sort verification steps by ID
-                const sortedVerifications = [...question.verificationResults].sort((a, b) => {
-                    const idA = parseInt(a.id);
-                    const idB = parseInt(b.id);
-                    return idA - idB;
-                });
-                
-                // Calculate question score
-                const questionScore = sortedVerifications.reduce((total, v) => total + v.score, 0);
-                const questionPossibleScore = sortedVerifications.reduce((total, v) => total + v.weightage, 0);
-                
-                // Create question card
-                const questionCard = document.createElement('section');
-                questionCard.className = 'question-card';
-                questionCard.id = `question-${question.id}`;
-                
-                // Add the question to the overview
-                const mapLink = document.createElement('a');
-                mapLink.href = `#question-${question.id}`;
-                mapLink.className = questionScore === questionPossibleScore ? 'full' : questionScore > 0 ? 'partial' : 'none';
-                mapLink.innerHTML = `<span>Q${escapeHtml(question.id)}</span><strong>${questionScore}/${questionPossibleScore}</strong>`;
-                questionMap.appendChild(mapLink);
-                
-                // Create question header
-                const questionHeader = document.createElement('div');
-                questionHeader.className = 'question-header';
-                questionHeader.innerHTML = `
-                    <h2 class="question-title">Question ${escapeHtml(question.id)}</h2>
-                    <div class="question-score">${questionScore} of ${questionPossibleScore}</div>
-                `;
-                
-                // Create verification list
-                const verificationList = document.createElement('ul');
-                verificationList.className = 'verification-items';
-                
-                // Add verification items
-                sortedVerifications.forEach(verification => {
-                    const item = document.createElement('li');
-                    item.className = 'verification-item';
-                    
-                    item.classList.add(verification.validAnswer ? 'status-success' : 'status-failure');
-                    item.innerHTML = `
-                        <span aria-hidden="true">${verification.validAnswer ? '✓' : '✗'}</span>
-                        <span class="visually-hidden">${verification.validAnswer ? 'Passed:' : 'Failed:'}</span>
-                        <span class="verification-description">${escapeHtml(verification.description)}</span>
-                        <span class="verification-score">${verification.score}/${verification.weightage}</span>
-                    `;
-                    
-                    verificationList.appendChild(item);
-                });
-                
-                // Assemble question card
-                questionCard.appendChild(questionHeader);
-                questionCard.appendChild(verificationList);
-                
-                // Add to container
-                questionsContainer.appendChild(questionCard);
-            });
-        } else {
-            questionsContainer.innerHTML = '<p>No evaluation results available</p>';
+    async function evaluate() {
+        showLoader('Starting...');
+        try {
+            const response = await fetch(`${API}/exams/${examId}/evaluate`, { method: 'POST' });
+            if (!response.ok) throw new Error(`Status ${response.status}`);
+        } catch (error) {
+            console.error('Error starting the evaluation:', error);
+            showError('Your answers could not be scored', 'CK-B could not start it. Your last score is kept.', 'Back to the last score', load);
+            return;
         }
-        
-        // Hide loader and show content
-        pageLoader.style.display = 'none';
-        resultsContent.style.display = 'block';
+        load();
     }
     
-    // Add retry button event listener
-    retryButton.addEventListener('click', fetchExamResults);
+    $('reEvaluateBtn').addEventListener('click', evaluate);
     
-    // Start by fetching exam results
-    fetchExamResults();
-    
-    // Clean up when leaving the page
-    window.addEventListener('beforeunload', () => {
-        stopPolling();
+    $('terminateBtn').addEventListener('click', async event => {
+        const button = event.currentTarget;
+        const isSure = await ask({
+            title: 'Delete this session?',
+            text: 'The environment and everything you did in it are deleted, and you can\'t open these details again. Your score stays in your history.',
+            action: 'Delete session',
+            danger: true
+        });
+        if (!isSure) return;
+        button.disabled = true;
+        button.textContent = 'Deleting...';
+        try {
+            const response = await fetch(`${API}/exams/${examId}/terminate`, { method: 'POST' });
+            // It can be gone already, when it was ended in another tab
+            if (!response.ok && response.status !== 404) throw new Error(`Status ${response.status}`);
+            window.location.href = '/';
+        } catch (error) {
+            console.error('Error deleting the session:', error);
+            button.disabled = false;
+            button.textContent = 'Delete session';
+            window.ckbUi.tell({ title: 'The session could not be deleted', text: 'Please try again in a moment.' });
+        }
     });
-}); 
+    
+    load();
+})();

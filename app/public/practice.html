@@ -37,14 +37,11 @@
         </div>
     </header>
 
-    <!-- Shown when an exam session already exists -->
+    <!-- Filled by session.js when a session is open -->
     <aside class="session-bar" id="sessionBar" aria-label="Current session" hidden>
         <div class="wrap">
-            <p><span id="sessionState"></span> <strong id="sessionName"></strong></p>
-            <div class="session-actions">
-                <a class="btn btn-secondary btn-sm" id="sessionOpen">Open exam</a>
-                <a class="btn btn-primary btn-sm" id="sessionResults" hidden>View results</a>
-            </div>
+            <p><span id="sessionState"></span> <strong id="sessionName"></strong> <span class="session-note" id="sessionNote"></span></p>
+            <div class="session-actions" id="sessionActions"></div>
         </div>
     </aside>
 
@@ -88,9 +85,17 @@
                     </div>
                 </section>
                 <div class="practice-questions">
-                    <div class="filters" role="search">
+                    <section class="suggestion" id="suggestion" aria-labelledby="suggestionLabel" hidden>
+                        <div>
+                            <h2 class="daily-label" id="suggestionLabel"></h2>
+                            <p class="daily-title" id="suggestionTitle"></p>
+                            <div class="daily-meta" id="suggestionMeta"></div>
+                        </div>
+                        <a class="btn btn-primary" id="suggestionLink" data-view>Open question</a>
+                    </section>
+                    <div class="switch" id="categorySwitch" role="group" aria-label="Certification"></div>
+                    <div class="filters" id="filters" role="search">
                         <input type="search" id="questionSearch" placeholder="Search questions" aria-label="Search questions">
-                        <select id="categoryFilter" aria-label="Certification"><option value="">All certifications</option></select>
                         <select id="topicFilter" aria-label="Topic"><option value="">All topics</option></select>
                         <select id="difficultyFilter" aria-label="Difficulty"><option value="">Any difficulty</option></select>
                         <select id="statusFilter" aria-label="Progress">
@@ -99,24 +104,31 @@
                             <option value="solved">Solved</option>
                         </select>
                     </div>
-                    <p class="result-count" id="resultCount" aria-live="polite">&nbsp;</p>
-                    <ul class="question-list" id="questionList"></ul>
+                    <div class="list-head">
+                        <p id="resultCount" role="status">&nbsp;</p>
+                        <button type="button" class="text-button" id="clearFilters" hidden>Clear filters</button>
+                        <button type="button" class="text-button" id="toggleTopics" hidden></button>
+                    </div>
+                    <div class="topics" id="questionGroups"></div>
                 </div>
             </div>
         </div>
 
         <!-- One question -->
         <article id="questionView" hidden>
-            <a class="back-link" href="/practice" data-view>← All questions</a>
-            <h1 id="questionTitle"></h1>
+            <a class="back-link" id="backLink" href="/practice">← All questions</a>
+            <h1 id="questionTitle" tabindex="-1"></h1>
             <div class="question-meta" id="questionMeta"></div>
             <div class="question-panel">
                 <div class="question-text" id="questionText"></div>
-                <div class="question-actions">
+                <p class="phone-note" id="phoneNote" hidden><strong>You need a computer to solve this</strong> The terminal and the desktop are too small on a phone. Send the link to your computer, or read the question and its solution here.</p>
+                <div class="question-actions" id="questionActions">
                     <button type="button" class="btn btn-primary" id="startPracticeBtn">Start practicing</button>
+                    <button type="button" class="btn btn-secondary" id="solutionBtn" aria-expanded="false" aria-controls="solution">Show solution</button>
                     <button type="button" class="btn btn-secondary" id="shareQuestionBtn">Share</button>
                 </div>
-                <p class="fine-print" id="replaceHint"></p>
+                <p class="fine-print" id="startHint"></p>
+                <section class="question-text solution" id="solution" aria-label="Solution" hidden></section>
                 <p class="fine-print" id="sourceNote"></p>
             </div>
             <section class="related" id="related" aria-labelledby="relatedTitle">
@@ -133,7 +145,7 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/ui.js"></script>
     <script src="/js/account.js"></script>
     <script src="/js/share.js"></script>
     <script src="/js/markdown.js"></script>

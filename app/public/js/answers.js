@@ -1,117 +1,94 @@
-document.addEventListener('DOMContentLoaded', function() {
-    // DOM elements
-    const pageLoader = document.getElementById('pageLoader');
-    const errorMessage = document.getElementById('errorMessage');
-    const errorText = document.getElementById('errorText');
-    const retryButton = document.getElementById('retryButton');
-    const answersContent = document.getElementById('answersContent');
-    const examIdElement = document.getElementById('examId');
-    const markdownContent = document.getElementById('markdownContent');
-    const backToResultsBtn = document.getElementById('backToResultsBtn');
+/**
+ * Answers page: the solutions of all questions of a finished exam
+ */
+(function() {
+    const API = '/facilitator/api/v1/exams';
+    const $ = id => document.getElementById(id);
+    const { el } = window.ckbUi;
+    const examId = new URLSearchParams(window.location.search).get('id');
     
-    // Variables
-    let currentExamId = null;
+    function show(id) {
+        ['pageLoader', 'errorMessage', 'answersContent'].forEach(other => { $(other).hidden = other !== id; });
+    }
     
-    // Initialize
-    function init() {
-        // Get exam ID from URL
-        currentExamId = getExamIdFromUrl();
-        
-        if (!currentExamId) {
-            showError('No exam ID provided. Please return to the results page.');
+    function showError(text, canRetry) {
+        $('errorText').textContent = text;
+        $('retryButton').hidden = !canRetry;
+        show('errorMessage');
+    }
+    
+    async function load() {
+        if (!examId) {
+            showError('No exam was chosen. Open the answers from the results of an exam.', false);
             return;
         }
-        
-        // Update exam ID display
-        examIdElement.textContent = `Exam ID: ${currentExamId}`;
-        
-        // Fetch answers
-        fetchAnswers(currentExamId);
-        
-        // Setup event listeners
-        backToResultsBtn.addEventListener('click', goBackToResults);
-        retryButton.addEventListener('click', () => fetchAnswers(currentExamId));
+        show('pageLoader');
+        try {
+            const response = await fetch(`${API}/${examId}/answers`);
+            if (response.status === 404) {
+                showError('The session of this exam was deleted, and the answers went with it. The Practice page has solutions too.', false);
+                return;
+            }
+            if (!response.ok) throw new Error(`Status ${response.status}`);
+            render(await response.text());
+        } catch (error) {
+            console.error('Error loading the answers:', error);
+            showError('CK-B could not be reached. Check that it is running, then try again.', true);
+            return;
+        }
+        showName();
     }
     
-    // Get exam ID from URL
-    function getExamIdFromUrl() {
-        const urlParams = new URLSearchParams(window.location.search);
-        return urlParams.get('id');
-    }
-    
-    // Go back to results page
-    function goBackToResults() {
-        if (currentExamId) {
-            window.location.href = `/results.html?id=${currentExamId}`;
-        } else {
-            window.location.href = '/';
+    // The name and the titles are extra, the answers are there without them
+    async function showName() {
+        try {
+            const [session, exam] = await Promise.all([`${API}/current?optional=true`, `${API}/${examId}/questions`].map(async address => {
+                const response = await fetch(address);
+                return response.ok ? response.json() : null;
+            }));
+            if (session?.id === examId && session.info?.name) {
+                $('answersTitle').textContent = `Answers: ${session.info.name}`;
+                document.title = `Answers: ${session.info.name} | CK-B`;
+            }
+            (exam?.questions || []).filter(question => question.title).forEach(question => {
+                const link = document.querySelector(`#answersList a[href="#question-${Number(question.id)}"] span`);
+                if (link) link.textContent = question.title;
+            });
+        } catch (error) {
+            console.error('Error loading the exam name:', error);
         }
     }
     
-    // Show error message
-    function showError(message) {
-        pageLoader.style.display = 'none';
-        errorText.textContent = message;
-        errorMessage.style.display = 'block';
-        answersContent.style.display = 'none';
+    function render(markdown) {
+        const answers = window.ckbSplitAnswers(markdown);
+        $('markdownContent').replaceChildren(...(answers.length ? answers.map(createAnswer) : [window.ckbMarkdown(markdown)]));
+        $('answersList').replaceChildren(...answers.map(answer => {
+            const link = el('a');
+            link.href = `#question-${answer.id}`;
+            link.append(el('strong', '', answer.id), el('span', '', answer.title));
+            const item = el('li');
+            item.append(link);
+            return item;
+        }));
+        document.querySelector('.answers-list').hidden = answers.length === 0;
+        
+        // Most blocks don't name their language, and it would guess ones like C# or Swift
+        window.hljs?.configure({ languages: ['bash', 'yaml', 'json'] });
+        if (window.hljs) document.querySelectorAll('.markdown-content pre code').forEach(block => window.hljs.highlightElement(block));
+        window.ckbUi.addCopyButtons($('markdownContent'));
+        $('backToResultsBtn').href = `/results?id=${encodeURIComponent(examId)}`;
+        show('answersContent');
+        if (/^#question-\d+$/.test(window.location.hash)) document.querySelector(window.location.hash)?.scrollIntoView();
     }
     
-    // Fetch answers from API
-    function fetchAnswers(examId) {
-        // Show loader
-        pageLoader.style.display = 'flex';
-        errorMessage.style.display = 'none';
-        answersContent.style.display = 'none';
-        
-        // Fetch answers file
-        fetch(`/facilitator/api/v1/exams/${examId}/answers`)
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP error! Status: ${response.status}`);
-                }
-                return response.text(); // Get raw text (Markdown content)
-            })
-            .then(markdownText => {
-                // Render markdown
-                renderMarkdown(markdownText);
-                
-                // Hide loader and show content
-                pageLoader.style.display = 'none';
-                answersContent.style.display = 'block';
-            })
-            .catch(error => {
-                console.error('Error fetching answers:', error);
-                showError(`Failed to load answers: ${error.message}`);
-            });
+    function createAnswer({ id, title, body }) {
+        const section = el('section');
+        section.id = `question-${id}`;
+        section.append(el('h2', '', `Question ${id}${title ? `: ${title}` : ''}`), window.ckbMarkdown(body));
+        return section;
     }
     
-    // Render markdown content
-    function renderMarkdown(markdownText) {
-        // Configure marked options
-        marked.setOptions({
-            highlight: function(code, lang) {
-                if (hljs.getLanguage(lang)) {
-                    return hljs.highlight(code, { language: lang }).value;
-                } else {
-                    return hljs.highlightAuto(code).value;
-                }
-            },
-            breaks: true,
-            gfm: true
-        });
-        
-        // Convert markdown to HTML
-        const htmlContent = marked.parse(markdownText);
-        
-        // Set content
-        markdownContent.innerHTML = htmlContent;
-        
-        // Apply syntax highlighting to code blocks
-        document.querySelectorAll('pre code').forEach((block) => {
-            hljs.highlightElement(block);
-        });
-    }
+    $('retryButton').addEventListener('click', load);
     
-    // Start the application
-    init();
-}); 
+    load();
+})();

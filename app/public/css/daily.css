@@ -9,7 +9,7 @@
 .daily-hint { margin: 10px 0 0; color: var(--ink-soft); font-size: 0.93rem; }
 
 /* A day: filled with a tick when completed, light with a dot when solved on another day */
-.day-mark { display: grid; flex-shrink: 0; place-items: center; width: 24px; height: 24px; border: 2px solid #bac5d1; border-radius: 7px; font-size: 0.8rem; font-weight: 700; line-height: 1; }
+.day-mark { display: grid; flex-shrink: 0; place-items: center; width: 24px; height: 24px; border: 2px solid #8794a5; border-radius: 7px; font-size: 0.8rem; font-weight: 700; line-height: 1; }
 .day-mark[data-state="completed"] { border-color: var(--good); background: var(--good); color: #fff; }
 .day-mark[data-state="solved"] { border-color: var(--good-tint); background: var(--good-tint); color: var(--good); }
 .day-mark[data-state="completed"]::before { content: '✓'; }
@@ -63,10 +63,12 @@ a.month-day[data-state]:hover { text-decoration: underline; }
 @media (max-width: 999px) {
     .daily-card { grid-template-columns: 1fr auto; }
     .daily-main { grid-column: 1 / -1; }
+    /* The questions should be in reach, so the calendar only shows when asked */
+    .calendar-toggle { display: inline-flex; margin-top: 14px; }
+    .daily-panel:not(.is-open) { grid-template-columns: 1fr; }
+    .daily-panel:not(.is-open) .daily-calendar { display: none; }
 }
 @media (max-width: 640px) {
     .daily-card { grid-template-columns: 1fr; padding: 20px 18px; }
     .daily-panel { grid-template-columns: 1fr; }
-    .calendar-toggle { display: inline-flex; margin-top: 14px; }
-    .daily-panel:not(.is-open) .daily-calendar { display: none; }
 }
