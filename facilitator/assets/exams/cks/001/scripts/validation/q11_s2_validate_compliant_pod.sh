@@ -25,11 +25,17 @@ if [ "$POD_STATUS" != "Running" ]; then
   exit 1
 fi
 
-# Verify basic PSS baseline compliance
-# Check if runAsNonRoot is set
-RUN_AS_NON_ROOT=$(kubectl get pod $POD_NAME -n $NAMESPACE -o jsonpath='{.spec.securityContext.runAsNonRoot}')
-if [ "$RUN_AS_NON_ROOT" != "true" ]; then
-  echo "❌ Pod is not compliant with baseline PSS: runAsNonRoot not set to true"
+# baseline allows a pod to run as root, but none of the following
+if ! kubectl get pod $POD_NAME -n $NAMESPACE -o json | jq -e '.spec
+    | [.containers[], (.initContainers // [])[]] as $containers
+    | ["AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD", "NET_BIND_SERVICE",
+       "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT"] as $allowed
+    | (.hostNetwork or .hostPID or .hostIPC
+       or any(.volumes[]?; has("hostPath"))
+       or any($containers[]; .securityContext.privileged == true
+           or any(.ports[]?; (.hostPort // 0) != 0)
+           or ((.securityContext.capabilities.add // []) - $allowed | length > 0))) | not' > /dev/null; then
+  echo "❌ Pod does not comply with the baseline Pod Security Standard"
   exit 1
 fi
 

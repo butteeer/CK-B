@@ -15,7 +15,8 @@ if [[ "$MEM_LIMIT" != "256Mi" ]]; then
 fi
 
 # Check if memory limit is correctly applied to pods
-PODS=$(kubectl get pods -n troubleshoot -l app=failing-app -o jsonpath='{.items[*].metadata.name}')
+# Old pods that are being deleted don't count
+PODS=$(kubectl get pods -n troubleshoot -l app=failing-app -o json | jq -r '.items[] | select(.metadata.deletionTimestamp == null) | .metadata.name')
 for POD in $PODS; do
     POD_MEM_LIMIT=$(kubectl get pod $POD -n troubleshoot -o jsonpath='{.spec.containers[0].resources.limits.memory}')
     if [[ "$POD_MEM_LIMIT" != "256Mi" ]]; then

@@ -26,8 +26,13 @@ if [ "$CONTAINER_COUNT" -ne "$EXPECTED_CONTAINERS" ]; then
 fi
 
 # Check if containers are using correct images
-BUSYBOX_CONTAINER=$(kubectl get pod $POD_NAME -n $NAMESPACE -o jsonpath='{.spec.containers[?(@.image=="busybox")].name}')
-FLUENTD_CONTAINER=$(kubectl get pod $POD_NAME -n $NAMESPACE -o jsonpath='{.spec.containers[?(@.image=="fluentd")].name}')
+# Print the name of the first container with this image, whatever its registry or tag
+container_with_image() {
+    kubectl get pod $POD_NAME -n $NAMESPACE -o json 2>/dev/null | jq -r --arg image "$1" \
+        '[.spec.containers[] | select((.image | split("@")[0] | split("/")[-1] | split(":")[0]) == $image)][0].name // empty'
+}
+BUSYBOX_CONTAINER=$(container_with_image busybox)
+FLUENTD_CONTAINER=$(container_with_image fluentd)
 
 if [ -z "$BUSYBOX_CONTAINER" ] || [ -z "$FLUENTD_CONTAINER" ]; then
     echo "❌ Pod '$POD_NAME' is missing required containers with correct images"

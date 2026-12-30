@@ -11,30 +11,11 @@ if [[ "$HIGH_NODE" == "$LOW_NODE" ]]; then
     exit 1
 fi
 
-# Check anti-affinity configuration for high priority pod
-HIGH_AFFINITY=$(kubectl get pod high-priority -n scheduling -o json | jq -r '.spec.affinity.podAntiAffinity')
-if [[ -z "$HIGH_AFFINITY" ]]; then
-    echo "High priority pod does not have pod anti-affinity configured"
-    exit 1
-fi
-
-# Check anti-affinity configuration for low priority pod
-LOW_AFFINITY=$(kubectl get pod low-priority -n scheduling -o json | jq -r '.spec.affinity.podAntiAffinity')
-if [[ -z "$LOW_AFFINITY" ]]; then
-    echo "Low priority pod does not have pod anti-affinity configured"
-    exit 1
-fi
-
-# Check if anti-affinity is using the correct topology key
-HIGH_TOPOLOGY=$(kubectl get pod high-priority -n scheduling -o jsonpath='{.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].topologyKey}')
-if [[ "$HIGH_TOPOLOGY" != "kubernetes.io/hostname" ]]; then
-    echo "High priority pod using incorrect topology key"
-    exit 1
-fi
-
-LOW_TOPOLOGY=$(kubectl get pod low-priority -n scheduling -o jsonpath='{.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].topologyKey}')
-if [[ "$LOW_TOPOLOGY" != "kubernetes.io/hostname" ]]; then
-    echo "Low priority pod using incorrect topology key"
+# A required rule in one of the pods keeps both apart, the scheduler respects it for the other one too
+if ! kubectl get pod high-priority low-priority -n scheduling -o json | jq -e 'any(
+    .items[].spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[]?;
+    .topologyKey == "kubernetes.io/hostname")' > /dev/null; then
+    echo "No pod has a required pod anti-affinity with the topology key kubernetes.io/hostname"
     exit 1
 fi
 

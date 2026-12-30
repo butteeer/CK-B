@@ -125,7 +125,7 @@
       "practice": false,
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Configure the Docker daemon to use the systemd cgroup driver and restart the Docker service. Then verify the configuration.\n\nEdit the Docker daemon configuration file at `/etc/docker/daemon.json`.",
+      "question": "Configure the Docker daemon to use the systemd cgroup driver.\n\nEdit the Docker daemon configuration file at `/etc/docker/daemon.json`, and make sure that Docker accepts it.\n\nThis machine runs without systemd, so don't restart Docker here. It has to keep running for the other questions.",
       "concepts": ["docker", "configuration", "cgroups", "systemd"],
       "verification": [
         {
@@ -137,7 +137,7 @@
         },
         {
           "id": "2",
-          "description": "Docker service is running with systemd cgroup driver",
+          "description": "Docker accepts the configuration file",
           "verificationScriptFile": "q5_s2_validate_cgroup_driver.sh",
           "expectedOutput": "0",
           "weightage": 4

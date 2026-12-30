@@ -28,12 +28,14 @@ if [[ -z "$AFFINITY_TYPE" ]]; then
     exit 1
 fi
 
-# Check affinity rule
-AFFINITY_KEY=$(kubectl get deployment app-scheduling -n scheduling -o jsonpath='{.spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].key}')
-AFFINITY_VALUE=$(kubectl get deployment app-scheduling -n scheduling -o jsonpath='{.spec.template.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[0].matchExpressions[0].values[0]}')
-
-if [[ "$AFFINITY_KEY" != "disk" ]] || [[ "$AFFINITY_VALUE" != "ssd" ]]; then
-    echo "Incorrect node affinity configuration. Expected disk=ssd"
+# The node can be matched by its hostname or by its new label, but every term has to do it,
+# because one matching term is enough for the scheduler
+if ! jq -e '(.nodeSelectorTerms // []) | length > 0 and all(.[];
+    any(.matchExpressions[]?; .operator == "In" and
+        ((.key == "kubernetes.io/hostname" and .values == ["k3d-cluster-agent-1"]) or (.key == "disk" and .values == ["ssd"])))
+    or any(.matchFields[]?; .operator == "In" and .key == "metadata.name" and .values == ["k3d-cluster-agent-1"]))' \
+    <<< "$AFFINITY_TYPE" > /dev/null; then
+    echo "Incorrect node affinity configuration. Expected a rule for the hostname k3d-cluster-agent-1 or for disk=ssd"
     exit 1
 fi
 

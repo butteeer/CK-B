@@ -7,6 +7,13 @@ kubectl get deployment failing-app -n troubleshoot || {
     exit 1
 }
 
+# With the original probe, the pods look healthy at first and are restarted a few seconds later
+PROBE_PORT=$(kubectl get deployment failing-app -n troubleshoot -o jsonpath='{.spec.template.spec.containers[0].livenessProbe.httpGet.port}')
+if [[ "$PROBE_PORT" == "8080" ]]; then
+    echo "The liveness probe still checks port 8080, so the pods will be restarted"
+    exit 1
+fi
+
 # Check if all pods are running
 READY_PODS=$(kubectl get deployment failing-app -n troubleshoot -o jsonpath='{.status.readyReplicas}')
 if [[ "$READY_PODS" != "3" ]]; then
@@ -15,7 +22,8 @@ if [[ "$READY_PODS" != "3" ]]; then
 fi
 
 # Check pod status
-PODS=$(kubectl get pods -n troubleshoot -l app=failing-app -o jsonpath='{.items[*].metadata.name}')
+# Old pods that are being deleted don't count
+PODS=$(kubectl get pods -n troubleshoot -l app=failing-app -o json | jq -r '.items[] | select(.metadata.deletionTimestamp == null) | .metadata.name')
 for POD in $PODS; do
     # Check pod phase
     PHASE=$(kubectl get pod $POD -n troubleshoot -o jsonpath='{.status.phase}')

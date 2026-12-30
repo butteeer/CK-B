@@ -15,7 +15,8 @@ if [[ "$PORT" != "80" ]]; then
 fi
 
 # Check if port is correctly configured in pods
-PODS=$(kubectl get pods -n troubleshoot -l app=failing-app -o jsonpath='{.items[*].metadata.name}')
+# Old pods that are being deleted don't count
+PODS=$(kubectl get pods -n troubleshoot -l app=failing-app -o json | jq -r '.items[] | select(.metadata.deletionTimestamp == null) | .metadata.name')
 for POD in $PODS; do
     POD_PORT=$(kubectl get pod $POD -n troubleshoot -o jsonpath='{.spec.containers[0].ports[0].containerPort}')
     if [[ "$POD_PORT" != "80" ]]; then

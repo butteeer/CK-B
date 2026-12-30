@@ -29,7 +29,8 @@ if [[ "$READY_PODS" != "3" ]]; then
 fi
 
 # Check if pods have the environment label
-POD_LABEL=$(kubectl get pods -n kustomize -l app=nginx -o jsonpath='{.items[0].metadata.labels.environment}')
+# Old pods that are being deleted don't count
+POD_LABEL=$(kubectl get pods -n kustomize -l app=nginx -o json | jq -r '[.items[] | select(.metadata.deletionTimestamp == null)][0].metadata.labels.environment // empty')
 if [[ "$POD_LABEL" != "production" ]]; then
     echo "Pods do not have correct environment label"
     exit 1

@@ -15,7 +15,8 @@ if [[ "$PROBE_PORT" != "80" ]]; then
 fi
 
 # Check if probe is configured in pods
-PODS=$(kubectl get pods -n troubleshoot -l app=failing-app -o jsonpath='{.items[*].metadata.name}')
+# Old pods that are being deleted don't count
+PODS=$(kubectl get pods -n troubleshoot -l app=failing-app -o json | jq -r '.items[] | select(.metadata.deletionTimestamp == null) | .metadata.name')
 for POD in $PODS; do
     POD_PROBE_PORT=$(kubectl get pod $POD -n troubleshoot -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.port}')
     if [[ "$POD_PROBE_PORT" != "80" ]]; then

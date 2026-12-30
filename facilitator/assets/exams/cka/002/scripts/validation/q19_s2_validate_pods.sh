@@ -14,15 +14,15 @@ kubectl get pod low-priority -n scheduling || {
 }
 
 # Check high priority pod configuration
-HIGH_PRIORITY_CLASS=$(kubectl get pod high-priority -n scheduling -o jsonpath='{.spec.priorityClassName}')
-if [[ "$HIGH_PRIORITY_CLASS" != "high-priority" ]]; then
+HIGH_PRIORITY=$(kubectl get pod high-priority -n scheduling -o jsonpath='{.spec.priority}')
+if [[ "$HIGH_PRIORITY" != "1000" ]]; then
     echo "High priority pod not using correct PriorityClass"
     exit 1
 fi
 
 # Check low priority pod configuration
-LOW_PRIORITY_CLASS=$(kubectl get pod low-priority -n scheduling -o jsonpath='{.spec.priorityClassName}')
-if [[ "$LOW_PRIORITY_CLASS" != "low-priority" ]]; then
+LOW_PRIORITY=$(kubectl get pod low-priority -n scheduling -o jsonpath='{.spec.priority}')
+if [[ "$LOW_PRIORITY" != "100" ]]; then
     echo "Low priority pod not using correct PriorityClass"
     exit 1
 fi

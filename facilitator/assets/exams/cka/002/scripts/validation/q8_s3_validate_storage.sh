@@ -1,9 +1,16 @@
 #!/bin/bash
 set -e
 
+# The claims are named after the claim template, which can have any name
+TEMPLATE=$(kubectl get statefulset web -n stateful -o jsonpath='{.spec.volumeClaimTemplates[0].metadata.name}')
+if [[ -z "$TEMPLATE" ]]; then
+    echo "StatefulSet web has no volume claim template"
+    exit 1
+fi
+
 # Check if PVCs are created
 for i in {0..2}; do
-    PVC_NAME="www-web-$i"
+    PVC_NAME="$TEMPLATE-web-$i"
     
     # Check if PVC exists
     kubectl get pvc $PVC_NAME -n stateful || {

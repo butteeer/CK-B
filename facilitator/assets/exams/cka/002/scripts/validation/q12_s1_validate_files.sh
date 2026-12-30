@@ -40,11 +40,14 @@ if [[ -z "$BASE_RESOURCES" ]]; then
     exit 1
 fi
 
-# Validate overlay kustomization.yaml content
-OVERLAY_CONTENT=$(cat "$OVERLAY_DIR/kustomization.yaml")
-if [[ ! "$OVERLAY_CONTENT" =~ "production" ]] || \
-   [[ ! "$OVERLAY_CONTENT" =~ "value: 3" ]]; then
-    echo "Overlay kustomization.yaml missing required configurations"
+# Check what the overlay produces, there are several ways to write it
+OVERLAY_CONTENT=$(kubectl kustomize "$OVERLAY_DIR") || {
+    echo "The overlay cannot be built"
+    exit 1
+}
+if ! grep -qE '^ +environment: "?production"?$' <<< "$OVERLAY_CONTENT" || \
+   ! grep -qE '^ +replicas: 3$' <<< "$OVERLAY_CONTENT"; then
+    echo "The overlay does not add the label environment=production and 3 replicas"
     exit 1
 fi
 

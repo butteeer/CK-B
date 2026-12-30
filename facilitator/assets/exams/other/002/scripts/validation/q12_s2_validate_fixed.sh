@@ -34,7 +34,9 @@ if [ -z "$deploy_name" ]; then
 fi
 
 # Check pod status
-pod_status=$(kubectl get pods -n default -l app.kubernetes.io/instance=buggy-app -o jsonpath='{.items[0].status.phase}' 2>/dev/null)
+# The old pod can still be there for a moment while it is being deleted, it doesn't count
+pod_status=$(kubectl get pods -n default -l app.kubernetes.io/instance=buggy-app -o json 2>/dev/null \
+  | jq -r '[.items[] | select(.metadata.deletionTimestamp == null)][0].status.phase // empty')
 
 if [ -z "$pod_status" ]; then
   echo "❌ No pods found for 'buggy-app'"

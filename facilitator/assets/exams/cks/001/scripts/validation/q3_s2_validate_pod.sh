@@ -18,17 +18,17 @@ if [ "$POD_STATUS" != "Running" ]; then
   exit 1
 fi
 
-# Check if pod complies with baseline PSS by checking if it runs as non-root
-RUN_AS_NON_ROOT=$(kubectl get pod $POD_NAME -n $NAMESPACE -o jsonpath='{.spec.securityContext.runAsNonRoot}')
-if [ "$RUN_AS_NON_ROOT" != "true" ]; then
-  echo "❌ Pod does not have runAsNonRoot set to true in its securityContext"
-  exit 1
-fi
-
-# Check if pod does not allow privilege escalation
-ALLOW_PRIV_ESC=$(kubectl get pod $POD_NAME -n $NAMESPACE -o jsonpath='{.spec.containers[0].securityContext.allowPrivilegeEscalation}')
-if [ "$ALLOW_PRIV_ESC" != "false" ]; then
-  echo "❌ Pod allows privilege escalation (allowPrivilegeEscalation should be set to false)"
+# baseline allows a pod to run as root, but none of the following
+if ! kubectl get pod $POD_NAME -n $NAMESPACE -o json | jq -e '.spec
+    | [.containers[], (.initContainers // [])[]] as $containers
+    | ["AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID", "KILL", "MKNOD", "NET_BIND_SERVICE",
+       "SETFCAP", "SETGID", "SETPCAP", "SETUID", "SYS_CHROOT"] as $allowed
+    | (.hostNetwork or .hostPID or .hostIPC
+       or any(.volumes[]?; has("hostPath"))
+       or any($containers[]; .securityContext.privileged == true
+           or any(.ports[]?; (.hostPort // 0) != 0)
+           or ((.securityContext.capabilities.add // []) - $allowed | length > 0))) | not' > /dev/null; then
+  echo "❌ Pod does not comply with the baseline Pod Security Standard"
   exit 1
 fi
 
