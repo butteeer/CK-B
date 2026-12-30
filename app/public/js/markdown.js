@@ -43,13 +43,15 @@ window.ckbMarkdown = function(markdown) {
         appendBlock(list, 'li', text);
     }
     
-    // Of every three parts, the second is the space before a ``` fence and the third its inside
-    markdown.replace(/\r/g, '').split(/^([ \t]*)```.*\n([\s\S]*?)^[ \t]*```[ \t]*$/m).forEach((part, index) => {
-        if (index % 3 === 1) return;
-        if (index % 3 === 2) {
+    // Of every four parts, the second is the space before a ``` fence, the third its language and the fourth its inside
+    markdown.replace(/\r/g, '').split(/^([ \t]*)```(.*)\n([\s\S]*?)^[ \t]*```[ \t]*$/m).forEach((part, index, parts) => {
+        if (index % 4 === 1 || index % 4 === 2) return;
+        if (index % 4 === 3) {
             list = null;
             const pre = document.createElement('pre');
             const code = document.createElement('code');
+            const language = parts[index - 1].trim();
+            if (language) pre.dataset.language = language;
             // Code inside a list is indented as a whole
             const lines = part.trimEnd().split('\n');
             const indent = Math.min(...lines.filter(line => line.trim()).map(line => line.search(/\S/)));

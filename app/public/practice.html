@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/session.css">
     <link rel="stylesheet" href="/css/daily.css">
+    <link rel="stylesheet" href="/css/solution.css">
     <link rel="stylesheet" href="/css/practice.css">
 </head>
 <body>
@@ -128,7 +129,10 @@
                     <button type="button" class="btn btn-secondary" id="shareQuestionBtn">Share</button>
                 </div>
                 <p class="fine-print" id="startHint"></p>
-                <section class="question-text solution" id="solution" aria-label="Solution" hidden></section>
+                <section class="solution-section" id="solution" aria-labelledby="solutionTitle" hidden>
+                    <h2 id="solutionTitle">Solution</h2>
+                    <div id="solutionContent"></div>
+                </section>
                 <p class="fine-print" id="sourceNote"></p>
             </div>
             <section class="related" id="related" aria-labelledby="relatedTitle">
@@ -149,6 +153,7 @@
     <script src="/js/account.js"></script>
     <script src="/js/share.js"></script>
     <script src="/js/markdown.js"></script>
+    <script src="/js/solution.js"></script>
     <script src="/js/progress.js"></script>
     <script src="/js/daily.js"></script>
     <script src="/js/session.js"></script>

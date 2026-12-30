@@ -56,11 +56,21 @@ function renderQuestion(container, question, heading) {
     const topics = el('p', 'question-topics', question.concepts.length ? `Topics: ${question.concepts.join(', ')}` : '');
     const result = el('div');
     result.id = 'checkResultContainer';
-    const solution = el('div', 'solution');
+    // The name, the machine and the namespace stay when the solution takes the place of the question
+    const questionPart = el('div');
+    questionPart.id = 'questionPart';
+    questionPart.append(text, topics, result);
+    const solutionPart = el('section');
+    solutionPart.id = 'solutionPart';
+    solutionPart.hidden = true;
+    const title = el('h2', '', 'Solution');
+    title.id = 'solutionTitle';
+    solutionPart.setAttribute('aria-labelledby', title.id);
+    const solution = el('div');
     solution.id = 'solutionContainer';
-    solution.hidden = true;
+    solutionPart.append(title, solution);
     
-    container.replaceChildren(...[heading && el('h2', 'question-heading', heading), facts, text, topics, result, solution].filter(Boolean));
+    container.replaceChildren(...[heading && el('h2', 'question-heading', heading), facts, questionPart, solutionPart].filter(Boolean));
     container.scrollTop = 0;
 }
 

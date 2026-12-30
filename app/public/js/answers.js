@@ -50,10 +50,17 @@
                 $('answersTitle').textContent = `Answers: ${session.info.name}`;
                 document.title = `Answers: ${session.info.name} | CK-B`;
             }
-            (exam?.questions || []).filter(question => question.title).forEach(question => {
-                const link = document.querySelector(`#answersList a[href="#question-${Number(question.id)}"] span`);
-                if (link) link.textContent = question.title;
+            (exam?.questions || []).forEach(({ id, title, question }) => {
+                const section = $(`question-${Number(id)}`);
+                if (!section) return;
+                if (title) {
+                    section.querySelector('h2').textContent = `Question ${id}: ${title}`;
+                    document.querySelector(`#answersList a[href="#question-${Number(id)}"] span`).textContent = title;
+                }
+                if (question) section.querySelector('h2').after(createQuestion(question));
             });
+            // The questions take room, so what the address points to has moved
+            openHash();
         } catch (error) {
             console.error('Error loading the exam name:', error);
         }
@@ -61,7 +68,7 @@
     
     function render(markdown) {
         const answers = window.ckbSplitAnswers(markdown);
-        $('markdownContent').replaceChildren(...(answers.length ? answers.map(createAnswer) : [window.ckbMarkdown(markdown)]));
+        $('markdownContent').replaceChildren(...(answers.length ? answers.map(createAnswer) : [createAnswer({ body: markdown })]));
         $('answersList').replaceChildren(...answers.map(answer => {
             const link = el('a');
             link.href = `#question-${answer.id}`;
@@ -72,19 +79,34 @@
         }));
         document.querySelector('.answers-list').hidden = answers.length === 0;
         
-        // Most blocks don't name their language, and it would guess ones like C# or Swift
-        window.hljs?.configure({ languages: ['bash', 'yaml', 'json'] });
-        if (window.hljs) document.querySelectorAll('.markdown-content pre code').forEach(block => window.hljs.highlightElement(block));
-        window.ckbUi.addCopyButtons($('markdownContent'));
         $('backToResultsBtn').href = `/results?id=${encodeURIComponent(examId)}`;
         show('answersContent');
+        openHash();
+    }
+    
+    function openHash() {
         if (/^#question-\d+$/.test(window.location.hash)) document.querySelector(window.location.hash)?.scrollIntoView();
+    }
+    
+    // An answer is hard to follow without its question
+    function createQuestion(text) {
+        const details = el('details', 'answer-question');
+        const content = el('div', 'solution-question');
+        content.append(window.ckbMarkdown(text));
+        window.ckbUi.addCopyButtons(content);
+        details.append(el('summary', '', 'Read the question'), content);
+        return details;
     }
     
     function createAnswer({ id, title, body }) {
         const section = el('section');
-        section.id = `question-${id}`;
-        section.append(el('h2', '', `Question ${id}${title ? `: ${title}` : ''}`), window.ckbMarkdown(body));
+        const solution = el('div');
+        if (id) {
+            section.id = `question-${id}`;
+            section.append(el('h2', '', `Question ${id}${title ? `: ${title}` : ''}`));
+        }
+        section.append(solution);
+        window.ckbSolution.show(solution, body, { isOpen: true });
         return section;
     }
     

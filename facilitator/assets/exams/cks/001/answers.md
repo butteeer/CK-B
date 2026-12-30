@@ -2,9 +2,11 @@
 
 ## Question 1: Network Policies for Backend Services
 
-Create a NetworkPolicy that restricts access to backend pods and controls their egress:
+One policy can control both directions of the same Pods. Incoming traffic goes under `ingress` with `from`, outgoing traffic under `egress` with `to`. As soon as a direction is listed in `policyTypes`, everything you don't allow in it is blocked.
 
-```yaml
+### Create the policy
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -23,132 +25,114 @@ spec:
         matchLabels:
           app: frontend
     ports:
-    - port: 8080
+    - protocol: TCP
+      port: 8080
   egress:
   - to:
     - podSelector:
         matchLabels:
           app: database
     ports:
-    - port: 5432
+    - protocol: TCP
+      port: 5432
+EOF
 ```
+`ports` always means the port that is being connected to. In `ingress` that is a port of the backend, in `egress` one of the database.
 
-This NetworkPolicy ensures:
-- Only pods with label `app=frontend` can access backend pods on port 8080
-- Backend pods can only communicate with pods labeled `app=database` on port 5432
+### Check your work
+```bash
+kubectl describe networkpolicy secure-backend -n network-security
+```
+```output
+  PodSelector:     app=backend
+  Allowing ingress traffic:
+    To Port: 8080/TCP
+    From:
+      PodSelector: app=frontend
+  Allowing egress traffic:
+    To Port: 5432/TCP
+    To:
+      PodSelector: app=database
+  Policy Types: Ingress, Egress
+```
+Read it like a sentence. If a port and its Pods are in two separate blocks, there is a dash too many in your YAML.
+
+### Good to know
+- The backend can't use DNS any more, because port 53 isn't allowed. The question says "only", so that is right here. In practice you would add a rule for DNS, or the backend can't find its database by name.
 
 ## Question 2: TLS-Enabled Ingress
 
-Create an Ingress resource with TLS:
+The certificate is already there as a Secret. The Ingress has to name it, together with the hostname it is for. `kubectl create ingress` does both in one rule.
 
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: secure-app
-  namespace: secure-ingress
-spec:
-  tls:
-  - hosts:
-    - secure-app.example.com
-    secretName: secure-app-tls
-  rules:
-  - host: secure-app.example.com
-    http:
-      paths:
-      - path: /
-        pathType: Prefix
-        backend:
-          service:
-            name: web-service
-            port:
-              number: 80
+### Create the Ingress
+```bash
+kubectl create ingress secure-app -n secure-ingress \
+  --rule="secure-app.example.com/*=web-service:80,tls=secure-app-tls"
+```
+The part before the comma is the route, `tls=` names the Secret. The `*` makes the path a prefix, so all pages of the site are covered.
+
+### Check your work
+```bash
+kubectl describe ingress secure-app -n secure-ingress
+```
+You want to see this line, and below `Rules` the Service `web-service:80` with an address in brackets:
+```output
+TLS:
+  secure-app-tls terminates secure-app.example.com
 ```
 
-This Ingress:
-- Routes traffic for hostname `secure-app.example.com` to the `web-service` service
-- Uses the pre-created `secure-app-tls` secret for TLS termination
+### Good to know
+- The hostname is in the YAML twice, under `rules` and under `tls.hosts`. If you write the manifest by hand, it is easy to forget the second one. The check looks at both.
+- The Secret must be in the same namespace as the Ingress. Here it is.
 
 ## Question 3: API Security with Pod Security Standards
 
-Create a namespace with Pod Security Standard:
+Ignore the first half of the sentence: PodSecurityPolicy was removed in Kubernetes 1.25. What remains are the Pod Security Standards, and those you switch on with a label on the namespace. Then come a Pod that fits and a Role to read the labels.
 
-```yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: api-security
-  labels:
-    pod-security.kubernetes.io/enforce: baseline
+### Label the namespace
+The setup has already created `api-security`, only the label is missing:
+```bash
+kubectl label namespace api-security pod-security.kubernetes.io/enforce=baseline
 ```
 
-Create a secure pod:
+### Create the Pod
+```bash
+kubectl run secure-pod --image=nginx -n api-security
+```
+That's enough. `baseline` only forbids what reaches out of the container, like `privileged: true`, `hostNetwork` or a `hostPath` volume. A plain nginx Pod has none of it.
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: secure-pod
-  namespace: api-security
-spec:
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 1000
-  containers:
-  - name: nginx
-    image: nginx
-    securityContext:
-      allowPrivilegeEscalation: false
+### Let the ServiceAccount read the labels
+The standard of a namespace is a label, so the right to read the namespace is enough.
+```bash
+kubectl create role pss-viewer-role --verb=get --resource=namespaces -n api-security
+kubectl create rolebinding pss-viewer-binding --role=pss-viewer-role --serviceaccount=api-security:pss-viewer -n api-security
 ```
 
-Create Role and RoleBinding for PSS viewing:
-
-```yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: pss-viewer-role
-  namespace: api-security
-rules:
-- apiGroups: [""]
-  resources: ["namespaces"]
-  verbs: ["get"]
-- apiGroups: [""]
-  resources: ["namespaces/status"]
-  verbs: ["get"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: pss-viewer-binding
-  namespace: api-security
-subjects:
-- kind: ServiceAccount
-  name: pss-viewer
-  namespace: api-security
-roleRef:
-  kind: Role
-  name: pss-viewer-role
-  apiGroup: rbac.authorization.k8s.io
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/secure-pod -n api-security --timeout=120s
+kubectl get namespace api-security --show-labels --as=system:serviceaccount:api-security:pss-viewer
 ```
+With `--as` you make the request as this ServiceAccount. It gets an answer, and the labels include `pod-security.kubernetes.io/enforce=baseline`.
 
-This implementation:
-- Creates a namespace with the Pod Security Standard "baseline" enforcement
-- Deploys a pod that complies with the baseline standard (non-root, no privilege escalation)
-- Sets up RBAC permissions for the PSS viewer service account
+### Good to know
+- `baseline` still lets a Pod run as root. The stricter standard is `restricted`: it wants `runAsNonRoot: true` and `allowPrivilegeEscalation: false`, among other things, and would refuse this Pod.
+- A Role only reaches as far as its namespace, so the account can read `api-security` and no other namespace. To see all of them it would need a ClusterRole.
 
 ## Question 4: Node Metadata Protection
 
-Create a NetworkPolicy to block metadata access:
+In a cloud, every machine can ask the address 169.254.169.254 for information about itself, sometimes including credentials. Pods shouldn't get at it. A NetworkPolicy has no "deny" rule, so you turn it around: allow everything **except** this one address.
 
-```yaml
+### Create the policy
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: block-metadata
   namespace: metadata-protect
 spec:
-  podSelector: {}  # Apply to all pods
+  podSelector: {}
   policyTypes:
   - Egress
   egress:
@@ -157,28 +141,34 @@ spec:
         cidr: 0.0.0.0/0
         except:
         - 169.254.169.254/32
+EOF
 ```
+The empty `podSelector` stands for all Pods in the namespace. `except` needs an address range, and `/32` is the range that contains exactly one address.
 
-Create a test pod:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: test-pod
-  namespace: metadata-protect
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
+### Create the test Pod
+```bash
+kubectl run test-pod --image=busybox -n metadata-protect --command -- sleep 3600
 ```
+`--command` makes sure that `sleep 3600` ends up in the field `command` and not in `args`. The check reads `command`.
+
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/test-pod -n metadata-protect --timeout=120s
+kubectl describe networkpolicy block-metadata -n metadata-protect
+kubectl exec test-pod -n metadata-protect -- wget -T 3 -qO- http://169.254.169.254
+```
+`describe` shows the range `0.0.0.0/0` with the one exception, and `wget` fails.
+
+### Good to know
+- This cluster doesn't run in a cloud, so nobody answers on that address, with or without the policy. The failed `wget` alone is therefore no proof here. The description of the policy is.
 
 ## Question 5: Binary Verification
 
-Create a pod to verify Kubernetes binaries:
+A checksum tells you whether a file was changed. You mount the folder of the node read-only, so that the Pod can look at the programs but not touch them, and let it calculate the two hashes.
 
-```yaml
+### Create the Pod
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -188,8 +178,9 @@ spec:
   containers:
   - name: busybox
     image: busybox
-    command: ["/bin/sh", "-c"]
-    args:
+    command:
+    - sh
+    - -c
     - |
       sha256sum /host-bin/kubectl >> /tmp/verified-hashes.txt
       sha256sum /host-bin/kubelet >> /tmp/verified-hashes.txt
@@ -203,53 +194,62 @@ spec:
     hostPath:
       path: /usr/bin
       type: Directory
+EOF
 ```
+- `hostPath` mounts a folder of the node on which the Pod runs. `readOnly` belongs to the mount in the container, not to the volume.
+- The `sleep` at the end keeps the container running. Without it, the Pod would finish, and nobody could read the file.
+
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/verify-bin -n binary-verify --timeout=120s
+sleep 5
+kubectl exec verify-bin -n binary-verify -- cat /tmp/verified-hashes.txt
+```
+Two lines, each with 64 characters and the path of the file behind them.
+
+### Good to know
+- A hash is only worth something if you compare it. The official ones are at `https://dl.k8s.io/<version>/bin/linux/amd64/kubectl.sha256`, and the CKS likes to ask which of several files doesn't match.
+- Don't be surprised that both hashes are equal here. In this cluster (k3s), kubectl and kubelet are one and the same program.
 
 ## Question 6: RBAC with Minimal Permissions
 
-Create Role and RoleBinding for minimal access:
+"Minimal" has two sides: only the three resources, and only verbs that read. Since all three get the same verbs, `kubectl create role` can do it in one line.
 
-```yaml
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: app-reader-role
-  namespace: rbac-minimize
-rules:
-- apiGroups: [""]
-  resources: ["pods", "services"]
-  verbs: ["get", "watch", "list"]
-- apiGroups: ["apps"]
-  resources: ["deployments"]
-  verbs: ["get", "watch", "list"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: app-reader-binding
-  namespace: rbac-minimize
-subjects:
-- kind: ServiceAccount
-  name: app-reader
-  namespace: rbac-minimize
-roleRef:
-  kind: Role
-  name: app-reader-role
-  apiGroup: rbac.authorization.k8s.io
+### Create the Role
+```bash
+kubectl create role app-reader-role --verb=get,list,watch --resource=pods,services,deployments -n rbac-minimize
 ```
+Deployments are in the API group `apps`, Pods and Services in the core group. kubectl looks that up and writes two rules. In YAML you would have to do it yourself.
+
+### Bind it to the ServiceAccount
+```bash
+kubectl create rolebinding app-reader-binding --role=app-reader-role --serviceaccount=rbac-minimize:app-reader -n rbac-minimize
+```
+
+### Check your work
+```bash
+kubectl auth can-i --list --as=system:serviceaccount:rbac-minimize:app-reader -n rbac-minimize
+kubectl auth can-i get secrets --as=system:serviceaccount:rbac-minimize:app-reader -n rbac-minimize
+```
+The list contains `pods`, `services` and `deployments.apps` with `[get list watch]`. The rest are rights that every account has. The second answer is `no`.
+
+### Good to know
+- Never use `*` in a question about minimal rights. `--resource=*` would include the Secrets.
 
 ## Question 7: Service Account Caution
 
-Create ServiceAccount with disabled automounting:
+By default, every Pod gets a token for the Kubernetes API as a file. An application that never talks to the API doesn't need one, and a stolen token is a gift for an attacker. You can switch this off on the ServiceAccount and on the Pod, and the question wants both.
 
-```yaml
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: minimal-sa
-  namespace: service-account-caution
-automountServiceAccountToken: false
----
+### Create the ServiceAccount without a token
+```bash
+kubectl create serviceaccount minimal-sa -n service-account-caution
+kubectl patch serviceaccount minimal-sa -n service-account-caution -p '{"automountServiceAccountToken":false}'
+```
+In the ServiceAccount the field is at the top level. There is no `spec`.
+
+### Create the Deployment
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -270,17 +270,32 @@ spec:
       containers:
       - name: nginx
         image: nginx
+EOF
 ```
+Both lines are settings of the Pod, so they go next to `containers`. If the ServiceAccount and the Pod say different things, the Pod wins.
+
+### Check your work
+```bash
+kubectl rollout status deployment secure-app -n service-account-caution --timeout=120s
+kubectl exec deploy/secure-app -n service-account-caution -- ls /var/run/secrets/kubernetes.io
+```
+`No such file or directory` is the answer you want: there is no token in the container.
 
 ## Question 8: API Server Access Restriction
 
-Create the NetworkPolicy and the two pods. The policy applies to all pods except those with the label `role=admin`, and allows every address except the two of the API server:
+The policy should hit all Pods except the ones with `role=admin`, and block one destination only. NetworkPolicies can only allow, so you select "everything that isn't admin" and allow all addresses except those of the API server.
 
+### Look up the addresses of the API server
 ```bash
 SERVICE_IP=$(kubectl get service kubernetes -n default -o jsonpath='{.spec.clusterIP}')
 ENDPOINT_IP=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}')
+echo "$SERVICE_IP $ENDPOINT_IP"
+```
+There are two, and you need both. Pods call the address of the Service `kubernetes`. On the way, it is replaced with the real address of the API server, and network plugins usually check the policy after that. If you only block the first one, the connection may still work.
 
-cat > api-server-policy.yaml << EOF
+### Create the policy
+```bash
+kubectl apply -f - <<EOF
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -301,52 +316,33 @@ spec:
         except:
         - $SERVICE_IP/32
         - $ENDPOINT_IP/32
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: admin-pod
-  namespace: api-restrict
-  labels:
-    role: admin
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: restricted-pod
-  namespace: api-restrict
-  labels:
-    role: restricted
-spec:
-  containers:
-  - name: busybox
-    image: busybox
-    command: ["sleep", "3600"]
 EOF
-
-kubectl apply -f api-server-policy.yaml
 ```
+`NotIn` also matches Pods that have no label `role` at all. The Pod `admin-pod` isn't selected by any policy, and a Pod without a policy may connect to anything.
 
-Both addresses are needed. Pods use the IP of the Service `kubernetes`, but most network plugins check the policy after this IP has been replaced by the address of the API server itself.
-
-Test it. Only the first command succeeds:
-
+### Create the two Pods
 ```bash
-kubectl wait pod admin-pod restricted-pod -n api-restrict --for=condition=Ready --timeout=60s
-kubectl exec -n api-restrict admin-pod -- nc -z -w 3 $SERVICE_IP 443 && echo "admin-pod has access"
-kubectl exec -n api-restrict restricted-pod -- nc -z -w 3 $SERVICE_IP 443 || echo "restricted-pod is blocked"
+kubectl run admin-pod --image=busybox --labels=role=admin -n api-restrict --command -- sleep 3600
+kubectl run restricted-pod --image=busybox --labels=role=restricted -n api-restrict --command -- sleep 3600
 ```
+
+### Check your work
+`nc -z` only tests whether a port can be reached:
+```bash
+kubectl wait --for=condition=Ready pod/admin-pod pod/restricted-pod -n api-restrict --timeout=120s
+sleep 5
+kubectl exec admin-pod -n api-restrict -- nc -z -w 3 "$SERVICE_IP" 443 && echo "admin-pod has access"
+kubectl exec restricted-pod -n api-restrict -- nc -z -w 3 "$SERVICE_IP" 443 || echo "restricted-pod is blocked"
+```
+Both messages have to appear. The short wait gives the network plugin time to notice the new Pods.
 
 ## Question 9: Secure Container Configuration
 
-Create a pod with minimal security context:
+The security settings are quickly written. The hard part is that nginx still has to work with them. With a read-only root filesystem it can't write anywhere, so every folder it needs for writing gets an empty volume.
 
-```yaml
+### Create the Pod
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -356,36 +352,53 @@ spec:
   containers:
   - name: nginx
     image: nginx
+    ports:
+    - containerPort: 80
     securityContext:
-      capabilities:
-        drop:
-        - ALL
-        add:
-        - NET_BIND_SERVICE
-      readOnlyRootFilesystem: true
       runAsUser: 1000
       runAsGroup: 3000
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+        add: ["NET_BIND_SERVICE"]
     volumeMounts:
     - name: tmp
       mountPath: /tmp
-    - name: var-cache-nginx
+    - name: cache
       mountPath: /var/cache/nginx
-    - name: var-run
+    - name: run
       mountPath: /var/run
   volumes:
   - name: tmp
     emptyDir: {}
-  - name: var-cache-nginx
+  - name: cache
     emptyDir: {}
-  - name: var-run
+  - name: run
     emptyDir: {}
+EOF
 ```
+- Capabilities are single rights of the root user. `NET_BIND_SERVICE` is the one for ports below 1024. In YAML you write the names without the prefix `CAP_`.
+- `capabilities` and `readOnlyRootFilesystem` exist only on the container. Put the user and the group there as well, the check reads them from the container.
+- nginx keeps its cache in `/var/cache/nginx` and its PID file in `/var/run`.
+
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/secure-container -n os-hardening --timeout=120s
+kubectl exec secure-container -n os-hardening -- id
+kubectl exec secure-container -n os-hardening -- curl -s localhost | grep title
+```
+User 1000, group 3000, and nginx answers with its start page on port 80.
+
+### Good to know
+- How do you find out which folders a program needs? Start it with the read-only filesystem and read `kubectl logs`. The error names the path. Mount an `emptyDir` there and try again.
 
 ## Question 10: Seccomp Profile
 
-Create a pod with seccomp and a sample profile:
+Seccomp limits which system calls a container may make, that is, what it can ask the Linux kernel for. The Pod uses the profile that the container runtime brings along. The ConfigMap only stores a profile of your own, nothing uses it.
 
-```yaml
+### Create the Pod with the default profile
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -398,58 +411,57 @@ spec:
   containers:
   - name: nginx
     image: nginx
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: seccomp-config
-  namespace: seccomp-profile
-data:
-  profile.json: |
-    {
-      "defaultAction": "SCMP_ACT_ERRNO",
-      "architectures": ["SCMP_ARCH_X86_64"],
-      "syscalls": [
-        {
-          "names": ["exit", "exit_group", "rt_sigreturn", "read", "write", "open"],
-          "action": "SCMP_ACT_ALLOW"
-        }
-      ]
-    }
+EOF
 ```
+`runtime/default` in the question is the old way of writing it, from the time when this was an annotation. In the field it is called `RuntimeDefault`. Set it on the Pod, where the check looks for it.
+
+### Write your own profile into a ConfigMap
+```bash
+cat > /tmp/profile.json <<'EOF'
+{
+  "defaultAction": "SCMP_ACT_ERRNO",
+  "syscalls": [
+    {
+      "names": ["exit", "exit_group", "rt_sigreturn", "read", "write", "open"],
+      "action": "SCMP_ACT_ALLOW"
+    }
+  ]
+}
+EOF
+kubectl create configmap seccomp-config --from-file=profile.json=/tmp/profile.json -n seccomp-profile
+```
+"Allows only" is the part about `defaultAction`: everything is refused with an error, and the list names the exceptions. The key of the ConfigMap has to be `profile.json`.
+
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/seccomp-pod -n seccomp-profile --timeout=120s
+kubectl get pod seccomp-pod -n seccomp-profile -o jsonpath='{.spec.securityContext.seccompProfile.type}{"\n"}'
+kubectl get configmap seccomp-config -n seccomp-profile -o jsonpath='{.data.profile\.json}' | jq .
+```
+`RuntimeDefault`, and `jq` prints your profile. If there is a comma too many in the JSON, `jq` complains.
+
+### Good to know
+- To really use a profile of your own, its file has to be on the node, below `/var/lib/kubelet/seccomp`. The Pod then refers to it with `type: Localhost` and `localhostProfile`. A ConfigMap isn't enough for that.
 
 ## Question 11: Pod Security Standards
 
-Apply Pod Security Standards:
+You switch on `baseline` with a label, then show that it works: one Pod gets in, one is refused. The refusal is an error message, and error messages don't go to normal output. Keep that in mind when you save it.
 
+### Enforce the standard
 ```bash
-# Label the namespace
 kubectl label namespace pod-security pod-security.kubernetes.io/enforce=baseline
 ```
+kubectl warns you about the existing Pod `privileged-pod`. It keeps running, because the standard is only applied when a Pod is created.
 
-Create a compliant pod:
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: compliant-pod
-  namespace: pod-security
-spec:
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 1000
-  containers:
-  - name: nginx
-    image: nginx
-    securityContext:
-      allowPrivilegeEscalation: false
-```
-
-Try to create a non-compliant pod and save the error to `/tmp/violation.txt`:
-
+### Create a Pod that complies
 ```bash
-cat << 'EOF' | kubectl apply -f - 2> /tmp/violation.txt
+kubectl run compliant-pod --image=nginx -n pod-security
+```
+The question leaves the image open. A plain Pod asks for no special rights, so `baseline` has nothing against it. Running as root is allowed too, only `restricted` forbids that.
+
+### Try the forbidden Pod and keep the error
+```bash
+kubectl apply -f - 2> /tmp/violation.txt <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -463,25 +475,35 @@ spec:
       runAsUser: 0
       privileged: true
 EOF
-
-cat /tmp/violation.txt
 ```
+`2>` redirects the error output. With a plain `>`, the file would stay empty and the message would appear in your terminal.
+
+### Check your work
+```bash
+cat /tmp/violation.txt
+kubectl wait --for=condition=Ready pod/compliant-pod -n pod-security --timeout=120s
+kubectl get pods -n pod-security
+```
+The file contains `forbidden: violates PodSecurity "baseline:latest"` and names `privileged` as the reason. The list of Pods has no `non-compliant-pod`.
+
+### Good to know
+- Did the forbidden Pod get created? Then the label is missing or has a typo. A wrong key is accepted without a word and does nothing.
 
 ## Question 12: Secrets Management
 
-Create and use secrets:
+The same Secret, used in two ways. As a volume every key becomes a file, as an environment variable you choose a new name for each key.
 
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: db-creds
-  namespace: secrets-management
-type: Opaque
-data:
-  username: YWRtaW4=  # base64 encoded 'admin'
-  password: U2VjcmV0UEBzc3cwcmQ=  # base64 encoded 'SecretP@ssw0rd'
----
+### Create the Secret
+```bash
+kubectl create secret generic db-creds -n secrets-management \
+  --from-literal=username=admin \
+  --from-literal='password=SecretP@ssw0rd'
+```
+Get used to single quotes around passwords. This one works without them, but a `$` or `!` would be changed by the shell.
+
+### Mount it as files
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -493,14 +515,20 @@ spec:
     image: busybox
     command: ["sleep", "3600"]
     volumeMounts:
-    - name: secret-volume
+    - name: db-creds
       mountPath: /etc/db-creds
       readOnly: true
   volumes:
-  - name: secret-volume
+  - name: db-creds
     secret:
       secretName: db-creds
----
+EOF
+```
+In a volume the field is called `secretName`. For a ConfigMap it is just `name`, which is a popular mistake.
+
+### Pass it as environment variables
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -522,7 +550,24 @@ spec:
         secretKeyRef:
           name: db-creds
           key: password
+EOF
 ```
+
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/secure-app pod/env-app -n secrets-management --timeout=120s
+kubectl exec secure-app -n secrets-management -- ls /etc/db-creds
+kubectl exec env-app -n secrets-management -- env | grep DB_
+```
+```output
+password
+username
+DB_USER=admin
+DB_PASS=SecretP@ssw0rd
+```
+
+### Good to know
+- If you have the choice, prefer files. Environment variables easily end up in logs and error reports, and they don't change when the Secret does. Mounted files are updated after a short while.
 
 ## Question 13: Multi-Tenancy Isolation
 

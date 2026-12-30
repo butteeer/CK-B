@@ -96,10 +96,12 @@ body {
 .check-hint, .check-next { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.93rem; }
 .check-next p { margin: 0 0 8px; color: var(--ink); font-weight: 600; }
 
-.solution { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.solution h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 800; }
-.solution h3 { font-size: 1rem; font-weight: 700; }
-.solution :not(pre) > code { padding: 2px 6px; border-radius: 5px; background: var(--primary-tint); color: var(--primary-strong); font: 500 0.9em var(--mono); }
+/* The solution takes the place of the question */
+#solutionPart { --sticky-top: -16px; } /* The padding above it */
+#solutionPart h2 { margin: 0 0 8px; font-size: 1.15rem; font-weight: 800; }
+/* During an exam it is there, but doesn't ask for attention */
+.solution-link { min-height: 34px; margin-top: 18px; padding: 4px 0; border: 0; background: none; color: var(--ink-soft); font: 500 0.92rem/1.3 var(--font); text-decoration: underline; text-underline-offset: 3px; }
+.solution-link:hover { color: var(--primary); }
 
 /* Always in view below the question */
 .question-buttons { display: flex; flex-shrink: 0; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
@@ -112,6 +114,11 @@ body {
 @container (max-width: 390px) {
     .question-buttons { flex-wrap: wrap; }
     #checkQuestionBtn { flex-basis: 100%; order: -1; }
+}
+/* All three buttons below it in one row */
+@container (max-width: 300px) {
+    .question-buttons .btn { padding-inline: 10px; font-size: 0.92rem; }
+    #flagQuestionText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* Environment */

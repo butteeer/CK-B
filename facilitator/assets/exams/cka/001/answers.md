@@ -2,72 +2,88 @@
 
 ## Question 1: Namespace and Pod Creation
 
-Create a namespace named `app-team1` and create a pod named `nginx-pod` with the following specifications:
-- Image: nginx:1.19
-- Namespace: app-team1
-- Label: run=nginx-pod
+The question talks about the namespace `app-team1` as if it were there, but it isn't. Create it first, then the Pod is a single command.
 
+### Create the namespace
 ```bash
-# Create namespace
 kubectl create namespace app-team1
-
-# Create pod
-kubectl run nginx-pod --image=nginx:1.19 -n app-team1 --labels=run=nginx-pod
 ```
+Skip this and the next command fails with `namespaces "app-team1" not found`. Kubernetes never creates a namespace on its own.
+
+### Create the Pod
+```bash
+kubectl run nginx-pod --image=nginx:1.19 --labels=run=nginx-pod -n app-team1
+```
+`kubectl run` creates one bare Pod, which is what you want here. `kubectl create deployment` would give you Pods with random name endings instead.
+
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/nginx-pod -n app-team1 --timeout=120s
+kubectl get pod nginx-pod -n app-team1 --show-labels
+```
+```output
+NAME        READY   STATUS    RESTARTS   AGE   LABELS
+nginx-pod   1/1     Running   0          15s   run=nginx-pod
+```
+`Running` and `1/1` are what the question asks for. If you see `ErrImagePull`, look for a typo in the image name.
+
+### Good to know
+- `kubectl run` adds the label `run=<name of the Pod>` by itself, so you could leave out `--labels` here. Writing it down costs nothing and works for any other label too.
 
 ## Question 2: Static Pod Creation
 
-Create a static pod named `static-web` on ckad9999 with the following specifications:
-- Image: nginx:1.19
-- Port: 80
+A static Pod doesn't go through the API server. The kubelet, the agent that runs on every node, watches a folder and starts whatever Pod manifest it finds there. So the whole task is one file in the right place.
 
+### Write the manifest into the folder of the kubelet
+You don't have to type the YAML. `--dry-run=client` makes kubectl build the object without sending it, and `-o yaml` prints it:
 ```bash
-# Create static pod manifest
-cat << EOF > /etc/kubernetes/manifests/static-web.yaml
+mkdir -p /etc/kubernetes/manifests
+kubectl run static-web --image=nginx:1.19 --port=80 --dry-run=client -o yaml > /etc/kubernetes/manifests/static-web.yaml
+```
+Don't run `kubectl apply` on this file. That would create a normal Pod, which the scheduler places on some node.
+
+### Check your work
+```bash
+cat /etc/kubernetes/manifests/static-web.yaml
+```
+These are the lines that matter:
+```yaml
 apiVersion: v1
 kind: Pod
 metadata:
   name: static-web
 spec:
   containers:
-  - name: nginx
+  - name: static-web
     image: nginx:1.19
     ports:
     - containerPort: 80
-EOF
 ```
+
+### Good to know
+- The exam machine here is not a node of the cluster, so no kubelet reads this folder and no Pod shows up. The file is what counts. On a real node, `kubectl get pods` lists the Pod after a few seconds, with the name of the node at the end: `static-web-node01`.
+- On an unfamiliar node, look up the folder before you use it: `staticPodPath` in `/var/lib/kubelet/config.yaml`.
 
 ## Question 3: Storage Setup
 
-Create a StorageClass named `fast-storage` and a PVC named `data-pvc` with the following specifications:
+You need two objects. The StorageClass has no imperative command, so both come from a manifest. The claim points to the class by its name.
 
-StorageClass:
-- Name: fast-storage
-- Provisioner: kubernetes.io/no-provisioner
-- Namespace: storage
-
-PVC:
-- Name: data-pvc
-- StorageClass: fast-storage
-- Size: 1Gi
-- Namespace: storage
-- Access Mode: ReadWriteOnce
-
+### Create the StorageClass
+A StorageClass belongs to the whole cluster and has no namespace.
 ```bash
-# Create storage namespace
-kubectl create namespace storage
-
-# Create StorageClass
-cat << EOF | kubectl apply -f -
+kubectl apply -f - <<'EOF'
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: fast-storage
 provisioner: kubernetes.io/no-provisioner
 EOF
+```
+`provisioner` sits at the top level of the object. There is no `spec` in a StorageClass, which is easy to get wrong.
 
-# Create PVC
-cat << EOF | kubectl apply -f -
+### Create the claim
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -76,26 +92,32 @@ metadata:
 spec:
   storageClassName: fast-storage
   accessModes:
-    - ReadWriteOnce
+  - ReadWriteOnce
   resources:
     requests:
       storage: 1Gi
 EOF
 ```
+Without `storageClassName` the claim would get the default class of the cluster, `local-path`, and your answer would be wrong even though everything looks fine.
+
+### Check your work
+```bash
+kubectl get storageclass fast-storage
+kubectl get pvc data-pvc -n storage
+```
+The claim shows `fast-storage` as its class and stays `Pending`. That is correct here: `no-provisioner` means that nobody creates a volume automatically, and the question doesn't ask for a PersistentVolume.
+
+### Good to know
+- Both objects have short examples in the documentation, under [Storage Classes](https://kubernetes.io/docs/concepts/storage/storage-classes/) and [Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/). Copying from there is faster than typing.
 
 ## Question 4: Logging Setup
 
-Create a pod named `logger` in the monitoring namespace with the following specifications:
-- Container 1: busybox (writes logs to /var/log/app.log)
-- Container 2: fluentd (reads logs from the same location)
-- Use emptyDir volume to share logs between containers
+Containers in one Pod have separate filesystems. To let the second one read what the first one writes, both mount the same volume. An `emptyDir` is an empty folder that lives as long as the Pod.
 
+### Create the Pod with both containers
+Two containers can't be created with `kubectl run`, so write the manifest. The BusyBox container needs a loop, because a container that finishes its command stops, and both have to keep running.
 ```bash
-# Create monitoring namespace
-kubectl create namespace monitoring
-
-# Create pod
-cat << EOF | kubectl apply -f -
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -105,12 +127,10 @@ spec:
   containers:
   - name: busybox
     image: busybox
-    command: ['/bin/sh', '-c']
-    args:
-    - while true; do
-        echo "$(date) - Application log entry" >> /var/log/app.log;
-        sleep 10;
-      done
+    command:
+    - sh
+    - -c
+    - while true; do echo "$(date) still alive" >> /var/log/app.log; sleep 5; done
     volumeMounts:
     - name: log-volume
       mountPath: /var/log
@@ -124,53 +144,66 @@ spec:
     emptyDir: {}
 EOF
 ```
+The question doesn't name the containers. Call them `busybox` and `fluentd`, the checks look for these names.
+
+### Check your work
+Read the file from the other container. That proves the volume is really shared:
+```bash
+kubectl wait --for=condition=Ready pod/logger -n monitoring --timeout=180s
+kubectl exec logger -n monitoring -c fluentd -- tail -n 3 /var/log/app.log
+```
+You should see a few lines with a date. `2/2` in `kubectl get pod logger -n monitoring` tells you that both containers run.
+
+### Good to know
+- If you see `1/2` with a growing number of restarts, one container has ended. `kubectl logs logger -n monitoring -c busybox` shows the output of just that one.
+- Fluentd can read the file now, but its default configuration only waits for logs on a network port. To collect the file for real you would mount your own `fluent.conf` with a `tail` source. The question doesn't ask for that.
 
 ## Question 5: RBAC Setup
 
-Create a ServiceAccount named `app-sa` and configure RBAC to allow it to read pods in the default namespace.
+RBAC always has three parts: who (the ServiceAccount), what is allowed (the Role), and the connection between them (the RoleBinding). Each has its own `kubectl create` command, so you don't need any YAML.
 
+### Create the ServiceAccount
 ```bash
-# Create ServiceAccount
 kubectl create serviceaccount app-sa
-
-# Create Role
-cat << EOF | kubectl apply -f -
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: pod-reader
-rules:
-- apiGroups: [""]
-  resources: ["pods"]
-  verbs: ["get", "list"]
-EOF
-
-# Create RoleBinding
-cat << EOF | kubectl apply -f -
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: read-pods
-subjects:
-- kind: ServiceAccount
-  name: app-sa
-roleRef:
-  kind: Role
-  name: pod-reader
-  apiGroup: rbac.authorization.k8s.io
-EOF
 ```
+
+### Allow reading Pods with a Role
+```bash
+kubectl create role pod-reader --verb=get,list --resource=pods
+```
+`get` reads one Pod by name, `list` returns all of them. They are separate permissions: with `get` alone, `kubectl get pods` is still refused.
+
+### Bind the Role to the ServiceAccount
+```bash
+kubectl create rolebinding read-pods --role=pod-reader --serviceaccount=default:app-sa
+```
+The format is `namespace:name`. A ServiceAccount always belongs to a namespace, so you have to give it even for `default`.
+
+### Check your work
+Ask the API server directly what this account may do:
+```bash
+kubectl auth can-i list pods --as=system:serviceaccount:default:app-sa
+kubectl auth can-i get pods --as=system:serviceaccount:default:app-sa
+kubectl auth can-i delete pods --as=system:serviceaccount:default:app-sa
+```
+```output
+yes
+yes
+no
+```
+The `no` matters as well: it shows that you didn't give away more than asked.
+
+### Good to know
+- A binding with a typo in the name of the account or the Role is created without any error. `kubectl auth can-i` is the quickest way to notice it.
 
 ## Question 6: Network Policy
 
-Create a NetworkPolicy named `db-policy` in the networking namespace to allow only frontend pods to access the database pods on port 3306.
+As soon as a policy selects a Pod for incoming traffic, everything that the policy doesn't list is blocked. One policy with one allow rule therefore covers both parts of the question.
 
+### Create the policy
+There are two label selectors, and they are easy to mix up. `spec.podSelector` picks the Pods you protect (`role=db`). The one below `from` picks who may connect (`role=frontend`).
 ```bash
-# Create networking namespace
-kubectl create namespace networking
-
-# Create NetworkPolicy
-cat << EOF | kubectl apply -f -
+kubectl apply -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -192,25 +225,41 @@ spec:
       port: 3306
 EOF
 ```
+`from` and `ports` belong to the same list entry, there is one dash in front of `from` and none in front of `ports`. With a second dash you would have two rules: "frontend on any port" and "anybody on port 3306".
+
+### Check your work
+`describe` translates the policy into sentences, which makes such a mistake visible:
+```bash
+kubectl describe networkpolicy db-policy -n networking
+```
+```output
+  PodSelector:     role=db
+  Allowing ingress traffic:
+    To Port: 3306/TCP
+    From:
+      PodSelector: role=frontend
+  Not affecting egress traffic
+  Policy Types: Ingress
+```
+You want exactly one block below "Allowing ingress traffic", with the port and the Pods together.
+
+### Good to know
+- A `podSelector` below `from` only matches Pods in the namespace of the policy. For Pods in another namespace you add a `namespaceSelector`.
 
 ## Question 7: Deployment and Service
 
-Create a Deployment named `web-app` with 3 replicas and a NodePort Service named `web-service` with the following specifications:
+The Deployment and the Service are routine. The interesting part is the anti-affinity: it has to spread the Pods, but there are more replicas than nodes.
 
-Deployment:
-- Name: web-app
-- Image: nginx:1.19
-- Replicas: 3
-
-Service:
-- Name: web-service
-- Type: NodePort
-- Port: 80
-- Target Port: 80
-
+### Count the nodes
 ```bash
-# Create Deployment
-cat << EOF | kubectl apply -f -
+kubectl get nodes
+```
+There are two nodes and you need three replicas. A **required** rule ("never two of these Pods on one node") would leave the third Pod `Pending` forever. A **preferred** rule spreads the Pods as well as it can and still starts all three.
+
+### Create the Deployment
+`kubectl create deployment web-app --image=nginx:1.19 --replicas=3 --dry-run=client -o yaml` gives you everything except the `affinity` part.
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -225,38 +274,49 @@ spec:
       labels:
         app: web-app
     spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: web-app
+              topologyKey: kubernetes.io/hostname
       containers:
       - name: nginx
         image: nginx:1.19
-EOF
-
-# Create Service
-cat << EOF | kubectl apply -f -
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-service
-spec:
-  type: NodePort
-  ports:
-  - port: 80
-    targetPort: 80
-  selector:
-    app: web-app
+        ports:
+        - containerPort: 80
 EOF
 ```
+The label selector points at the Pods of this same Deployment, so they avoid each other. `topologyKey: kubernetes.io/hostname` says that "apart" means on different nodes.
+
+### Expose it with a NodePort Service
+```bash
+kubectl expose deployment web-app --name=web-service --type=NodePort --port=80
+```
+`expose` copies the selector from the Deployment, so there is no label to mistype.
+
+### Check your work
+```bash
+kubectl rollout status deployment web-app --timeout=120s
+kubectl get pods -l app=web-app -o wide
+kubectl get service web-service
+```
+All three Pods are `Running`, and the `NODE` column shows both nodes. The Service has the type `NodePort` and the ports `80:3xxxx/TCP`, where the second number is chosen by Kubernetes.
+
+### Good to know
+- You don't have to remember the nesting of the affinity block. Search the documentation for "pod anti-affinity" and copy the example, or run `kubectl explain pod.spec.affinity.podAntiAffinity --recursive`.
 
 ## Question 8: Resource Management
 
-Create a pod named `resource-pod` in the monitoring namespace with the following resource specifications:
-- CPU Request: 100m
-- Memory Request: 128Mi
-- CPU Limit: 200m
-- Memory Limit: 256Mi
+A request is what the scheduler sets aside for the container, a limit is what the container can't exceed. Both go into the `resources` part of the container, not of the Pod.
 
+### Create the Pod
+`kubectl run` has no flag for resources any more, so you need a manifest. Get the frame from `kubectl run resource-pod --image=nginx -n monitoring --dry-run=client -o yaml` and fill in `resources`:
 ```bash
-# Create pod
-cat << EOF | kubectl apply -f -
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -268,31 +328,41 @@ spec:
     image: nginx
     resources:
       requests:
-        cpu: "100m"
-        memory: "128Mi"
+        cpu: 100m
+        memory: 128Mi
       limits:
-        cpu: "200m"
-        memory: "256Mi"
+        cpu: 200m
+        memory: 256Mi
 EOF
 ```
+Mind the units. `100m` is a tenth of a CPU core. `Mi` is a mebibyte, and `128M` or `128m` would be something else.
+
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/resource-pod -n monitoring --timeout=120s
+kubectl get pod resource-pod -n monitoring -o jsonpath='{.spec.containers[0].resources}{"\n"}'
+```
+```output
+{"limits":{"cpu":"200m","memory":"256Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}
+```
+
+### Good to know
+- The two limits behave differently. A container that wants more CPU is slowed down, a container that uses more memory is killed (`OOMKilled`).
+- `kubectl top pod resource-pod -n monitoring` shows the real usage. It takes about a minute until the first numbers of a new Pod are there.
 
 ## Question 9: ConfigMap and Pod
 
-Create a ConfigMap named `app-config` with a key `APP_COLOR` set to `blue` and create a pod named `config-pod` that mounts this ConfigMap at `/etc/config`.
+When you mount a ConfigMap as a volume, every key becomes a file and its value becomes the content. So `APP_COLOR` should appear as `/etc/config/APP_COLOR` with `blue` inside.
 
+### Create the ConfigMap
 ```bash
-# Create ConfigMap
-cat << EOF | kubectl apply -f -
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: app-config
-data:
-  APP_COLOR: blue
-EOF
+kubectl create configmap app-config --from-literal=APP_COLOR=blue
+```
 
-# Create pod
-cat << EOF | kubectl apply -f -
+### Mount it in the Pod
+This takes two entries: `volumes` tells the Pod where the data comes from, `volumeMounts` tells the container where to put it. The name `config-volume` connects the two.
+```bash
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -311,16 +381,27 @@ spec:
 EOF
 ```
 
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/config-pod --timeout=120s
+kubectl exec config-pod -- cat /etc/config/APP_COLOR
+```
+```output
+blue
+```
+There is no line break at the end, so your prompt may appear right behind the word.
+
+### Good to know
+- If the Pod hangs in `ContainerCreating`, the name of the ConfigMap is probably wrong. `kubectl describe pod config-pod` then says `configmap "..." not found`.
+- Mounting hides everything that the image had in that folder. `/etc/config` doesn't exist in the nginx image, but with a path like `/etc/nginx` you would break the container.
+
 ## Question 10: Health Checks
 
-Create a pod named `health-check` with the following health check specifications:
-- Liveness Probe: HTTP GET / on port 80
-- Readiness Probe: HTTP GET / on port 80
-- Initial Delay: 5 seconds for both probes
+Both probes ask nginx for its start page. They look the same in YAML but have different effects: a failing liveness probe restarts the container, a failing readiness probe only takes the Pod out of its Services.
 
+### Create the Pod with both probes
 ```bash
-# Create pod
-cat << EOF | kubectl apply -f -
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -329,6 +410,8 @@ spec:
   containers:
   - name: nginx
     image: nginx
+    ports:
+    - containerPort: 80
     livenessProbe:
       httpGet:
         path: /
@@ -340,4 +423,20 @@ spec:
         port: 80
       initialDelaySeconds: 5
 EOF
-``` 
+```
+Write the first probe, copy it and change the name. `initialDelaySeconds` belongs next to `httpGet`, not inside it.
+
+### Check your work
+```bash
+kubectl wait --for=condition=Ready pod/health-check --timeout=120s
+kubectl get pod health-check
+```
+```output
+NAME           READY   STATUS    RESTARTS   AGE
+health-check   1/1     Running   0          20s
+```
+`1/1` means that the readiness probe succeeds. `0` restarts means that the liveness probe has nothing to complain about.
+
+### Good to know
+- The Pod stays at `0/1` for the first five seconds or a little longer. That is the initial delay, not an error.
+- The setup also creates a ConfigMap `nginx-health-config`. You don't need it.

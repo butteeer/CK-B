@@ -482,7 +482,7 @@
         $('questionText').replaceChildren(window.ckbMarkdown(question.question));
         window.ckbUi.addCopyButtons($('questionText'));
         if (isNew) {
-            $('solution').replaceChildren();
+            $('solutionContent').replaceChildren();
             showSolution(false);
         }
         renderActions(question);
@@ -547,21 +547,18 @@
         $('solutionBtn').setAttribute('aria-expanded', isShown);
     }
     
-    async function toggleSolution(question) {
-        if ($('solution').hidden && !$('solution').childElementCount) {
-            try {
+    function toggleSolution(question) {
+        const isShown = $('solution').hidden;
+        showSolution(isShown);
+        if (!isShown) return;
+        if (!$('solutionContent').childElementCount) {
+            window.ckbSolution.load($('solutionContent'), async () => {
                 const response = await fetch(`${API}/practice/questions/${encodeURIComponent(question.id)}/solution`);
                 if (!response.ok) throw new Error(`Status ${response.status}`);
-                const { solution } = await response.json();
-                if (shownQuestion !== question.id) return;
-                $('solution').replaceChildren(el('h2', '', 'Solution'), window.ckbMarkdown(solution || 'This question has no written solution yet.'));
-                window.ckbUi.addCopyButtons($('solution'));
-            } catch (error) {
-                console.error('Error loading the solution:', error);
-                tell({ title: 'The solution could not be loaded', text: 'Please try again in a moment.' });
-                return;
-            }
+                return (await response.json()).solution;
+            });
         }
-        showSolution($('solution').hidden);
+        // It opens below the buttons, which can be the end of the screen
+        if ($('solution').getBoundingClientRect().top > window.innerHeight * 0.6) $('solution').scrollIntoView();
     }
 })();

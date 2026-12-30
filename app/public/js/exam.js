@@ -28,7 +28,7 @@ let currentId = null;
 let state = null; // What is saved in this browser, see exam-state.js
 let practice = null; // Set when practicing a single question: { id, questionId }
 let nextPractice = null; // The question to go on with after this one
-let answers = []; // The solutions, once a finished exam is opened again
+let answers = null; // The solutions of all questions, once one of them was opened
 let isReview = false;
 
 const current = () => questions.find(question => question.id === currentId);
@@ -125,6 +125,8 @@ async function waitUntilPrepared() {
 function setUpPage() {
     // A practice session can get another question, which starts from nothing
     state = ExamState.loadState(practice ? `${examId}/${practice.id}` : examId);
+    // A finished exam shows every solution in full, not as it was left during the exam
+    if (isReview) state.solutions = {};
     questions.forEach(question => {
         question.flagged = state.flagged.includes(question.id);
         if (!isReview) question.checkResult = state.results[question.id] || null;
@@ -137,12 +139,17 @@ function setUpPage() {
     $('questionButtons').hidden = false;
     $('flagQuestionBtn').hidden = Boolean(practice) || isReview;
     $('checkQuestionBtn').hidden = isReview;
-    $('solutionBtn').hidden = !practice && !isReview;
     showQuestion(currentId);
 }
 
+// The page saves its state when it is left, so it must not have any then
+function forgetState() {
+    ExamState.clearState();
+    state = null;
+}
+
 function saveState() {
-    if (isReview) return;
+    if (isReview || !state) return;
     state.question = currentId;
     state.flagged = questions.filter(question => question.flagged).map(question => question.id);
     state.results = Object.fromEntries(questions
@@ -343,7 +350,7 @@ async function openPracticeQuestion(practiceId) {
     showLoader(PREPARING_TEXT);
     try {
         await ExamApi.changePracticeQuestion(examId, practice.id, practiceId);
-        ExamState.clearState();
+        forgetState();
         window.location.reload();
     } catch (error) {
         console.error('Error changing the practice question:', error);
@@ -394,11 +401,8 @@ $('resetQuestionBtn').addEventListener('click', async () => {
 
 async function openFinished(status) {
     const isScored = status === 'EVALUATED';
-    const [result, markdown] = (await Promise.allSettled([
-        isScored ? ExamApi.fetchExamResult(examId) : null,
-        ExamApi.fetchAnswers(examId)
-    ])).map(({ value }) => value);
-    answers = window.ckbSplitAnswers(markdown || '');
+    // The questions are also of use without the score
+    const result = isScored ? await ExamApi.fetchExamResult(examId).catch(() => null) : null;
     const sum = (steps, name) => steps.reduce((total, step) => total + step[name], 0);
     questions.forEach(question => {
         const steps = result?.evaluationResults?.find(entry => String(entry.id) === question.id)?.verificationResults;
@@ -432,6 +436,7 @@ async function openFinished(status) {
 // --- Question ---
 
 function showQuestion(id) {
+    rememberPlace();
     currentId = id;
     const question = current();
     const index = questions.indexOf(question);
@@ -444,11 +449,11 @@ function showQuestion(id) {
     const isLast = !practice && index === questions.length - 1;
     $('nextQuestionBtn').hidden = isLast && isReview;
     $('nextQuestionBtn').textContent = isLast ? 'End exam' : practice ? 'Next question' : 'Next';
-    $('solutionBtn').textContent = 'Solution';
-    $('solutionBtn').setAttribute('aria-expanded', 'false');
     renderFlag();
     renderResult();
     renderList();
+    renderSolutionEntry();
+    if (state.solutions[id]?.isShown) showPart(true);
     saveState();
 }
 
@@ -502,13 +507,15 @@ async function checkQuestion() {
     const renderIfCurrent = () => {
         if (question.id !== currentId) return;
         renderResult();
-        reveal($('checkResultContainer'));
+        if (!isSolutionShown()) reveal($('checkResultContainer'));
     };
     
     question.checking = true;
     question.checkError = null;
     question.dailyNote = '';
     $('checkStatus').textContent = 'Checking your answer';
+    // The result is with the question
+    if (isSolutionShown()) showPart(false);
     renderIfCurrent();
     try {
         const result = await ExamApi.evaluateQuestion(examId, question.id, practice?.id);
@@ -532,8 +539,9 @@ async function checkQuestion() {
     renderList();
     saveState();
     const message = QuestionService.describeResult(question);
-    if (question.id === currentId) $('checkStatus').textContent = message;
-    else UiUtils.showToast(`Question ${question.id}: ${message}`);
+    if (question.id !== currentId) UiUtils.showToast(`Question ${question.id}: ${message}`);
+    else if (isSolutionShown()) UiUtils.showToast(message);
+    else $('checkStatus').textContent = message;
 }
 
 // Tell when the checked question completed today's challenge
@@ -551,24 +559,79 @@ async function addDailyNote(question) {
     }
 }
 
-async function toggleSolution() {
+// --- Solution ---
+
+const isSolutionShown = () => $('solutionPart')?.hidden === false;
+
+function changeSolutionState(id, changes) {
+    state.solutions[id] = { ...state.solutions[id], ...changes };
+}
+
+// Keep how far the question or its solution was read
+function rememberPlace() {
+    if (!$('questionPart') || (!isSolutionShown() && !state.solutions[currentId])) return;
+    changeSolutionState(currentId, { [isSolutionShown() ? 'solutionTop' : 'questionTop']: $('questionContent').scrollTop });
+}
+
+/** Show the solution in the place of the question, or the question again. Both open where they were left. */
+async function showPart(isSolution) {
+    const id = currentId;
+    if (isSolution !== isSolutionShown()) rememberPlace();
+    $('questionPart').hidden = isSolution;
+    $('solutionPart').hidden = !isSolution;
+    $('solutionBtn').textContent = isSolution ? 'Hide solution' : 'Solution';
+    changeSolutionState(id, { isShown: isSolution });
+    saveState();
+    
+    const saved = state.solutions[id];
     const container = $('solutionContainer');
-    if (container.hidden && !container.childElementCount) {
-        const id = currentId;
-        try {
-            const solution = isReview ? answers.find(answer => answer.id === id)?.body : await ExamApi.fetchSolution(practice.id);
-            container.replaceChildren(el('h2', '', 'Solution'), window.ckbMarkdown(solution || 'This question has no written solution yet.'));
-            window.ckbUi.addCopyButtons(container, copyToRemoteDesktop);
-        } catch (error) {
-            console.error('Error loading the solution:', error);
-            tell({ title: 'The solution could not be loaded', text: 'Please try again in a moment.' });
-            return;
-        }
+    if (isSolution && !container.childElementCount) {
+        await window.ckbSolution.load(container, () => fetchSolution(id), {
+            isOpen: isReview,
+            saved,
+            onChange: changes => {
+                if (!state) return;
+                changeSolutionState(id, changes);
+                saveState();
+            },
+            onCopy: copyToRemoteDesktop
+        });
+        if (id !== currentId || !isSolutionShown()) return;
     }
-    container.hidden = !container.hidden;
-    $('solutionBtn').textContent = container.hidden ? 'Solution' : 'Hide solution';
-    $('solutionBtn').setAttribute('aria-expanded', !container.hidden);
-    if (!container.hidden) reveal(container, true);
+    $('questionContent').scrollTop = saved[isSolution ? 'solutionTop' : 'questionTop'] || 0;
+}
+
+async function fetchSolution(id) {
+    if (practice) return ExamApi.fetchSolution(practice.id);
+    answers = answers || window.ckbSplitAnswers(await ExamApi.fetchAnswers(examId));
+    return answers.find(answer => answer.id === id)?.body;
+}
+
+// A button for practice and finished exams. During an exam it is only a line below the
+// question, until the user has agreed once.
+function renderSolutionEntry() {
+    const isAgreed = Boolean(practice) || isReview || state.hasSolutions;
+    $('solutionBtn').textContent = 'Solution';
+    $('solutionBtn').hidden = !isAgreed;
+    if (isAgreed) return;
+    const link = el('button', 'solution-link', 'Stuck? Look at the solution');
+    link.type = 'button';
+    link.addEventListener('click', async () => {
+        const isSure = await ask({
+            title: 'Look at the solution during the exam?',
+            text: 'The real exam has no solutions. Your score still counts every point, but it says less about how ready you are.\nThe solution starts with the idea only. You are asked this once per exam.',
+            action: 'Show the solution',
+            cancel: 'Keep trying'
+        });
+        if (!isSure) return;
+        state.hasSolutions = true;
+        link.remove();
+        $('solutionBtn').hidden = false;
+        showPart(true);
+        // The link that had the focus is gone
+        $('questionContent').focus({ focusVisible: false });
+    });
+    $('questionPart').append(link);
 }
 
 $('prevBtn').addEventListener('click', () => move(-1));
@@ -585,7 +648,16 @@ $('flagQuestionBtn').addEventListener('click', () => {
     saveState();
 });
 $('checkQuestionBtn').addEventListener('click', checkQuestion);
-$('solutionBtn').addEventListener('click', toggleSolution);
+$('solutionBtn').addEventListener('click', () => {
+    const isShown = !isSolutionShown();
+    showPart(isShown);
+    $('checkStatus').textContent = isShown ? 'The solution is shown' : 'The question is shown';
+});
+window.addEventListener('pagehide', () => {
+    if (!state) return;
+    rememberPlace();
+    saveState();
+});
 setupCodeCopy($('questionContent'));
 
 // --- Environment ---
@@ -706,7 +778,7 @@ $('terminateSessionBtn').addEventListener('click', async () => {
     try {
         await ExamApi.terminateSession(examId);
         TimerService.stopTimer();
-        ExamState.clearState();
+        forgetState();
         window.location.href = practice ? '/practice' : '/';
     } catch (error) {
         console.error('Error deleting the session:', error);

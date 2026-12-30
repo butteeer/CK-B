@@ -1,0 +1,88 @@
+/* A written solution, see solution.js. --sticky-top is the height of what stays at the top of the page. */
+.solution { container-type: inline-size; min-width: 0; max-width: 880px; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.6; }
+.solution p, .solution ul, .solution ol { max-width: 72ch; margin: 0 0 12px; }
+.solution ul, .solution ol { padding-left: 22px; }
+.solution li { margin-bottom: 6px; }
+.solution li:last-child, .solution :is(.solution-idea, .part-body, .solution-text) > :last-child { margin-bottom: 0; }
+/* Not blue, because blue code in a question copies itself */
+.solution :not(pre) > code { padding: 1px 5px; border-radius: 5px; background: #e9eef3; color: var(--ink); font: 500 0.88em var(--mono); }
+.solution-text :is(h3, h4, h5) { margin: 22px 0 8px; font-size: 1.05rem; font-weight: 700; }
+.solution-text > :first-child { margin-top: 0; }
+
+.solution-idea { font-size: 1.08rem; }
+.solution-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 18px; }
+.solution-bar p { margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+
+/* Steps */
+.solution-parts { margin-top: 10px; border-top: 1px solid var(--line); }
+.solution-idea + .solution-parts { margin-top: 18px; }
+.solution-part { border-bottom: 1px solid var(--line); }
+.solution-part summary { display: grid; grid-template-columns: 26px minmax(0, 1fr) 12px; align-items: center; gap: 12px; min-height: 48px; padding: 10px 6px 10px 0; cursor: pointer; list-style: none; }
+.solution-part summary::-webkit-details-marker { display: none; }
+.solution-part summary::after { content: ''; width: 8px; height: 8px; border: solid var(--ink-soft); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.solution-part[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.solution-part summary:hover :is(h3, h4, h5) { color: var(--primary); }
+.solution-part summary:focus-visible { outline-offset: -2px; border-radius: 6px; }
+.solution-part summary :is(h3, h4, h5) { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+.part-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--primary-tint); color: var(--primary-strong); font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.part-body { padding: 2px 0 20px; }
+.is-check .part-mark { background: var(--good-tint); color: var(--good); }
+.is-note { margin-top: 14px; padding: 0 14px; border: 0; border-radius: var(--radius-small); background: var(--ground); }
+.is-note .part-mark { background: none; box-shadow: inset 0 0 0 2px var(--ink-soft); color: var(--ink-soft); }
+.is-note .part-body { padding-bottom: 16px; }
+.is-note code:not(pre code) { background: #dfe6ed; }
+.solution-part:has(+ .is-note) { border-bottom: 0; }
+
+/* Commands are dark like the terminal they go to. What is only read stays light. */
+.solution-code { --code-line: var(--line); margin: 0 0 14px; border: 1px solid var(--code-line); border-radius: var(--radius-small); background: var(--surface); color: var(--ink); }
+.solution-code pre { margin: 0; padding: 0 14px 12px; overflow: visible; border: 0; background: none; color: inherit; font: 500 0.86rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.solution-code pre code { padding: 0; background: none; color: inherit; font: inherit; }
+.code-line { display: block; padding-left: calc(var(--indent) * 1ch); text-indent: calc(var(--indent) * -1ch); }
+.code-word { white-space: nowrap; }
+/* Stays in reach while a long file is read */
+.code-bar { position: sticky; top: var(--sticky-top, 0px); z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 0 5px 0 14px; border-radius: inherit; background: inherit; }
+.code-label { color: var(--ink-soft); font-size: 0.8rem; font-weight: 600; }
+.solution-code .copy-button { margin: 0; }
+.code-name { color: var(--primary-strong); }
+.code-string { color: #0b6448; }
+.code-comment { color: var(--ink-soft); }
+
+.solution-code.is-bash { --code-line: var(--ink); background: var(--ink); color: #eef2f7; }
+.is-bash .code-label { color: #b4c0ce; }
+.is-bash .copy-button { border-color: rgb(255 255 255 / 0.4); background: transparent; color: #fff; }
+.is-bash .copy-button:hover { border-color: #fff; background: rgb(255 255 255 / 0.14); }
+.is-bash :focus-visible { outline-color: #9dbbf7; }
+.is-bash .code-name { color: #a9c4fb; }
+.is-bash .code-string { color: #9fdcc0; }
+.is-bash .code-comment { color: #a9b6c5; }
+
+.solution-code.is-output { background: var(--ground); }
+.is-output pre { overflow-x: auto; white-space: pre; }
+.is-output .code-line { padding-left: 0; text-indent: 0; }
+.is-output .code-bar { position: static; min-height: 30px; }
+/* What the commands above it print */
+.solution-code.is-bash:has(+ .is-output) { margin-bottom: 0; border-radius: var(--radius-small) var(--radius-small) 0 0; }
+.solution-code.is-bash + .is-output { border-top: 0; border-radius: 0 0 var(--radius-small) var(--radius-small); }
+
+/* The last copied block */
+.solution-code.is-copied { outline: 2px solid var(--good); outline-offset: 2px; }
+
+/* Loading, error, and nothing to show */
+.solution-state { margin: 0; color: var(--ink-soft); }
+.solution-state.is-error { padding: 14px 16px; border-radius: var(--radius-small); background: var(--warn-tint); color: #6f4600; }
+.solution-state.is-error p { margin-bottom: 10px; }
+
+@container (max-width: 380px) {
+    .solution-code pre { padding: 0 10px 10px; font-size: 0.8rem; }
+    .code-bar { padding-left: 10px; }
+}
+@container (min-width: 640px) {
+    .solution-part:not(.is-note) .part-body, .is-note .part-body { padding-left: 38px; }
+}
+
+/* The question beside a solution, on the pages after an exam */
+.solution-question { max-width: 80ch; margin-bottom: 26px; overflow-wrap: anywhere; }
+.solution-question p, .solution-question ul, .solution-question ol { margin: 0 0 12px; }
+.solution-question :is(ul, ol) { padding-left: 22px; }
+.solution-question :not(pre) > code { padding: 2px 6px; border-radius: 5px; background: var(--primary-tint); color: var(--primary-strong); font: 500 0.88em var(--mono); }
+.solution-question .code-box { margin: 0 0 12px; }

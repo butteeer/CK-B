@@ -120,7 +120,7 @@
         render(result, {
             exam: session?.id === examId ? session.info : null,
             questions: questions?.questions || [],
-            answers: answers ? window.ckbSplitAnswers(answers) : [],
+            answers: answers === undefined ? null : window.ckbSplitAnswers(answers),
             practice: practice || []
         });
         if (result.record) saveRecord(result.record);
@@ -156,7 +156,10 @@
                 state: score === possible ? 'full' : score > 0 ? 'partial' : 'none',
                 title: question.title || practiced?.title || '',
                 text: question.question || '',
-                solution: answers.find(answer => answer.id === String(id))?.body || '',
+                fetchSolution: async () => {
+                    const all = answers || window.ckbSplitAnswers(await get(`/exams/${examId}/answers`, response => response.text()));
+                    return all.find(answer => answer.id === String(id))?.body;
+                },
                 practiceId: practiced?.id
             };
         });
@@ -233,13 +236,13 @@
         card.append(header, steps);
         
         const actions = el('div', 'question-actions');
-        if (entry.text || entry.solution) actions.append(createSolutionToggle(entry, card));
+        actions.append(createSolutionToggle(entry, card));
         if (entry.practiceId && entry.state !== 'full') {
             const link = el('a', 'btn btn-secondary btn-sm', 'Practice this question');
             link.href = `/practice?question=${encodeURIComponent(entry.practiceId)}`;
             actions.append(link);
         }
-        if (actions.childElementCount) card.append(actions);
+        card.append(actions);
         return card;
     }
     
@@ -252,9 +255,16 @@
         button.addEventListener('click', () => {
             if (!panel) {
                 panel = el('div', 'question-solution');
-                if (entry.text) panel.append(el('h4', '', 'Question'), window.ckbMarkdown(entry.text));
-                if (entry.solution) panel.append(el('h4', '', 'Solution'), window.ckbMarkdown(entry.solution));
-                window.ckbUi.addCopyButtons(panel);
+                if (entry.text) {
+                    const text = el('div', 'solution-question');
+                    text.append(window.ckbMarkdown(entry.text));
+                    window.ckbUi.addCopyButtons(text);
+                    panel.append(el('h4', '', 'Question'), text);
+                }
+                const solution = el('div');
+                panel.append(el('h4', '', 'Solution'), solution);
+                // The exam is over, so nothing is left to spoil
+                window.ckbSolution.load(solution, entry.fetchSolution, { level: 5, isOpen: true });
                 panel.hidden = true;
                 card.append(panel);
             }

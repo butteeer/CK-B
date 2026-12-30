@@ -68,9 +68,8 @@
 .question-text .code-box code { padding: 0; background: none; color: inherit; font: inherit; }
 .question-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .question-panel .phone-note { margin-top: 20px; }
-.solution { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
-.solution h2 { margin: 0 0 12px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
-.solution h3 { font-size: 1.05rem; }
+.solution-section { --sticky-top: 63px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); scroll-margin-top: 76px; }
+.solution-section h2 { margin: 0 0 10px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
 .related { margin-top: 44px; }
 .related h2 { margin: 0 0 14px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
 
