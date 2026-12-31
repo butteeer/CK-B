@@ -18,7 +18,7 @@ const NOTICE_MINUTES = [30, 10, 5, 1];
 const PREPARING_TEXT = 'Preparing the environment. This usually takes less than a minute.';
 
 const $ = id => document.getElementById(id);
-const { el, count, ask, tell, showSetup } = window.ckbUi;
+const { el, count, ask, choose, tell, showSetup } = window.ckbUi;
 const narrow = window.matchMedia('(max-width: 760px)');
 
 const examId = ExamApi.getExamId();
@@ -28,6 +28,9 @@ let currentId = null;
 let state = null; // What is saved in this browser, see exam-state.js
 let practice = null; // Set when practicing a single question: { id, questionId }
 let nextPractice = null; // The question to go on with after this one
+let round = null; // Random practice, see random.js
+let nextRound = null; // The round at its next question, or null after the last one
+let practiceTitles = new Map(); // By ID
 let answers = null; // The solutions of all questions, once one of them was opened
 let isReview = false;
 
@@ -323,7 +326,9 @@ $('endExamBtn').addEventListener('click', confirmEnd);
 // --- Practice by question ---
 
 async function openPractice() {
+    round = window.ckbRandom.read(practice.id);
     setUpPage();
+    renderRound();
     $('allQuestionsLink').hidden = false;
     $('allQuestionsLink').href = lastList();
     $('resetQuestionBtn').hidden = false;
@@ -334,12 +339,63 @@ async function openPractice() {
     
     try {
         const [all] = await Promise.all([ExamApi.fetchPracticeQuestions(), window.ckbProgress.ready]);
+        practiceTitles = new Map(all.map(({ id, title }) => [id, title]));
         nextPractice = window.ckbProgress.next(all, practice.id) || null;
+        if (round) findNextRound();
         renderResult();
     } catch (error) {
         console.error('Error finding the next question:', error);
+        if (round) findNextRound(); // It only misses the title
     }
 }
+
+// Without a limit, what was solved decides which questions can come again
+function findNextRound() {
+    nextRound = window.ckbRandom.next(round, window.ckbProgress.solved());
+    const id = nextRound?.order[nextRound.index];
+    nextPractice = nextRound ? { id, title: practiceTitles.get(id) || 'another question' } : null;
+    renderRound();
+}
+
+function renderRound() {
+    $('round').hidden = !round;
+    if (!round) return;
+    const { size, order, index, solved } = round;
+    $('roundText').textContent = size === 1 ? 'Random question' : size ? `Random ${index + 1} of ${order.length}` : `Random ${index + 1}, ${solved.length} solved`;
+    $('roundSteps').replaceChildren(...(size > 1 ? order : []).map((id, place) => el('i', solved.includes(place) ? 'is-solved' : place === index ? 'is-current' : '')));
+    const isLast = Boolean(size) && index === order.length - 1;
+    $('roundFinish').hidden = isLast; // The big button says it then
+    $('nextQuestionBtn').textContent = isLast ? 'Finish' : 'Next question';
+}
+
+async function finishRound() {
+    const { solved, index, size, order } = round;
+    const isSingle = size === 1;
+    const isSolved = QuestionService.isSolved(current());
+    const again = window.ckbRandom.create(round, practice.id, window.ckbProgress.solved());
+    
+    let title = 'Finish this round?';
+    if (isSingle) title = isSolved ? 'Solved, well done' : 'What next?';
+    else if (size && solved.length === order.length) title = 'All solved, well done';
+    else if (size && index === order.length - 1) title = 'That was the last question';
+    
+    const lines = [];
+    if (!isSingle) lines.push(`You solved ${solved.length} of ${count(index + 1, 'random question')}.`);
+    if (!isSolved) lines.push("This one isn't solved yet.");
+    if (again) lines.push(`${isSingle ? 'Another one' : 'Another round'} comes from the same questions. The cluster is cleaned for it.`);
+    
+    const choices = [{ value: 'list', text: 'All questions', className: again ? 'btn-secondary' : 'btn-primary' }, { value: '', text: 'Stay here' }];
+    if (again) choices.unshift({ value: 'again', text: isSingle ? 'Another random question' : 'Another round', className: 'btn-primary' });
+    
+    const choice = await choose({ title, text: lines.join('\n'), choices });
+    if (choice === 'again') openPracticeQuestion(again.order[0], again);
+    if (choice === 'list') {
+        window.ckbRandom.save(null);
+        goTo(lastList());
+    }
+}
+
+$('roundFinish').addEventListener('click', finishRound);
 
 // The Practice page saves its address with the filters
 function lastList() {
@@ -352,11 +408,12 @@ function lastList() {
 }
 
 // Prepare a question on the running cluster, then load the page again with it
-async function openPracticeQuestion(practiceId) {
+async function openPracticeQuestion(practiceId, itsRound = round) {
     showLoader(PREPARING_TEXT);
     try {
         await ExamApi.changePracticeQuestion(examId, practice.id, practiceId, setup => showLoader(PREPARING_TEXT, setup));
         forgetState();
+        if (itsRound) window.ckbRandom.save(itsRound);
         leaveWithoutAsking();
         window.location.reload();
     } catch (error) {
@@ -375,6 +432,10 @@ async function openPracticeQuestion(practiceId) {
 }
 
 async function openNextPractice() {
+    if (round && !nextPractice) {
+        finishRound();
+        return;
+    }
     if (!nextPractice) {
         const goesBack = await ask({
             title: 'No next question',
@@ -391,7 +452,7 @@ async function openNextPractice() {
         action: 'Open the next question',
         cancel: 'Stay here'
     });
-    if (isSure) openPracticeQuestion(nextPractice.id);
+    if (isSure) openPracticeQuestion(nextPractice.id, nextRound);
 }
 
 $('resetQuestionBtn').addEventListener('click', async () => {
@@ -483,7 +544,13 @@ function renderFlag() {
 function renderResult() {
     const question = current();
     let next = null;
-    if (practice && nextPractice && QuestionService.isSolved(question)) {
+    if (round && !nextPractice && practiceTitles.size && QuestionService.isSolved(question)) {
+        next = el('div', 'check-next');
+        const button = el('button', 'btn btn-primary btn-sm', 'See how it went');
+        button.type = 'button';
+        button.addEventListener('click', finishRound);
+        next.append(el('p', '', 'That was the last one of this round.'), button);
+    } else if (practice && nextPractice && QuestionService.isSolved(question)) {
         next = el('div', 'check-next');
         const button = el('button', 'btn btn-primary btn-sm', 'Open the next question');
         button.type = 'button';
@@ -530,6 +597,11 @@ async function checkQuestion() {
         if (result.record) window.ckbProgress.saveCheck(result.record);
         if (QuestionService.isSolved(question)) {
             if (practice) window.ckbProgress.markSolved(practice.id);
+            if (round) {
+                round = window.ckbRandom.markSolved(round);
+                window.ckbRandom.save(round);
+                findNextRound();
+            }
             // Not awaited, the result of the check doesn't wait for it
             addDailyNote(question);
         }

@@ -105,6 +105,21 @@
                             <option value="solved">Solved</option>
                         </select>
                     </div>
+                    <section class="random" id="randomPanel" aria-labelledby="randomTitle" hidden>
+                        <svg class="random-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.500c2 0 3.200 1 4.300 2.700l2.400 4.600c1.100 1.700 2.300 2.700 4.300 2.700H21M3 17h3.500c1.600 0 2.700-.6 3.600-1.700M13.900 8.700C14.800 7.600 15.900 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <div class="random-text">
+                            <h2 id="randomTitle">Random practice</h2>
+                            <p id="randomHint"></p>
+                        </div>
+                        <div class="switch" id="randomSize" role="group" aria-label="Number of questions">
+                            <button type="button" data-size="1">1</button>
+                            <button type="button" data-size="3">3</button>
+                            <button type="button" data-size="5">5</button>
+                            <button type="button" data-size="10">10</button>
+                            <button type="button" data-size="0">No limit</button>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="randomStart" aria-describedby="randomTitle randomHint">Start</button>
+                    </section>
                     <div class="list-head">
                         <p id="resultCount" role="status">&nbsp;</p>
                         <button type="button" class="text-button" id="clearFilters" hidden>Clear filters</button>
@@ -156,6 +171,7 @@
     <script src="/js/solution.js"></script>
     <script src="/js/progress.js"></script>
     <script src="/js/daily.js"></script>
+    <script src="/js/random.js"></script>
     <script src="/js/session.js"></script>
     <script src="/js/practice.js"></script>
 </body>

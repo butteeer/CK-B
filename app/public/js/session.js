@@ -175,8 +175,9 @@ window.ckbSession = (function() {
     
     /**
      * Start a session. If one is already open, the user decides what happens to it.
-     * @param {Object} options - { name, path, body, preview }. The body is sent with a POST to the
-     *   path. preview: a Node to read while the environment is set up.
+     * @param {Object} options - { name, path, body, preview, onStarted }. The body is sent with a POST to
+     *   the path. preview: a Node to read while the environment is set up. onStarted runs when the server
+     *   has accepted it.
      */
     async function start(options) {
         if (isStarting) return; // A second click
@@ -203,6 +204,7 @@ window.ckbSession = (function() {
         const { questionId } = options.body;
         if (session?.status === 'READY' && session.info?.practice && questionId) {
             if (session.info.practice.id === questionId) {
+                options.onStarted?.();
                 window.location.href = pageOf(session.id);
                 return;
             }
@@ -266,6 +268,7 @@ window.ckbSession = (function() {
         openSetup({ ...options, hint: 'Starting...' });
         try {
             const { id } = await request(path, { ...body, userAgent: navigator.userAgent });
+            options.onStarted?.();
             const session = { id, status: 'PREPARING', info: { name, practice: body.questionId && { id: body.questionId } } };
             waitUntilReady(session, options); // Not awaited, it takes minutes
             onChange(session);

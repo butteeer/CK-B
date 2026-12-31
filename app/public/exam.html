@@ -81,6 +81,11 @@
                 </div>
                 <button type="button" class="nav-arrow" id="nextBtn" aria-label="Next question">›</button>
             </div>
+            <div class="round" id="round" role="group" aria-label="Random practice" hidden>
+                <p id="roundText"></p>
+                <span class="round-steps" id="roundSteps" aria-hidden="true"></span>
+                <button type="button" class="round-finish" id="roundFinish">Finish</button>
+            </div>
             <div class="question-content" id="questionContent" tabindex="-1"></div>
             <div class="question-buttons" id="questionButtons" hidden>
                 <button type="button" class="btn btn-secondary" id="flagQuestionBtn" aria-pressed="false">
@@ -121,6 +126,7 @@
     <script src="/js/solution.js"></script>
     <script src="/js/account.js"></script>
     <script src="/js/progress.js"></script>
+    <script src="/js/random.js"></script>
     <script src="/js/daily.js"></script>
     <script src="/js/panel-resizer.js"></script>
     <script type="module" src="/js/exam.js"></script>

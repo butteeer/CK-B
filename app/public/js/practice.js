@@ -5,9 +5,10 @@
     const API = '/facilitator/api/v1';
     const FILTERS = ['topic', 'difficulty', 'status'];
     const LIST_KEY = 'ckb_practice_list';
+    const SIZE_KEY = 'ckb_random_size';
     const OPEN_ALL_UP_TO = 30; // With fewer questions, looking for the right topic takes longer than scrolling
     
-    const { LEVELS, el, count, createLevel, createCategory, categoryName, categoryTitle, sortCategories, tell, isPhone } = window.ckbUi;
+    const { LEVELS, el, count, createLevel, createCategory, categoryName, categoryTitle, sortCategories, ask, tell, isPhone } = window.ckbUi;
     const $ = id => document.getElementById(id);
     const search = $('questionSearch');
     const siteTitle = document.title;
@@ -20,6 +21,7 @@
     let month = ''; // The month in the calendar, like "2026-12"
     let category = '';
     let openTopics = new Set();
+    let randomSize = readRandomSize();
     let shownQuestion = ''; // ID of the question in its own view
     
     const linkTo = question => `/practice?question=${encodeURIComponent(question.id)}`;
@@ -311,6 +313,70 @@
         $('suggestionLink').setAttribute('aria-label', `Open question: ${question.title}`);
     }
     
+    // --- Random practice ---
+    
+    function readRandomSize() {
+        try {
+            const size = localStorage.getItem(SIZE_KEY);
+            return $('randomSize').querySelector(`[data-size="${CSS.escape(size)}"]`) ? Number(size) : 1;
+        } catch (error) {
+            return 1;
+        }
+    }
+    
+    function renderRandom(matches) {
+        const total = matches.length;
+        $('randomPanel').hidden = total === 0;
+        // A phone is for reading, so there it only shows one
+        $('randomSize').hidden = isPhone();
+        $('randomStart').textContent = isPhone() ? 'Show me one' : 'Start';
+        $('randomSize').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.size) === randomSize));
+        const isAll = !isPhone() && randomSize > 1 && total > 1 && total <= randomSize;
+        const from = listAddress() === '/practice' ? `all ${total} questions` : count(total, 'matching question');
+        $('randomHint').textContent = isAll ? `All ${total} matching questions, mixed` : `From ${from}`;
+    }
+    
+    $('randomSize').addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        randomSize = Number(button.dataset.size);
+        try {
+            localStorage.setItem(SIZE_KEY, randomSize);
+        } catch (error) {
+            // Storage can be turned off. The choice is then only for now.
+        }
+        renderRandom(visibleQuestions());
+    });
+    
+    $('randomStart').addEventListener('click', async () => {
+        const open = session?.info?.practice;
+        const round = window.ckbRandom.create({
+            pool: visibleQuestions().map(question => question.id),
+            size: isPhone() ? 1 : randomSize,
+            onlyUnsolved: $('statusFilter').value === 'unsolved'
+        }, open?.id, solved);
+        const question = round && questions.find(candidate => candidate.id === round.order[0]);
+        if (!question) return;
+        if (isPhone()) {
+            history.pushState({ hasList: true }, '', linkTo(question));
+            render();
+            window.scrollTo(0, 0);
+            $('questionTitle').focus();
+            return;
+        }
+        // Practice questions share a cluster, so nothing else asks before the open one is lost
+        if (open && session.status === 'READY' && open.id !== question.id && !solved.has(open.id)) {
+            const isSure = await ask({
+                title: 'Leave your open question?',
+                text: `"${session.info.name}" is still open and isn't solved yet. The cluster is cleaned for the random question, so what you did there is lost.`,
+                action: 'Start random practice',
+                cancel: 'Keep it open'
+            });
+            if (!isSure) return;
+        }
+        startQuestion(question, () => window.ckbRandom.save(round));
+    });
+    
     // --- List ---
     
     function visibleQuestions() {
@@ -346,7 +412,9 @@
         renderCategories();
         renderSuggestion();
         
-        const groups = groupByTopic(visibleQuestions());
+        const matches = visibleQuestions();
+        renderRandom(matches);
+        const groups = groupByTopic(matches);
         const total = groups.reduce((sum, [, items]) => sum + items.length, 0);
         $('resultCount').textContent = groups.length > 1 ? `${count(total, 'question')} in ${count(groups.length, 'topic')}` : count(total, 'question');
         $('clearFilters').hidden = listAddress() === '/practice' || total === 0;
@@ -504,6 +572,12 @@
         $('relatedList').replaceChildren(...[...nearby.filter(other => !solved.has(other.id)), ...nearby.filter(other => solved.has(other.id))].slice(0, 5).map(createRow));
     }
     
+    function startQuestion(question, onStarted) {
+        const preview = el('div', 'question-text');
+        preview.append(window.ckbMarkdown(question.question));
+        window.ckbSession.start({ name: question.title, path: '/practice', body: { questionId: question.id }, preview, onStarted });
+    }
+    
     function renderActions(question) {
         const onPhone = isPhone();
         $('phoneNote').hidden = !onPhone;
@@ -519,11 +593,7 @@
             : onPhone ? 'Start anyway' : 'Start practicing';
         $('startHint').textContent = describeStart(question);
         
-        $('startPracticeBtn').onclick = () => {
-            const preview = el('div', 'question-text');
-            preview.append(window.ckbMarkdown(question.question));
-            window.ckbSession.start({ name: question.title, path: '/practice', body: { questionId: question.id }, preview });
-        };
+        $('startPracticeBtn').onclick = () => startQuestion(question);
         $('shareQuestionBtn').onclick = () => window.ckbShare({
             title: question.title,
             text: onPhone ? '' : `Can you solve this ${question.category === 'Other' ? categoryName(question) : question.category} question? ${question.title}`,

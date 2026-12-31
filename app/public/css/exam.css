@@ -60,6 +60,16 @@ body {
 .nav-arrow:hover:not(:disabled) { background: var(--ground); border-color: #bac5d1; }
 .nav-arrow:disabled { color: #a9b4c0; cursor: default; }
 
+/* A round of random questions */
+.round { display: flex; flex-shrink: 0; align-items: center; gap: 6px 14px; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--primary-tint); }
+.round p { margin: 0; font-size: 0.92rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.round-steps { display: flex; flex: 1; gap: 4px; min-width: 0; }
+.round-steps i { flex: 1; max-width: 34px; height: 6px; border-radius: 3px; background: #b9c9ea; }
+.round-steps .is-current { background: var(--primary); }
+.round-steps .is-solved { background: var(--good); }
+.round-finish { min-height: 32px; padding: 2px 4px; border: 0; background: none; color: var(--primary-strong); font: 700 0.92rem/1.3 var(--font); }
+.round-finish:hover { text-decoration: underline; }
+
 /* Question */
 .question-content { flex: 1; min-height: 0; padding: 16px 20px 24px; overflow-y: auto; overscroll-behavior: contain; }
 .question-content:focus-visible { outline-offset: -3px; }
