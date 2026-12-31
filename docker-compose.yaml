@@ -2,6 +2,7 @@ services:
   # VNC Server (Ubuntu)
   remote-desktop:
     image: ck-b-remote-desktop:latest
+    restart: unless-stopped
     build:
       context: ./remote-desktop
     hostname: terminal
@@ -33,6 +34,7 @@ services:
   # Web Application (not directly exposed to users)
   webapp:
     image: ck-b-webapp:latest
+    restart: unless-stopped
     build:
       context: ./app
     expose:
@@ -64,6 +66,7 @@ services:
   # Nginx Reverse Proxy - ONLY SERVICE EXPOSED TO USERS
   nginx:
     image: ck-b-nginx:latest
+    restart: unless-stopped
     build:
       context: ./nginx
     depends_on:
@@ -93,6 +96,7 @@ services:
   # Jump Host (ckad9999 and ckad9988)
   jumphost:
     image: ck-b-jumphost:latest
+    restart: unless-stopped
     build:
       context: ./jumphost
     hostname: ckad9999
@@ -120,6 +124,7 @@ services:
   # Remote Terminal Service
   remote-terminal:
     image: ck-b-remote-terminal:latest
+    restart: unless-stopped
     build:
       context: ./remote-terminal
     hostname: remote-terminal
@@ -144,6 +149,7 @@ services:
   # KIND Kubernetes Cluster
   k8s-api-server: # Service name that will be used for DNS resolution
     image: ck-b-cluster:latest
+    restart: unless-stopped
     build:
       context: ./kind-cluster
     container_name: kind-cluster
