@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 let ssh = {};
 let status = null;
 let onDesktopReset = () => {};
+let onCommand = () => {};
 let calls = [];
 
 function replaceModule(path, exports) {
@@ -34,9 +35,10 @@ replaceModule('../src/services/remoteDesktopService', {
   }
 });
 replaceModule('../src/services/sshService', {
-  executeCommand: async (command, target) => {
+  executeCommand: async (command, target, onOutput) => {
     calls.push(target ? `terminal: ${command}` : `jumphost: ${command}`);
     const answer = target ? { exitCode: 0, stdout: '', stderr: '' } : ssh;
+    if (!target) onCommand(onOutput);
     if (answer instanceof Error) throw answer;
     return answer;
   }
@@ -51,6 +53,7 @@ beforeEach(() => {
   ssh = SUCCESS;
   status = null;
   onDesktopReset = () => {};
+  onCommand = () => {};
   calls = [];
 });
 
@@ -141,5 +144,46 @@ describe('cleanupExamEnvironment', () => {
       error: 'Failed to clean up exam environment',
       details: { stdout: '', stderr: 'It broke', exitCode: 1 }
     });
+  });
+});
+
+describe('getSetup', () => {
+  const names = setup => setup.steps.map(step => step.name);
+
+  test('follows the steps of the script, also when a line comes in parts', async () => {
+    const seen = [];
+    const look = () => seen.push(jumphostService.getSetup('exam-2'));
+    onDesktopReset = look;
+    onCommand = send => {
+      send('STEP clus'); look();
+      send('ter\nSTEP connect\n'); look();
+      send('STEP question 1 20\n'); look();
+    };
+    await jumphostService.setupExamEnvironment('exam-2');
+    assert.deepEqual(names(seen[0]), ['desktop', 'cluster', 'connect', 'question']);
+    assert.deepEqual(seen.map(setup => setup.current), [0, 0, 2, 3]);
+    assert.deepEqual([seen[3].done, seen[3].total], [1, 20]);
+    assert.equal(seen[0].steps[1].seconds, undefined);
+    assert.equal(seen[2].steps[1].seconds, 0);
+    assert.equal(jumphostService.getSetup('exam-2'), undefined, 'gone when it is ready');
+  });
+
+  test('ignores other output and unknown steps', async () => {
+    let seen;
+    onCommand = send => { send('Done\nSTEP unknown\nSTEP clean now\n'); seen = jumphostService.getSetup('exam-3'); };
+    await jumphostService.prepareQuestion('exam-3', '5');
+    assert.deepEqual(names(seen), ['connect', 'clean', 'question']);
+    assert.equal(seen.current, 0);
+  });
+
+  test('keeps the step that failed until the session is cleaned up', async () => {
+    ssh = FAILURE;
+    onCommand = send => send('STEP cluster\n');
+    await jumphostService.setupExamEnvironment('exam-4', 2, '5');
+    const setup = jumphostService.getSetup('exam-4');
+    assert.equal(names(setup)[setup.current], 'cluster');
+    ssh = SUCCESS;
+    await jumphostService.cleanupExamEnvironment('exam-4');
+    assert.equal(jumphostService.getSetup('exam-4'), undefined);
   });
 });

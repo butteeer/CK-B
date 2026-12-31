@@ -7,9 +7,10 @@ const config = require('../config');
  * Execute a command on a remote SSH server
  * @param {string} command - The command to execute
  * @param {Object} [target] - Connection settings, the jumphost by default
+ * @param {Function} [onOutput] - Gets every part of the output as soon as it arrives
  * @returns {Promise<Object>} The result of the command execution
  */
-async function executeCommand(command, target = config.ssh) {
+async function executeCommand(command, target = config.ssh, onOutput = () => {}) {
   logger.info(`Executing command: ${command}`);
   
   return new Promise((resolve, reject) => {
@@ -29,6 +30,7 @@ async function executeCommand(command, target = config.ssh) {
         
         stream.on('data', (data) => {
           stdout += data.toString();
+          onOutput(data.toString());
         });
         
         stream.stderr.on('data', (data) => {

@@ -1,5 +1,4 @@
 #!/bin/bash
-exec >> /proc/1/fd/1 2>&1
 
 # prepare-question-env.sh
 #
@@ -10,7 +9,15 @@ exec >> /proc/1/fd/1 2>&1
 
 EXAM_ID=$1
 QUESTION_ID=$2
+# The facilitator reads the steps from the original output, everything else goes to the log.
+# Programs that keep running must not inherit it (3>&-), or this command never ends for the facilitator.
+exec 3>&1 >> /proc/1/fd/1 2>&1
+
 export KUBECONFIG=/home/candidate/.kube/kubeconfig
+
+step() {
+  echo "STEP $*" >&3
+}
 
 log() {
   echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"
@@ -23,12 +30,14 @@ fail() {
 
 [[ "$QUESTION_ID" =~ ^[0-9]+$ ]] || fail "Question ID must be a number"
 
+step connect
 for _ in $(seq 60); do
   kubectl get --raw /readyz > /dev/null 2>&1 && break
   sleep 3
 done
 kubectl get --raw /readyz > /dev/null 2>&1 || fail "API server is not ready"
 
+step clean
 log "Removing leftovers of earlier questions"
 
 # Admission policies could block the cleanup and the setup of the next question
@@ -102,6 +111,7 @@ if docker info > /dev/null 2>&1; then
   docker system prune -af --volumes
 fi
 
+step question
 log "Preparing question $QUESTION_ID"
 mkdir -p /tmp/exam-assets
 curl -sf "facilitator:3000/api/v1/exams/$EXAM_ID/assets" | tar -xz -C /tmp/exam-assets || fail "Assets could not be downloaded"
@@ -111,7 +121,7 @@ find /tmp/exam-assets -type f -exec chmod +x {} +
 shopt -s nullglob
 for script in /tmp/exam-assets/scripts/setup/q"${QUESTION_ID}"_setup*.sh; do
   log "Running $(basename "$script")"
-  "$script"
+  "$script" 3>&-
 done
 
 log "Question $QUESTION_ID is ready"

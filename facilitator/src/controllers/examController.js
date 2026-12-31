@@ -1,5 +1,6 @@
 const logger = require('../utils/logger');
 const examService = require('../services/examService');
+const jumphostService = require('../services/jumphostService');
 const fs = require('fs');
 const path = require('path');
 const redisClient = require('../utils/redisClient');
@@ -302,7 +303,8 @@ async function getExamStatus(req, res) {
       status: examStatus || 'UNKNOWN',
       warmUpTimeInSeconds: examInfo.warmUpTimeInSeconds || 30,
       message: examStatus === 'READY' ? 'Exam environment is ready' : 'Exam environment is being prepared',
-      progress: examStatus === 'EVALUATING' ? examService.getEvaluationProgress(examId) : undefined
+      progress: examStatus === 'EVALUATING' ? examService.getEvaluationProgress(examId) : undefined,
+      setup: jumphostService.getSetup(examId)
     });
   } catch (error) {
     logger.error('Error retrieving exam status', { error: error.message });

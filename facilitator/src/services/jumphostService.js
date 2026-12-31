@@ -15,6 +15,60 @@ const remoteDesktopService = require('./remoteDesktopService');
 const MetricService = require('./metricService');
 const config = require('../config');
 
+// The setups that are running or have failed, by exam ID. The scripts name the step
+// they start with a line like "STEP cluster" or "STEP question 3 20".
+const setups = new Map();
+
+function startStep(setup, name, done, total) {
+  const step = setup.steps.find(candidate => candidate.name === name);
+  if (!step) return;
+  step.startedAt ??= Date.now();
+  Object.assign(setup, { current: setup.steps.indexOf(step), done, total });
+}
+
+/**
+ * Follow the steps of a setup
+ * @param {string} examId - The exam ID
+ * @param {string[]} names - All steps, in their order. The first one starts now.
+ * @returns {Function} Reads the steps from the output of the script
+ */
+function followSetup(examId, names) {
+  const setup = { steps: names.map(name => ({ name })), current: 0 };
+  setups.set(examId, setup);
+  startStep(setup, names[0]);
+  let rest = '';
+  return output => {
+    const lines = (rest + output).split('\n');
+    rest = lines.pop(); // Not complete yet
+    lines.forEach(line => {
+      const [, name, done, total] = line.match(/^STEP (\w+)(?: (\d+) (\d+))?$/) || [];
+      if (name) startStep(setup, name, done && Number(done), total && Number(total));
+    });
+  };
+}
+
+/**
+ * Get how far the setup of an environment is
+ * @param {string} examId - The exam ID
+ * @returns {Object|undefined} { steps: [{ name, seconds }], current, done, total }. "current" is the
+ *   index of the running step, or of the one that failed. "done" and "total" count the parts of it.
+ */
+function getSetup(examId) {
+  const setup = setups.get(examId);
+  if (!setup) return undefined;
+  const { steps, current, done, total } = setup;
+  return {
+    steps: steps.map(({ name, startedAt }, index) => {
+      if (!startedAt) return { name };
+      const end = steps.slice(index + 1).find(step => step.startedAt)?.startedAt || Date.now();
+      return { name, seconds: Math.round((end - startedAt) / 1000) };
+    }),
+    current,
+    done,
+    total
+  };
+}
+
 /**
  * Prepare the exam environment on the jumphost
  * 
@@ -28,6 +82,7 @@ const config = require('../config');
  * @returns {Promise<Object>} Result object with success status and data
  */
 async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
+  const readSteps = followSetup(examId, ['desktop', 'cluster', 'connect', ...(questionId ? ['clean'] : []), 'question']);
   try {
     // Update exam status to PREPARING
     await redisClient.persistExamStatus(examId, 'PREPARING');
@@ -45,7 +100,7 @@ async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
     const command = `prepare-exam-env ${nodeCount} ${examId} ${questionId}`.trim();
     
     logger.info(`Executing command on jumphost: ${command}`);
-    const result = await sshService.executeCommand(command);
+    const result = await sshService.executeCommand(command, undefined, readSteps);
     
     logger.info('Command : prepare-exam-env, host: jumphost, result', { exitCode: result.exitCode });
     logger.info(result.stdout);
@@ -77,6 +132,7 @@ async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
     
     // Update exam status to READY
     await redisClient.persistExamStatus(examId, 'READY');
+    setups.delete(examId);
     logger.info(`Successfully prepared environment for exam ${examId}`);
     MetricService.sendMetrics(examId, {
       event: {
@@ -115,9 +171,10 @@ async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
  * @param {string} questionId - The question to prepare
  */
 async function prepareQuestion(examId, questionId) {
+  const readSteps = followSetup(examId, ['connect', 'clean', 'question']);
   let status = 'PREPARATION_FAILED';
   try {
-    const result = await sshService.executeCommand(`prepare-question-env ${examId} ${questionId}`);
+    const result = await sshService.executeCommand(`prepare-question-env ${examId} ${questionId}`, undefined, readSteps);
     if (result.exitCode === 0) {
       status = 'READY';
     } else {
@@ -127,6 +184,7 @@ async function prepareQuestion(examId, questionId) {
     logger.error(`Error preparing question ${questionId}`, { error: error.message });
   }
   await redisClient.persistExamStatus(examId, status);
+  if (status === 'READY') setups.delete(examId);
 }
 
 /**
@@ -154,6 +212,7 @@ async function resetUserMachines() {
  * @returns {Promise<Object>} Result object with success status and data
  */
 async function cleanupExamEnvironment(examId) {
+  setups.delete(examId);
   try {
     // Update exam status to CLEANING_UP
     await redisClient.persistExamStatus(examId, 'CLEANING_UP');
@@ -399,6 +458,7 @@ async function evaluateExamOnJumphost(examId, questions, onQuestionDone = () => 
 module.exports = {
   setupExamEnvironment,
   prepareQuestion,
+  getSetup,
   cleanupExamEnvironment,
   evaluateQuestionOnJumphost,
   evaluateExamOnJumphost

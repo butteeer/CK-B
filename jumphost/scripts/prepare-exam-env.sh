@@ -1,5 +1,11 @@
 #!/bin/bash
-exec >> /proc/1/fd/1 2>&1
+# The facilitator reads the steps from the original output, everything else goes to the log.
+# Programs that keep running must not inherit it (3>&-), or this command never ends for the facilitator.
+exec 3>&1 >> /proc/1/fd/1 2>&1
+
+step() {
+  echo "STEP $*" >&3
+}
 
 
 # Log function with timestamp
@@ -20,7 +26,7 @@ echo "Number of nodes: $NUMBER_OF_NODES"
 if ! docker info > /dev/null 2>&1; then
   log "Docker is not running"
   log "Attempting to start docker"
-  dockerd &
+  dockerd 3>&- &
   sleep 5
   #check docker is running 3 times with 5 second interval
   for i in {1..3}; do
@@ -45,11 +51,14 @@ fi
 reset-machine
 
 # Setup kind cluster
+step cluster
 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-setup $NUMBER_OF_NODES $CLUSTER_NAME"
 
 if [ -n "$QUESTION_ID" ]; then
-  exec prepare-question-env "$EXAM_ID" "$QUESTION_ID"
+  exec prepare-question-env "$EXAM_ID" "$QUESTION_ID" >&3 3>&-
 fi
+
+step connect
 
 #Pull assets from URL
 curl facilitator:3000/api/v1/exams/$EXAM_ID/assets -o assets.tar.gz
@@ -79,7 +88,11 @@ done
 echo "API server is ready"
 
 #Run setup scripts
-for script in /tmp/exam-assets/scripts/setup/q*_setup*.sh; do $script; done
+scripts=(/tmp/exam-assets/scripts/setup/q*_setup*.sh)
+for i in "${!scripts[@]}"; do
+  step question "$i" "${#scripts[@]}"
+  "${scripts[$i]}" 3>&-
+done
 
 log "Exam environment preparation completed successfully"
 exit 0 
