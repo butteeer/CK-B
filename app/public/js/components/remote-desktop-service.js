@@ -7,6 +7,22 @@ import { getVncInfo } from './exam-api.js';
 const RETRY_MS = 5000;
 
 let attempt = 0;
+let isLeaving = false;
+
+/**
+ * Let the page move on by itself. The desktop otherwise makes the browser ask first,
+ * which only helps against closing the page by accident, for example with Ctrl+W.
+ */
+function leaveWithoutAsking() {
+    isLeaving = true;
+}
+
+function onLoaded(vncFrame, showStatus) {
+    vncFrame.contentWindow.addEventListener('beforeunload', event => {
+        if (isLeaving) event.stopImmediatePropagation();
+    }, { capture: true }); // Before the listener of the desktop
+    showStatus('Desktop loaded', 'success');
+}
 
 /**
  * Open the remote desktop in the frame. Tries again until it works.
@@ -20,7 +36,7 @@ async function connectToRemoteDesktop(vncFrame, showStatus) {
     while (current === attempt) {
         try {
             const { defaultPassword } = await getVncInfo();
-            vncFrame.addEventListener('load', () => showStatus('Desktop loaded', 'success'), { once: true });
+            vncFrame.addEventListener('load', () => onLoaded(vncFrame, showStatus), { once: true });
             vncFrame.src = `/vnc-proxy/?autoconnect=true&resize=scale&show_dot=true&reconnect=true&password=${encodeURIComponent(defaultPassword)}`;
             return;
         } catch (error) {
@@ -31,4 +47,4 @@ async function connectToRemoteDesktop(vncFrame, showStatus) {
     }
 }
 
-export { connectToRemoteDesktop };
+export { connectToRemoteDesktop, leaveWithoutAsking };

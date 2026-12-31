@@ -4,7 +4,7 @@
 
 import * as ExamApi from './components/exam-api.js';
 import * as Terminal from './components/terminal-service.js';
-import { connectToRemoteDesktop } from './components/remote-desktop-service.js';
+import { connectToRemoteDesktop, leaveWithoutAsking } from './components/remote-desktop-service.js';
 import * as QuestionService from './components/question-service.js';
 import * as TimerService from './components/timer-service.js';
 import * as UiUtils from './components/ui-utils.js';
@@ -62,10 +62,15 @@ function saveSetting(key, value) {
     }
 }
 
+function goTo(address) {
+    leaveWithoutAsking();
+    window.location.href = address;
+}
+
 async function leave(title, text, address = '/') {
     hideLoader();
     await tell({ title, text, action: address === '/' ? 'Go to the home page' : 'See all questions' });
-    window.location.href = address;
+    goTo(address);
 }
 
 function leaveClosed() {
@@ -82,7 +87,7 @@ async function load() {
     try {
         const status = await waitUntilPrepared();
         if (status === 'PREPARATION_FAILED') {
-            window.location.href = '/'; // It shows which session failed
+            goTo('/'); // It shows which session failed
             return;
         }
         const [session, data] = await Promise.all([ExamApi.fetchCurrentExamInfo(), ExamApi.fetchExamData(examId)]);
@@ -183,7 +188,7 @@ async function openExam() {
     const isNew = !info.events?.examStartTime;
     const isStarting = await ask(isNew ? describeStart(remainingMs) : describeReturn(remainingMs));
     if (!isStarting) {
-        window.location.href = '/';
+        goTo('/');
         return;
     }
     if (isNew) {
@@ -275,7 +280,7 @@ async function finishExam(isTimeUp) {
             await ExamApi.evaluateExam(examId);
             // Time to read why the page changes
             if (isTimeUp) await new Promise(resolve => setTimeout(resolve, 2500));
-            window.location.href = `/results?id=${examId}`;
+            goTo(`/results?id=${examId}`);
             return;
         } catch (error) {
             console.error('Error ending the exam:', error);
@@ -351,6 +356,7 @@ async function openPracticeQuestion(practiceId) {
     try {
         await ExamApi.changePracticeQuestion(examId, practice.id, practiceId);
         forgetState();
+        leaveWithoutAsking();
         window.location.reload();
     } catch (error) {
         console.error('Error changing the practice question:', error);
@@ -375,7 +381,7 @@ async function openNextPractice() {
             action: 'See all questions',
             cancel: 'Stay here'
         });
-        if (goesBack) window.location.href = '/practice';
+        if (goesBack) goTo('/practice');
         return;
     }
     const isSure = QuestionService.isSolved(current()) || await ask({
@@ -426,7 +432,7 @@ async function openFinished(status) {
         cancel: 'Look at my work'
     });
     if (wantsResults) {
-        window.location.href = `/results?id=${examId}`;
+        goTo(`/results?id=${examId}`);
         return;
     }
     openEnvironment();
@@ -779,7 +785,7 @@ $('terminateSessionBtn').addEventListener('click', async () => {
         await ExamApi.terminateSession(examId);
         TimerService.stopTimer();
         forgetState();
-        window.location.href = practice ? '/practice' : '/';
+        goTo(practice ? '/practice' : '/');
     } catch (error) {
         console.error('Error deleting the session:', error);
         hideLoader();
