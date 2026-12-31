@@ -18,7 +18,7 @@ const NOTICE_MINUTES = [30, 10, 5, 1];
 const PREPARING_TEXT = 'Preparing the environment. This usually takes less than a minute.';
 
 const $ = id => document.getElementById(id);
-const { el, count, ask, tell } = window.ckbUi;
+const { el, count, ask, tell, showSetup } = window.ckbUi;
 const narrow = window.matchMedia('(max-width: 760px)');
 
 const examId = ExamApi.getExamId();
@@ -35,7 +35,8 @@ const current = () => questions.find(question => question.id === currentId);
 
 // --- Loading ---
 
-function showLoader(text) {
+function showLoader(text, setup = null) {
+    showSetup($('pageLoaderSteps'), setup);
     $('pageLoaderText').textContent = text;
     $('pageLoader').hidden = false;
     $('mainContainer').inert = true;
@@ -119,9 +120,9 @@ async function load() {
 // and that would also remove what the user does.
 async function waitUntilPrepared() {
     while (true) {
-        const status = await ExamApi.checkExamStatus(examId);
+        const { status, setup } = await ExamApi.checkExamStatus(examId);
         if (!['CREATED', 'PREPARING'].includes(status)) return status;
-        showLoader(PREPARING_TEXT);
+        showLoader(PREPARING_TEXT, setup);
         await new Promise(resolve => setTimeout(resolve, 1000));
     }
 }
@@ -354,7 +355,7 @@ function lastList() {
 async function openPracticeQuestion(practiceId) {
     showLoader(PREPARING_TEXT);
     try {
-        await ExamApi.changePracticeQuestion(examId, practice.id, practiceId);
+        await ExamApi.changePracticeQuestion(examId, practice.id, practiceId, setup => showLoader(PREPARING_TEXT, setup));
         forgetState();
         leaveWithoutAsking();
         window.location.reload();

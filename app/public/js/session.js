@@ -10,7 +10,7 @@ window.ckbSession = (function() {
     const CHANGE_WARM_UP = 40; // Another practice question on the same cluster
     const SETUP_KEY = 'ckb_setup';
     
-    const { el, count, formatMinutes, ask, tell, choose, notify } = window.ckbUi;
+    const { el, count, formatMinutes, ask, tell, choose, notify, setupLabel, showSetup, setupShare } = window.ckbUi;
     const $ = id => document.getElementById(id);
     const siteTitle = document.title;
     
@@ -24,6 +24,7 @@ window.ckbSession = (function() {
             <p class="setup-name" id="setupName"></p>
             <progress class="setup-progress" id="setupProgress" max="100" value="0" aria-label="Setup"></progress>
             <p class="setup-time" id="setupTime"></p>
+            <ol class="setup-steps" id="setupSteps" aria-label="Steps" hidden></ol>
             <p class="fine-print" id="setupHint" role="status"></p>
             <div class="setup-preview" id="setupPreview" tabindex="0" role="region" aria-label="The question" hidden></div>
             <div class="dialog-actions"><button type="button" class="btn btn-secondary" id="setupHide">Keep browsing</button></div>
@@ -120,22 +121,27 @@ window.ckbSession = (function() {
         const remove = createAction('Delete', 'btn-on-dark', () => askToDelete(session));
         remove.setAttribute('aria-label', 'Delete this session');
         
-        let state = isPractice ? 'Practicing:' : 'In progress:';
+        let state = isPractice ? 'Practicing' : 'In progress';
         let actions = [createAction(isPractice ? 'Open question' : 'Open exam', 'btn-primary', open), remove];
         if (status === 'PREPARATION_FAILED') {
-            state = 'Setup failed:';
+            state = 'Setup failed';
             actions = [createAction('Try again', 'btn-primary', () => retry(session)), remove];
         } else if (status === 'EVALUATING') {
-            state = 'Being scored:';
+            state = 'Being scored';
             actions = [createAction('View results', 'btn-primary', results)];
         } else if (RESULT_STATES.includes(status)) {
-            state = status === 'EVALUATED' ? 'Finished:' : 'Not scored yet:';
+            state = status === 'EVALUATED' ? 'Finished' : 'Not scored yet';
             actions = [createAction('View results', 'btn-primary', results), createAction('Open exam', 'btn-on-dark', open), remove];
         }
         fillBar(state, nameOf(session), status === 'READY' ? describeTimeLeft(session) : '', actions);
     }
     
+    // The color of the dot, and if there is a progress line. The others are green.
+    const BAR_KINDS = { 'Setting up': 'busy', 'Being scored': 'busy', Deleting: 'busy', 'Setup failed': 'failed', 'Not scored yet': 'failed' };
+    
     function fillBar(state, name, note, actions) {
+        $('sessionBar').dataset.kind = BAR_KINDS[state] || '';
+        $('sessionBar').style.setProperty('--share', 0);
         $('sessionState').textContent = state;
         $('sessionName').textContent = name;
         $('sessionNote').textContent = note;
@@ -155,7 +161,7 @@ window.ckbSession = (function() {
             danger: true
         });
         if (!isSure) return;
-        fillBar('Deleting:', nameOf(session), '', []);
+        fillBar('Deleting', nameOf(session), '', []);
         try {
             await terminate(session);
         } catch (error) {
@@ -302,6 +308,7 @@ window.ckbSession = (function() {
         $('setupHint').textContent = hint;
         $('setupTime').textContent = '';
         $('setupProgress').value = 0;
+        showSetup($('setupSteps'), null);
         $('setupPreview').hidden = !preview;
         if (preview) $('setupPreview').replaceChildren(preview.cloneNode(true));
         $('setupHide').hidden = true;
@@ -348,7 +355,7 @@ window.ckbSession = (function() {
         const showProgress = createAction('Show progress', 'btn-primary', () => $('setupDialog').showModal());
         if (!options) $('setupName').textContent = name;
         $('setupHide').hidden = false;
-        fillBar('Setting up:', name, '', [showProgress]);
+        fillBar('Setting up', name, '', [showProgress]);
         
         const finish = () => {
             waitingFor = null;
@@ -380,7 +387,7 @@ window.ckbSession = (function() {
                 }
                 finish();
                 showBar({ ...session, status: 'READY' });
-                $('sessionState').textContent = 'Ready:';
+                $('sessionState').textContent = 'Ready';
                 document.title = `Ready: ${name}`;
                 window.addEventListener('focus', () => { document.title = siteTitle; }, { once: true });
                 notify(`${name} is ready.`);
@@ -394,7 +401,7 @@ window.ckbSession = (function() {
                 onChange(failed);
                 const again = await ask({
                     title: 'The environment could not be set up',
-                    text: `Something went wrong while ${name} was prepared. This can happen when the computer that runs CK-B is busy or offline.`,
+                    text: `Something went wrong while ${name} was prepared${data.setup ? `, at the step "${setupLabel(data.setup)}"` : ''}. This can happen when the computer that runs CK-B is busy or offline.`,
                     action: 'Try again',
                     cancel: 'Not now'
                 });
@@ -406,6 +413,13 @@ window.ckbSession = (function() {
             const elapsed = Math.max(0, (Date.now() - startedAt) / 1000);
             const expected = sharesCluster ? CHANGE_WARM_UP : data?.warmUpTimeInSeconds || DEFAULT_WARM_UP;
             showElapsed(elapsed, expected, Boolean(data), sharesCluster);
+            // The last steps stay while the server can't be reached
+            if (data?.setup) {
+                showSetup($('setupSteps'), data.setup);
+                $('setupProgress').value = setupShare(data.setup) * 100;
+                $('sessionBar').style.setProperty('--share', setupShare(data.setup));
+                $('sessionNote').textContent = `${setupLabel(data.setup)}, ${formatElapsed(elapsed)}`;
+            }
             await new Promise(resolve => setTimeout(resolve, 1000));
         }
     }
@@ -413,8 +427,6 @@ window.ckbSession = (function() {
     function showElapsed(elapsed, expected, isReached, sharesCluster) {
         const usual = expected < 60 ? 'less than a minute' : `about ${count(Math.ceil(expected / 60), 'minute')}`;
         const isLate = elapsed > expected * 1.3;
-        // Never full before it is ready, but it keeps moving
-        $('setupProgress').value = elapsed < expected ? (elapsed / expected) * 90 : 90 + 9 * (1 - expected / elapsed);
         $('setupTime').textContent = `${formatElapsed(elapsed)}, usually ${usual}`;
         $('sessionNote').textContent = formatElapsed(elapsed);
         const hint = !isReached

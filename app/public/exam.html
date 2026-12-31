@@ -20,6 +20,7 @@
     <div class="loader" id="pageLoader">
         <div class="loader-spinner" aria-hidden="true"></div>
         <p id="pageLoaderText" role="status">Loading...</p>
+        <ol class="setup-steps" id="pageLoaderSteps" aria-label="Steps" hidden></ol>
         <button type="button" class="btn-custom btn-outline" id="loadAgainBtn" onclick="window.location.reload()" hidden>Load again</button>
     </div>
     <script>
@@ -32,7 +33,7 @@
 
     <header class="header">
         <div class="header-start">
-            <span class="header-title">CK-B</span>
+            <span class="brand">CK<span>-B</span></span>
             <span class="mode-badge" id="modeBadge" hidden>Finished</span>
             <h1 class="header-name" id="examName"></h1>
             <div class="timer" id="examTimer" role="timer" hidden><span class="visually-hidden">Time left:</span> <span id="examTimerText"></span></div>

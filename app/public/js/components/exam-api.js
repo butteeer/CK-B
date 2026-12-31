@@ -26,7 +26,7 @@ async function request(path, body) {
 // Function to get exam ID from URL
 const getExamId = () => new URLSearchParams(window.location.search).get('id');
 
-const checkExamStatus = async examId => (await request(`/exams/${examId}/status`)).status;
+const checkExamStatus = examId => request(`/exams/${examId}/status`);
 const fetchExamData = examId => request(`/exams/${examId}/questions`);
 const fetchCurrentExamInfo = () => request('/exams/current');
 const fetchExamResult = async examId => (await request(`/exams/${examId}/result`)).data;
@@ -76,7 +76,7 @@ async function fetchAnswers(examId) {
 
 // Function to prepare another practice question on the same cluster, in the place of
 // the open one. Resolves when the environment is ready.
-async function changePracticeQuestion(examId, openId, practiceId) {
+async function changePracticeQuestion(examId, openId, practiceId, onProgress) {
     try {
         await requirePractice(examId, openId);
         await request(`/practice/${examId}/question`, { questionId: practiceId });
@@ -87,7 +87,8 @@ async function changePracticeQuestion(examId, openId, practiceId) {
     while (true) {
         await new Promise(resolve => setTimeout(resolve, 1000));
         // A short connection problem should not end the wait
-        const status = await checkExamStatus(examId).catch(() => null);
+        const { status, setup } = await checkExamStatus(examId).catch(() => ({}));
+        if (setup) onProgress(setup);
         if (status === 'READY') return;
         if (status === 'PREPARATION_FAILED') {
             const error = new Error('Something went wrong while the environment was prepared. You can try it again at the top of the next page.');

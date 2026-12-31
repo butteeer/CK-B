@@ -1,9 +1,17 @@
 /* The open session, its setup, and small parts shared by the home page and the Practice page */
-.session-bar { background: var(--ink); color: #fff; }
+.session-bar { position: relative; background: var(--ink); color: #fff; }
+/* How far the setup is, along the lower edge */
+.session-bar[data-kind="busy"]::after { content: ''; position: absolute; bottom: 0; left: 0; width: calc(var(--share, 0) * 100%); height: 3px; border-radius: 0 3px 3px 0; background: #6f9bff; transition: width 0.4s ease; }
 .session-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 10px; padding-bottom: 10px; }
-.session-bar p { flex: 1 1 260px; margin: 0; overflow-wrap: anywhere; }
+.session-bar p { display: flex; flex: 1 1 260px; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; overflow-wrap: anywhere; }
+.session-state { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 10px; border-radius: 99px; background: rgb(255 255 255 / 0.12); font-size: 0.88rem; font-weight: 700; white-space: nowrap; }
+.session-state::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #58d6a4; }
+[data-kind="busy"] .session-state::before { background: #8fb2ff; animation: session-pulse 1.6s ease-in-out infinite; }
+[data-kind="failed"] .session-state::before { background: #ff8f85; }
+@keyframes session-pulse { 50% { opacity: 0.35; } }
 .session-bar :focus-visible { outline-color: #9dbbf7; }
-.session-note { margin-left: 8px; color: #c3cedb; font-variant-numeric: tabular-nums; }
+.session-note:empty { display: none; }
+.session-note { color: #c3cedb; font-variant-numeric: tabular-nums; }
 .session-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .session-actions .btn { min-height: 36px; padding-inline: 14px; }
 .btn-on-dark { border-color: rgb(255 255 255 / 0.5); color: #fff; }
@@ -41,5 +49,6 @@
 .setup-progress::-moz-progress-bar { background: var(--primary); }
 .setup-time { min-height: 1.5em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .setup-dialog .fine-print { margin-top: 8px; font-size: 0.95rem; }
+.setup-dialog .setup-steps:not([hidden]) + .fine-print { margin-top: 16px; }
 .setup-preview { max-height: 36vh; margin-top: 18px; padding: 14px 16px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--ground); }
 .setup-preview > :last-child { margin-bottom: 0; }

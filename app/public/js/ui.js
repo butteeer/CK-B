@@ -160,8 +160,51 @@ window.ckbUi = (function() {
         });
     }
     
+    // What the server does to set up an environment, and about how many seconds it takes
+    const SETUP_STEPS = {
+        desktop: { label: 'Reset the desktop', usual: 3 },
+        cluster: { label: 'Start the Kubernetes cluster', usual: 20 },
+        connect: { label: 'Connect to the cluster', usual: 4 },
+        clean: { label: 'Clean up the cluster', usual: 8 },
+        question: { label: 'Prepare the question', usual: 4 },
+        questions: { label: 'Prepare the questions', usual: 60 }
+    };
+    
+    // Only practice cleans the cluster, an exam has more than one question
+    const findStep = ({ steps }, { name }) => SETUP_STEPS[name === 'question' && !steps.some(step => step.name === 'clean') ? 'questions' : name];
+    const setupLabel = setup => findStep(setup, setup.steps[setup.current]).label;
+    
+    /** Show the steps of a setup in a list. The setup comes with the status of the session. */
+    function showSetup(list, setup) {
+        list.hidden = !setup;
+        if (!setup) return;
+        const { steps, current, done, total } = setup;
+        list.replaceChildren(...steps.map((step, index) => {
+            const isDone = index < current;
+            const isCurrent = index === current;
+            const item = el('li', isDone ? 'is-done' : isCurrent ? 'is-current' : '');
+            if (isCurrent) item.setAttribute('aria-current', 'step');
+            const mark = el('span', 'setup-mark', isDone ? '\u2713' : '');
+            mark.setAttribute('aria-hidden', 'true');
+            item.append(mark, el('span', 'setup-label', findStep(setup, step).label));
+            if (isDone) item.append(el('span', 'visually-hidden', ', done'));
+            if (isCurrent && total) item.append(el('span', 'setup-note', `${done + 1} of ${total}`));
+            else if (step.seconds) item.append(el('span', 'setup-note', `${step.seconds} s`));
+            return item;
+        }));
+    }
+    
+    /** @returns {number} How much of a setup is done, from 0 to 1. It keeps moving, but is never full. */
+    function setupShare(setup) {
+        const { steps, current, done, total } = setup;
+        const usual = steps.map(step => findStep(setup, step).usual);
+        const sum = seconds => seconds.reduce((all, one) => all + one, 0);
+        const part = total ? done / total : 0.95 * (1 - Math.exp(-(steps[current].seconds || 0) / usual[current]));
+        return (sum(usual.slice(0, current)) + part * usual[current]) / sum(usual);
+    }
+    
     // Solving needs a keyboard and room for the terminal beside the question
     const isPhone = () => window.matchMedia('(max-width: 760px)').matches && window.matchMedia('(pointer: coarse)').matches;
     
-    return { LEVELS, el, count, formatMinutes, createLevel, sortCategories, categoryName, categoryTitle, createCategory, choose, ask, tell, notify, copy, addCopyButtons, isPhone };
+    return { LEVELS, el, count, formatMinutes, createLevel, sortCategories, categoryName, categoryTitle, createCategory, choose, ask, tell, notify, copy, addCopyButtons, setupLabel, showSetup, setupShare, isPhone };
 })();

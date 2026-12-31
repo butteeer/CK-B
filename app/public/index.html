@@ -26,7 +26,7 @@
 <body>
     <header class="site-nav">
         <div class="wrap">
-            <a class="brand" href="/">CK-B</a>
+            <a class="brand" href="/">CK<span>-B</span></a>
             <nav class="site-links" aria-label="Main">
                 <a href="/practice">Practice</a>
                 <a href="#exams">Exams</a>
@@ -40,7 +40,7 @@
     <!-- Filled by session.js when a session is open -->
     <aside class="session-bar" id="sessionBar" aria-label="Current session" hidden>
         <div class="wrap">
-            <p><span id="sessionState"></span> <strong id="sessionName"></strong> <span class="session-note" id="sessionNote"></span></p>
+            <p><span class="session-state" id="sessionState"></span><span class="visually-hidden">:</span> <strong id="sessionName"></strong> <span class="session-note" id="sessionNote"></span></p>
             <div class="session-actions" id="sessionActions"></div>
         </div>
     </aside>
