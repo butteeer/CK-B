@@ -64,7 +64,7 @@ Delete an account and its whole history:
 docker compose exec facilitator node src/manage-account.js delete <username>
 ```
 
-CK-B uses plain HTTP. Before other people sign up over the internet, put it behind a proxy with HTTPS that passes on `X-Forwarded-Proto`.
+CK-B uses plain HTTP. Before other people sign up over the internet, put it behind a proxy with HTTPS that passes on `X-Forwarded-Proto` and the original `Host`. With another `Host`, CK-B takes its own pages for a different website and refuses them.
 
 ## Troubleshooting
 

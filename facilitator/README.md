@@ -87,13 +87,6 @@ The service is accessible at:
 
 ## API Endpoints
 
-### SSH Command Execution
-
-- **POST /api/v1/execute**
-  - Execute a command on the SSH jumphost
-  - Request body: `{ "command": "your-command-here" }`
-  - Response: `{ "exitCode": 0, "stdout": "output", "stderr": "errors" }`
-
 ### Exam Management
 
 - **GET /api/v1/exams/**

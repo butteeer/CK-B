@@ -2,24 +2,6 @@ const Joi = require('joi');
 const logger = require('../utils/logger');
 
 /**
- * Validate the execute command request
- */
-const validateExecuteCommand = (req, res, next) => {
-  const schema = Joi.object({
-    command: Joi.string().required()
-  });
-  
-  const { error } = schema.validate(req.body);
-  
-  if (error) {
-    logger.warn('Invalid execute command request', { error: error.message });
-    return res.status(400).json({ error: error.message });
-  }
-  
-  next();
-};
-
-/**
  * Validate the create exam request
  */
 const validateCreateExam = (req, res, next) => {
@@ -66,7 +48,6 @@ const validateExamEvents = (req, res, next) => {
 };
 
 module.exports = {
-  validateExecuteCommand,
   validateCreateExam,
   validateEvaluateExam,
   validateExamEvents

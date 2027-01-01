@@ -1,5 +1,4 @@
 const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const http = require('http');
 const socketio = require('socket.io');
@@ -65,9 +64,6 @@ vncService.setupVNCProxy(app);
 
 // Setup routes
 routeService.setupRoutes(app);
-
-// Enable CORS
-app.use(cors());
 
 // Start the server
 server.listen(PORT, () => {
