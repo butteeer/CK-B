@@ -408,7 +408,8 @@
         $('progressText').textContent = `${solvedCount} of ${questions.length} solved`;
         $('progressMeter').max = questions.length;
         $('progressMeter').value = solvedCount;
-        $('progressHint').hidden = window.ckbProgress.isSaved();
+        $('progressHint').hidden = window.ckbProgress.isSaved() || window.ckbProgress.isUnavailable();
+        $('progressNote').hidden = !window.ckbProgress.isUnavailable();
         renderCategories();
         renderSuggestion();
         

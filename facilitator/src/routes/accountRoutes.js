@@ -1,5 +1,7 @@
 const express = require('express');
 const accountController = require('../controllers/accountController');
+const { requireDatabase } = require('../middleware/database');
+const { loadUser } = require('../middleware/session');
 
 const router = express.Router();
 
@@ -8,6 +10,8 @@ router.post('*', (req, res, next) => {
   if (req.is('application/json')) return next();
   return res.status(415).json({ error: 'Unsupported Media Type', message: 'Send the request as JSON.' });
 });
+
+router.use(requireDatabase, loadUser);
 
 /**
  * @route GET /api/v1/account

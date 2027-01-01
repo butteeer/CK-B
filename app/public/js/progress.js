@@ -8,6 +8,7 @@ window.ckbProgress = (function() {
     const MAX_CHECKS = 1000;
     let accountSolved = null;
     let accountExams = null;
+    let isUnavailable = false;
     
     function readItem(key) {
         try {
@@ -72,7 +73,8 @@ window.ckbProgress = (function() {
 
     return {
         // Wait for this before using the functions below
-        ready: window.ckbAccount.ready.then(({ user, solved, exams }) => {
+        ready: window.ckbAccount.ready.then(({ user, solved, exams, isUnavailable: failed }) => {
+            isUnavailable = Boolean(failed);
             if (!user) return;
             accountSolved = new Set(solved);
             accountExams = exams || [];
@@ -98,6 +100,8 @@ window.ckbProgress = (function() {
             return check ? { id: check.id, isSolved: read().has(check.id) } : null;
         },
         isSaved: () => accountSolved !== null,
+        // The account could not be loaded, so nobody knows if someone is logged in
+        isUnavailable: () => isUnavailable,
         // For results that the server already saved in the account
         markSolved(id) {
             if (accountSolved) accountSolved.add(id);

@@ -1,5 +1,6 @@
 const express = require('express');
 const practiceController = require('../controllers/practiceController');
+const { requireDatabase } = require('../middleware/database');
 
 const router = express.Router();
 
@@ -22,13 +23,13 @@ router.get('/questions/:questionId/solution', practiceController.getSolution);
  * @desc Start a practice session. Its status, checks and end use the exam routes
  * @access Public
  */
-router.post('/', practiceController.startPractice);
+router.post('/', requireDatabase, practiceController.startPractice);
 
 /**
  * @route POST /api/v1/practice/:examId/question
  * @desc Prepare another question, or the same one again, on the running cluster
  * @access Public
  */
-router.post('/:examId/question', practiceController.changeQuestion);
+router.post('/:examId/question', requireDatabase, practiceController.changeQuestion);
 
 module.exports = router;

@@ -1,8 +1,20 @@
 const express = require('express');
 const examController = require('../controllers/examController');
+const { requireDatabase } = require('../middleware/database');
+const { loadUser } = require('../middleware/session');
 const { validateCreateExam, validateEvaluateExam, validateExamEvents } = require('../middleware/validators');
 
 const router = express.Router();
+
+/**
+ * @route GET /api/v1/exams/:examId/assets
+ * @desc Get exam assets
+ * @access Public, the exam machine loads its files here. This waits for the database as long as
+ *   necessary, because the setup would go on without the files after an error.
+ */
+router.get('/:examId/assets', examController.getExamAssets);
+
+router.use(requireDatabase, loadUser);
 
 /**
  * @route POST /api/v1/exams
@@ -17,13 +29,6 @@ router.post('/', validateCreateExam, examController.createExam);
  * @access Public
  */
 router.get('/current', examController.getCurrentExam);
-
-/**
- * @route GET /api/v1/exams/:examId/assets
- * @desc Get exam assets
- * @access Public
- */
-router.get('/:examId/assets', examController.getExamAssets);
 
 /**
  * @route GET /api/v1/exams/:examId/questions

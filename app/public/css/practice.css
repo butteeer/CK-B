@@ -9,6 +9,7 @@
 .practice-progress progress::-webkit-progress-bar { background: var(--line); }
 .practice-progress progress::-webkit-progress-value { background: var(--good); }
 .practice-progress progress::-moz-progress-bar { background: var(--good); }
+.progress-note { max-width: 30ch; margin: 8px 0 0; color: var(--ink-soft); font-size: 0.9rem; font-weight: 500; }
 .progress-hint { display: inline-block; margin-top: 8px; font-size: 0.9rem; font-weight: 600; }
 
 .suggestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; margin-bottom: 26px; padding: 20px 22px; border: 1px solid var(--line); border-left: 5px solid var(--primary); border-radius: var(--radius); background: var(--surface); }

@@ -14,6 +14,12 @@ const KEYS = {
   EXAM_RESULT: 'exam:result:', // For storing exam evaluation results
 };
 
+// How long a request waits for the database, so nobody notices a quick restart of it
+const MAX_WAIT_MS = 3000;
+
+// When the connection was lost, or null while it works
+let unavailableSince = null;
+
 // Create Redis client using environment variables
 const redisClient = createClient({
   url: `redis://${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || 6379}`
@@ -24,7 +30,12 @@ redisClient.on('connect', () => {
   logger.info('Redis client connected');
 });
 
+redisClient.on('ready', () => {
+  unavailableSince = null;
+});
+
 redisClient.on('error', (err) => {
+  if (!redisClient.isReady) unavailableSince ??= Date.now();
   logger.error(`Redis client error: ${err}`);
 });
 
@@ -46,6 +57,19 @@ async function connect() {
  */
 async function getClient() {
   return redisClient.isOpen ? redisClient : await connect();
+}
+
+/**
+ * Check that the database answers, for requests that someone waits for. The operations below don't
+ * check it: they wait until the database is back, so that no score is lost in the background.
+ * @returns {Promise<boolean>} - false when it has been away for a few seconds
+ */
+async function isAvailable() {
+  if (!redisClient.isReady) unavailableSince ??= Date.now();
+  while (!redisClient.isReady && Date.now() - unavailableSince < MAX_WAIT_MS) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return redisClient.isReady;
 }
 
 /**
@@ -339,6 +363,7 @@ module.exports = {
   // Connection
   connect,
   getClient,
+  isAvailable,
   
   // Create operations
   persistExamInfo,

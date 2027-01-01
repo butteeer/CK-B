@@ -13,7 +13,6 @@ const remoteDesktopRoutes = require('./routes/remoteDesktopRoutes');
 const practiceRoutes = require('./routes/practiceRoutes');
 const accountRoutes = require('./routes/accountRoutes');
 const dailyRoutes = require('./routes/dailyRoutes');
-const { loadUser } = require('./middleware/session');
 const examService = require('./services/examService');
 
 // Initialize Express app
@@ -31,9 +30,6 @@ app.use(morgan('combined', {
     write: message => logger.http(message.trim()) 
   } 
 }));
-
-// Sets req.user when someone is logged in
-app.use('/api/v1', loadUser);
 
 // API routes
 app.use('/api/v1/exams', examRoutes);

@@ -1,5 +1,7 @@
 const express = require('express');
 const dailyController = require('../controllers/dailyController');
+const { requireDatabase } = require('../middleware/database');
+const { loadUser } = require('../middleware/session');
 
 const router = express.Router();
 
@@ -8,6 +10,6 @@ const router = express.Router();
  * @desc Get today's challenge, all earlier ones, and the days the logged-in user completed
  * @access Public
  */
-router.get('/', dailyController.getDaily);
+router.get('/', requireDatabase, loadUser, dailyController.getDaily);
 
 module.exports = router;

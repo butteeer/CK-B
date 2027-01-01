@@ -7,7 +7,7 @@ window.ckbDaily = (function() {
     const RETRY_MS = 60 * 1000;
     const TICK_MS = 15 * 1000;
     const STALE_MS = 30 * 1000;
-    const TIMEOUT_MS = 8 * 1000; // The server gives no answer at all while its database is down
+    const TIMEOUT_MS = 8 * 1000; // The page should not wait forever
     
     const shiftDay = (date, offset) => new Date(Date.parse(date) + offset * DAY_MS).toISOString().slice(0, 10);
     const count = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;

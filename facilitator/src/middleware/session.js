@@ -1,4 +1,5 @@
 const accountService = require('../services/accountService');
+const { sendUnavailable } = require('./database');
 const logger = require('../utils/logger');
 
 const COOKIE = 'ckb_session';
@@ -25,16 +26,18 @@ function clearSessionCookie(req, res) {
   res.clearCookie(COOKIE, cookieOptions(req));
 }
 
-/** Set req.user when someone is logged in. Everything also works without an account. */
+/** Set req.user when someone is logged in, or null */
 async function loadUser(req, res, next) {
   req.user = null;
   req.sessionToken = readToken(req);
   try {
     req.user = await accountService.getSessionUser(req.sessionToken);
   } catch (error) {
+    // The connection was just lost. Going on would treat a logged-in user like a visitor.
     logger.error('Error reading the session', { error: error.message });
+    return sendUnavailable(res);
   }
-  next();
+  return next();
 }
 
 module.exports = {
