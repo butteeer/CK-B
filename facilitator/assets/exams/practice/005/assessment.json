@@ -1,0 +1,418 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Split a network for four teams",
+      "category": "Networking",
+      "difficulty": "Easy",
+      "topic": "Addresses and routing",
+      "machineHostname": "ckad9999",
+      "question": "The network `10.40.8.0/22` is free and has to be split for four teams:\n\n- `office`: 400 devices\n- `lab`: 200 devices\n- `guests`: 100 devices\n- `servers`: 50 devices\n\nGive each team the smallest network that has enough usable addresses. The networks must not overlap. Write one line per team to `/tmp/exam/subnets.txt`: the name, a space, and the network, like `office 192.0.2.0/24`.",
+      "concepts": [
+        "networking",
+        "subnetting",
+        "cidr"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Every network has the right size",
+          "verificationScriptFile": "q1_s1_sizes.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The networks are in the range and do not overlap",
+          "verificationScriptFile": "q1_s2_overlap.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Addresses work, names do not",
+      "category": "Networking",
+      "difficulty": "Easy",
+      "topic": "Names and DNS",
+      "machineHostname": "ckad9999",
+      "question": "The machines in this question are network namespaces on this terminal. Run a command on one of them with `ip netns exec <machine> <command>`, or open a shell there with `ip netns exec office bash`.\n\nOn the machine `office`, `curl http://10.50.0.80` shows the intranet, but `curl http://intranet.company.example` fails. The DNS server of the company has the address `10.50.0.53` and works.\n\nRepair the name resolution of `office`:\n\n- All names that the DNS server knows must work, for example `intranet.company.example` and `printer.company.example`\n- The short names must work too, for example `curl http://intranet`\n\nThe file `/etc/resolv.conf` of this machine is `/etc/netns/office/resolv.conf` on the terminal. Change it there. A command that starts after that uses the new content.",
+      "concepts": [
+        "networking",
+        "dns",
+        "resolv.conf",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The full names are found",
+          "verificationScriptFile": "q2_s1_full_names.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The short names are found",
+          "verificationScriptFile": "q2_s2_short_names.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Follow a web request",
+      "category": "Networking",
+      "difficulty": "Easy",
+      "topic": "Web and load balancing",
+      "machineHostname": "ckad9999",
+      "question": "A web server runs on this terminal. The address `http://127.0.0.1:8088/old` is from an old link and leads to the current page over several steps.\n\nFind these three values and write them to `/tmp/exam/http.txt`, one per line:\n\n- `status=`: the status code of the very first answer\n- `address=`: the full address of the last page, like `http://127.0.0.1:8088/page`\n- `release=`: the value of the header `X-Release` of the last page",
+      "concepts": [
+        "networking",
+        "http",
+        "curl",
+        "redirects"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The first status code is right",
+          "verificationScriptFile": "q3_s1_first.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "The last address and its header are right",
+          "verificationScriptFile": "q3_s2_last.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Connect two networks through a router",
+      "category": "Networking",
+      "difficulty": "Medium",
+      "topic": "Addresses and routing",
+      "machineHostname": "ckad9999",
+      "question": "The machines in this question are network namespaces on this terminal. Run a command on one of them with `ip netns exec <machine> <command>`, or open a shell there with `ip netns exec router bash`.\n\nThe machine `office` (`10.1.0.10/24`) and the machine `lab` (`10.2.0.10/24`) are in different networks. The machine `router` is connected to both, with the interfaces `office` and `lab`, but it is not set up.\n\n1. Give the router the address `10.1.0.1/24` on the interface `office` and `10.2.0.1/24` on the interface `lab`\n2. Make sure that `office` and `lab` reach each other through the router. They must see each other's real addresses, so do not use NAT\n\nThe settings do not have to survive a restart.",
+      "concepts": [
+        "networking",
+        "routing",
+        "ip forwarding"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The router has an address in both networks",
+          "verificationScriptFile": "q4_s1_router.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The two networks reach each other",
+          "verificationScriptFile": "q4_s2_traffic.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Publish an internal website",
+      "category": "Networking",
+      "difficulty": "Medium",
+      "topic": "Firewall and NAT",
+      "machineHostname": "ckad9999",
+      "question": "The machines in this question are network namespaces on this terminal. Run a command on one of them with `ip netns exec <machine> <command>`, or open a shell there with `ip netns exec gateway bash`.\n\nThe machine `gateway` connects an internal network with the internet:\n\n- `internet` has the address `203.0.113.10`. It does not know the internal network\n- `gateway` has `203.0.113.1` on the interface `outside` and `192.168.50.1` on the interface `inside`\n- `web` has `192.168.50.20` and runs a website on port 80\n\nChange only the `gateway`, so that:\n\n- `http://203.0.113.1:8080` shows the website of `web` when it is opened from `internet`\n- The website sees the real address of the visitor. It prints this address as `client=`\n- `web` can open `http://203.0.113.10`. On the internet, it appears with the address `203.0.113.1`",
+      "concepts": [
+        "networking",
+        "nat",
+        "port forwarding",
+        "iptables"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The website is open on port 8080",
+          "verificationScriptFile": "q5_s1_published.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The website sees the real visitor",
+          "verificationScriptFile": "q5_s2_visitor.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "The internal server reaches the internet",
+          "verificationScriptFile": "q5_s3_outgoing.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Run a small DNS server",
+      "category": "Networking",
+      "difficulty": "Medium",
+      "topic": "Names and DNS",
+      "machineHostname": "ckad9999",
+      "question": "The machines in this question are network namespaces on this terminal. Run a command on one of them with `ip netns exec <machine> <command>`, or open a shell there with `ip netns exec dns bash`.\n\nRun a DNS server on the machine `dns`, on the address `10.60.0.53` and port 53. `dnsmasq` is installed; save its configuration in `/tmp/exam/dnsmasq.conf`. The server has to know the zone `lab.example`:\n\n- `web.lab.example` has the address `10.60.0.80`, and the reverse lookup of this address gives `web.lab.example`\n- `www.lab.example` is an alias (CNAME) of `web.lab.example`\n- `mail.lab.example` has the address `10.60.0.25` and receives the mail for `lab.example`, with priority 10\n- Other names in `lab.example` do not exist (`NXDOMAIN`). Questions about them must not go to the provider\n- All other names, for example `www.outside.example`, are passed on to the DNS server of the provider, `10.60.0.1`\n\nTest it from the machine `client`, for example with `ip netns exec client dig @10.60.0.53 web.lab.example`. The server must keep running.",
+      "concepts": [
+        "networking",
+        "dns",
+        "dnsmasq"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The website is found under both names",
+          "verificationScriptFile": "q6_s1_web.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Mail server and reverse lookup are right",
+          "verificationScriptFile": "q6_s2_mail_reverse.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Other names are handled correctly",
+          "verificationScriptFile": "q6_s3_other_names.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Share requests between two servers",
+      "category": "Networking",
+      "difficulty": "Medium",
+      "topic": "Web and load balancing",
+      "machineHostname": "ckad9999",
+      "question": "The servers `web1` and `web2` run the same website on port 80. The server `lb` has to share the requests between them. Log in with `ssh lb`; you may use `sudo` there. nginx is installed and runs with its default page.\n\nConfigure nginx on `lb`, so that `http://10.71.0.10/`:\n\n- Sends three of four requests to `web1` and the others to `web2`\n- Passes on the address of the client in the header `X-Real-IP`. The servers show it as `client=`\n- Still answers every request when `web1` is down\n\nUse the names `web1` and `web2` in the configuration, and test from this terminal with `curl http://10.71.0.10/`. There is no `systemctl` on `lb`; load a new configuration with `sudo nginx -s reload`.",
+      "concepts": [
+        "networking",
+        "load balancing",
+        "nginx",
+        "reverse proxy"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "web1 gets three of four requests",
+          "verificationScriptFile": "q7_s1_shares.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The servers see the address of the client",
+          "verificationScriptFile": "q7_s2_client.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "The website works without web1",
+          "verificationScriptFile": "q7_s3_failure.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Reach a server behind a jump host",
+      "category": "Networking",
+      "difficulty": "Medium",
+      "topic": "SSH and tunnels",
+      "machineHostname": "ckad9999",
+      "question": "The database server `db01` has the address `10.73.0.20` in an internal network. This terminal cannot reach it directly, but the server `bastion` can. `ssh bastion` already works. Your key is accepted on both servers, for the user `admin`.\n\n1. Change the SSH settings of this terminal, so that the command `ssh db01` logs in to `db01` through `bastion`. Your private key must not be copied to `bastion`\n2. On `db01`, a service listens on `127.0.0.1:5432`. Open a tunnel, so that it can be reached on this terminal as `127.0.0.1:15432`. The tunnel must keep running in the background\n\nTest the tunnel with `nc 127.0.0.1 15432`. The service answers with one line.",
+      "concepts": [
+        "networking",
+        "ssh",
+        "jump host",
+        "tunnel"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ssh db01 works through the jump host",
+          "verificationScriptFile": "q8_s1_jump.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The tunnel leads to the service",
+          "verificationScriptFile": "q8_s2_tunnel.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Build a container network by hand",
+      "category": "Networking",
+      "difficulty": "Hard",
+      "topic": "Addresses and routing",
+      "machineHostname": "ckad9999",
+      "question": "The machines in this question are network namespaces on this terminal. Run a command on one of them with `ip netns exec <machine> <command>`, or open a shell there with `ip netns exec host01 bash`.\n\nDocker connects its containers with a bridge, virtual cables and NAT. Build the same by hand.\n\n`host01` is a computer with the address `203.0.113.20` on `eth0`. `box1` and `box2` are its containers. They are still empty: they have no network interface except `lo`.\n\n- Create the bridge `br0` on `host01` with the address `10.80.0.1/24`\n- Connect `box1` and `box2` to this bridge with virtual cables (veth). `box1` gets `10.80.0.11/24` and `box2` gets `10.80.0.12/24`\n- Both boxes reach each other, `host01`, and the website `http://203.0.113.10` on the internet. The internet does not know the network `10.80.0.0/24`, so the boxes appear there with the address of `host01`",
+      "concepts": [
+        "networking",
+        "bridge",
+        "veth",
+        "nat",
+        "containers"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The bridge has its address and two cables",
+          "verificationScriptFile": "q9_s1_bridge.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "The boxes reach each other and host01",
+          "verificationScriptFile": "q9_s2_boxes.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The boxes reach the internet",
+          "verificationScriptFile": "q9_s3_internet.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Small requests work, large ones hang",
+      "category": "Networking",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "machineHostname": "ckad9999",
+      "question": "The machines in this question are network namespaces on this terminal. Run a command on one of them with `ip netns exec <machine> <command>`, or open a shell there with `ip netns exec router1 bash`.\n\n`client` opens websites on `server`. The path is `client` - `router2` - `router1` - `server`.\n\n- `ip netns exec client curl http://10.1.0.10/` works\n- `ip netns exec client curl -o /dev/null http://10.1.0.10/large` hangs forever. The file is only 1 MB\n\nFind the cause and repair it on the routers, so that the large file arrives completely.\n\n- Do not change anything on `client` and `server`. Many other machines have the same problem\n- The line between the routers, the interfaces `tunnel`, belongs to the provider. Its packet size (MTU) of 1400 bytes cannot be changed",
+      "concepts": [
+        "networking",
+        "mtu",
+        "icmp",
+        "tcpdump",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The large file arrives",
+          "verificationScriptFile": "q10_s1_download.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "It was solved on the routers",
+          "verificationScriptFile": "q10_s2_unchanged.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Protect a server with a firewall",
+      "category": "Networking",
+      "difficulty": "Hard",
+      "topic": "Firewall and NAT",
+      "machineHostname": "ckad9999",
+      "question": "The machines in this question are network namespaces on this terminal. Run a command on one of them with `ip netns exec <machine> <command>`, or open a shell there with `ip netns exec server bash`.\n\nThe machine `server` is open to everybody. It has the addresses `10.90.0.10` and `fd00:90::10` in the public network, and `10.90.1.10` and `fd00:90:1::10` in the management network. Create a firewall on `server`, with `nft` or with `iptables` and `ip6tables`:\n\n- HTTP (port 80) is open for everybody\n- SSH (port 22) is only open for clients with an address in `10.90.1.0/24` or `fd00:90:1::/64`\n- The server answers to ping\n- All other incoming connections are blocked, also to ports that somebody opens later\n- Everything applies to IPv4 **and** IPv6\n- The server can still open connections to others and to itself\n\nTest from the machines `visitor` (public network) and `admin` (management network), for example with `ip netns exec visitor curl -m 2 http://10.90.0.10:5432`. Also test IPv6: `curl -m 2 'http://[fd00:90::10]'`.",
+      "concepts": [
+        "networking",
+        "firewall",
+        "nftables",
+        "iptables",
+        "ipv6"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Visitors only reach HTTP",
+          "verificationScriptFile": "q11_s1_http.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Only the management network reaches SSH",
+          "verificationScriptFile": "q11_s2_ssh.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The same rules apply to IPv6",
+          "verificationScriptFile": "q11_s3_ipv6.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "The server can still work, and answers to ping",
+          "verificationScriptFile": "q11_s4_own_traffic.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Use a second line when the first one fails",
+      "category": "Networking",
+      "difficulty": "Hard",
+      "topic": "Addresses and routing",
+      "machineHostname": "ckad9999",
+      "question": "The machines in this question are network namespaces on this terminal. Run a command on one of them with `ip netns exec <machine> <command>`, or open a shell there with `ip netns exec client bash`.\n\n`client` reaches `server` (`10.200.0.10`) over two lines:\n\n- The interface `line1` leads to `router1` (`10.101.0.1`). It is fast, and its route already exists\n- The interface `line2` leads to `router2` (`10.102.0.1`). It is expensive and not used yet\n\nChange the settings of `client`, so that the network `10.200.0.0/24` is reached over `line2` while `line1` has no connection. As soon as `line1` works again, it must be used again. Both must happen by themselves.\n\nYou can pull out the cable of `line1` with `ip -n router1 link set client down`, and plug it in again with `up` instead of `down`. Look at the routes of `client` while the cable is out. At the end, the cable must be plugged in.",
+      "concepts": [
+        "networking",
+        "routing",
+        "metric",
+        "failover"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "line2 is used when line1 fails",
+          "verificationScriptFile": "q12_s1_failure.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "line1 is used whenever it works",
+          "verificationScriptFile": "q12_s2_back.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    }
+  ]
+}

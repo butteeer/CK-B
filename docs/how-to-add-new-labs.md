@@ -249,7 +249,7 @@ Parameters:
 
 ## Adding a Single Practice Question
 
-You don't need a whole exam to contribute. Add your question to one of these sets: `facilitator/assets/exams/practice/002` for CKA, `003` for CKS, and `001` for everything else:
+You don't need a whole exam to contribute. Add your question to one of these sets: `facilitator/assets/exams/practice/002` for CKA, `003` for CKS, `004` for Linux, `005` for networking, and `001` for everything else:
 
 1. Add it to `assessment.json` with its own `title`, `category`, `difficulty` and `topic`
 2. Add `scripts/setup/qN_setup.sh` and the validation scripts
@@ -263,6 +263,15 @@ A practice question must work by itself:
 - It gets the full score after running your solution
 - Files belong in `/tmp/exam/<topic>/`, or in `/opt/practice/` if they cannot be in `/tmp`. Both are removed before the next question, and so are programs that were started from `/opt/practice/`
 - If the setup changes the configuration of CoreDNS, it first saves a copy as the ConfigMap `coredns-original` in `kube-system`. The original is then restored before the next question
+
+### Questions with Servers or Networks
+
+Linux and networking questions do not need Kubernetes. These two helpers give them their own machines. Everything is removed before the next question.
+
+- **Servers**: `practice-machines start server01` in a setup script starts a small Ubuntu server. The user logs in with `ssh server01` and can use `sudo` there. Options for `docker run` can follow the name, for example `--network shop --ip 10.71.0.10`. Checks use `docker exec server01 ...`. A server has no `systemctl`
+- **Networks**: In `practice/005`, `. "$(dirname "$0")/network.sh"` loads the functions `machine`, `cable`, `address`, `plug` and `web`, which build a network from network namespaces. Questions 4 and 12 in `practice/005` are good examples. Checks use `ip netns exec <machine> ...`
+
+Never change the network, the firewall or the users of the terminal itself. They are not restored before the next question.
 
 Write your own questions. Don't copy them from other platforms or from the real exams. If you adapt an exercise from a project whose license allows it (MIT or Apache-2.0, for example), fill in `source` and add the project to `THIRD_PARTY_NOTICES.md`. A public repository without a license does not allow it.
 

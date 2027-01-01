@@ -100,8 +100,7 @@ kubectl get nodes -o json | jq -r '.items[] | .metadata.name as $n
 
 # Programs that a question has started on this machine
 pkill -x etcd
-pkill -f /opt/practice/
-rm -rf /opt/practice
+practice-machines remove
 
 # Files, Docker objects and Helm repositories on this machine
 find /tmp -mindepth 1 -maxdepth 1 ! -name '.*' ! -name exam-env ! -name 'ssh-*' -exec rm -rf {} +

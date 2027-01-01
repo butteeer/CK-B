@@ -17,7 +17,7 @@ ps -eo pid=,tty= | awk -v own="$own_terminal" '$2 != "?" && $2 != own {print $1}
 
 pkill -x etcd
 pkill -x falco
-pkill -f /opt/practice/
+practice-machines remove
 
 # The home folder. .kube is a mounted volume, so only its content can go.
 find /home/candidate -mindepth 1 -maxdepth 1 ! -name .kube -exec rm -rf {} +

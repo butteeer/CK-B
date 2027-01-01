@@ -22,13 +22,15 @@
     --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 
-/* One colour per certification, so exams are recognisable at a glance */
+/* One colour per certification or subject, so exams are recognisable at a glance */
 [data-cat] { --cat: #55606e; --cat-tint: #e9edf1; }
 [data-cat="CKAD"] { --cat: #0c7763; --cat-tint: #dcf2ec; }
 [data-cat="CKA"] { --cat: #2459d3; --cat-tint: #e1eafc; }
 [data-cat="CKS"] { --cat: #b23c17; --cat-tint: #fce7de; }
 [data-cat="KCNA"] { --cat: #84329b; --cat-tint: #f4e4f8; }
 [data-cat="KCSA"] { --cat: #a82a5c; --cat-tint: #fbe3ec; }
+[data-cat="Linux"] { --cat: #4c5a0b; --cat-tint: #edf2cf; }
+[data-cat="Networking"] { --cat: #0b6a8a; --cat-tint: #d9f0f8; }
 [data-cat="Other"] { --cat: #805600; --cat-tint: #faeecf; }
 
 *, *::before, *::after { box-sizing: border-box; }

@@ -1,0 +1,397 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Find the clients behind the errors",
+      "category": "Linux",
+      "difficulty": "Easy",
+      "topic": "Text and scripts",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nThe web server wrote the log `/var/log/nginx/shop.log`. Each line starts with the address of the client, and the status code comes right after the request in quotes.\n\nFind the 5 addresses that got the most answers with a status code from 500 to 599. Write them to `/home/admin/top-errors.txt`:\n\n- One line per address: the number of errors, a space, and the address, like `12 192.0.2.1`\n- The address with the most errors comes first",
+      "concepts": [
+        "linux",
+        "awk",
+        "logs",
+        "text processing"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The file has the right five addresses",
+          "verificationScriptFile": "q1_s1_clients.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The numbers and the order are right",
+          "verificationScriptFile": "q1_s2_counts.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Create an account for deployments",
+      "category": "Linux",
+      "difficulty": "Easy",
+      "topic": "Users and permissions",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nCreate the user `deploy` with these settings:\n\n- User ID `1500`, home folder `/srv/deploy` and the shell `/bin/bash`\n- The home folder exists and belongs to the user\n- The main group is `deploy`. The user is also in the existing group `release`\n- A password is valid for at most 90 days, and the warning starts 14 days before that\n\nYou do not need to set a password.",
+      "concepts": [
+        "linux",
+        "users",
+        "groups",
+        "passwords"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The user has the right ID, home folder and shell",
+          "verificationScriptFile": "q2_s1_account.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The user is also in the group release",
+          "verificationScriptFile": "q2_s2_group.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "The age of the password is limited",
+          "verificationScriptFile": "q2_s3_password_age.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Back up a website without its cache",
+      "category": "Linux",
+      "difficulty": "Easy",
+      "topic": "Storage and backup",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nSave the folder `/srv/website` in the archive `/backup/website.tar.gz`, compressed with gzip:\n\n- The paths in the archive start with `website/`, for example `website/index.html`\n- Leave out what is in `/srv/website/cache`. All other files must be in the archive, including hidden ones and the folder `/srv/website/docs/cache`\n- Unpacking the archive as root brings back the same owners and permissions",
+      "concepts": [
+        "linux",
+        "tar",
+        "backup"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The archive has all files except the cache",
+          "verificationScriptFile": "q3_s1_content.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Unpacking gives the same files, owners and permissions",
+          "verificationScriptFile": "q3_s2_restore.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Share a folder with a team",
+      "category": "Linux",
+      "difficulty": "Medium",
+      "topic": "Users and permissions",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\n`amira` and `jonas` are in the group `design` and work together in `/srv/projects/brochure`. Change the permissions so that:\n\n- Both can read, change and create files in the folder and its subfolders. This also applies to files that the other one creates later, even though both use the usual `umask 022`\n- New files and folders belong to the group `design`\n- The user `auditor` can read all files, also later ones, but cannot change anything. `auditor` must not become a member of `design`\n- Everybody else, for example `guest`, has no access",
+      "concepts": [
+        "linux",
+        "permissions",
+        "acl",
+        "setgid"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The team can change old and new files",
+          "verificationScriptFile": "q4_s1_team.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "auditor can read everything and change nothing",
+          "verificationScriptFile": "q4_s2_auditor.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Other users have no access",
+          "verificationScriptFile": "q4_s3_others.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Repair a job that only fails in cron",
+      "category": "Linux",
+      "difficulty": "Medium",
+      "topic": "Logs and jobs",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nA job in the crontab of `admin` should write the stock of the day to `/home/admin/reports/stock-<date>.txt` every minute, for example `stock-2026-12-31.txt`. No report appears. But if `admin` types the same command in a terminal, it works.\n\nRepair the job. It must still run every minute, and the report must be complete: its last line is `End of report`.",
+      "concepts": [
+        "linux",
+        "cron",
+        "troubleshooting",
+        "environment"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The job creates a report for today",
+          "verificationScriptFile": "q5_s1_created.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The report is complete",
+          "verificationScriptFile": "q5_s2_complete.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Rotate a log that grows without end",
+      "category": "Linux",
+      "difficulty": "Medium",
+      "topic": "Logs and jobs",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nThe program `shop-orders` writes to `/var/log/shop/orders.log`, and the file is never cleaned up. Create the logrotate rule `/etc/logrotate.d/shop`:\n\n- The log is rotated as soon as it is larger than 1 MB, no matter how much time has passed\n- The last 5 old logs are kept, all of them compressed: `orders.log.1.gz` to `orders.log.5.gz`\n- The new log belongs to the user `shop` and the group `adm`, with the permissions `640`\n- The program goes on writing to the new log without a restart. It opens its log again when it gets the signal `USR1`. Its process ID is in `/run/shop/orders.pid`\n\nThen use the rule once, so that the large log is rotated now.",
+      "concepts": [
+        "linux",
+        "logrotate",
+        "logs",
+        "signals"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The large log was rotated",
+          "verificationScriptFile": "q6_s1_rotated.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "Five compressed logs are kept, and small logs stay",
+          "verificationScriptFile": "q6_s2_keep_five.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The program writes to the new log",
+          "verificationScriptFile": "q6_s3_program.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Free space that nobody can see",
+      "category": "Linux",
+      "difficulty": "Medium",
+      "topic": "Processes and troubleshooting",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nNobody can save files in `/data` any more. `df -h /data` shows that it is full, but the files that `ls` and `du` find there are tiny.\n\nFind what uses the space and free it, so that less than 20% is used. The process `export-worker` is in the middle of an important job: it must keep running and must not be restarted. Do not delete `/data/customers.txt`.",
+      "concepts": [
+        "linux",
+        "processes",
+        "disk space",
+        "open files",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "/data has free space again",
+          "verificationScriptFile": "q7_s1_space.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "export-worker still runs without a restart",
+          "verificationScriptFile": "q7_s2_worker.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Repair a script that breaks on spaces",
+      "category": "Linux",
+      "difficulty": "Medium",
+      "topic": "Text and scripts",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nThe script `/usr/local/bin/archive-invoices` moves all PDF files below one folder into another one, sorted by the year of their last change. It fails as soon as the name of a file or folder contains a space.\n\n1. Repair the script. It must work with names that contain spaces, quotes, `*` and `?`, in every folder it is given and no matter from where it is started. At the end, it still prints how many files it has moved, for example `3 files moved`\n2. Then use it to move the invoices from `/srv/invoices/inbox` to `/srv/invoices/archive`",
+      "concepts": [
+        "linux",
+        "bash",
+        "quoting",
+        "find"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The script works with difficult names",
+          "verificationScriptFile": "q8_s1_names.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The invoices are in the archive",
+          "verificationScriptFile": "q8_s2_moved.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Find out why a program stops",
+      "category": "Linux",
+      "difficulty": "Hard",
+      "topic": "Processes and troubleshooting",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nThe program `/usr/local/bin/stock-sync` runs as the user `stock`:\n\n- `sudo -u stock stock-sync`\n\nIt only prints `stock-sync: stopped` and ends. There is no log and no documentation. Find out what it is missing and repair it, so that the command succeeds.\n\n- Do not change the program or the content of its settings file\n- The settings contain a password. Only `root` and the user `stock` may read them",
+      "concepts": [
+        "linux",
+        "strace",
+        "troubleshooting",
+        "permissions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The program works as the user stock",
+          "verificationScriptFile": "q9_s1_runs.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Only root and stock can read the settings",
+          "verificationScriptFile": "q9_s2_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Repair a damaged file system",
+      "category": "Linux",
+      "difficulty": "Hard",
+      "topic": "Storage and backup",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nThe file `/srv/disks/photos.img` is the image of a disk with an ext4 file system. After a power failure it can no longer be opened: `dumpe2fs /srv/disks/photos.img` and a plain `e2fsck /srv/disks/photos.img` both fail.\n\n1. Repair the file system in the image without losing any of its files. It was created with a block size of 1024 bytes\n2. Copy the file `/index.txt` from the image to `/home/admin/index.txt`. The server is not allowed to mount images, but `debugfs` can read them",
+      "concepts": [
+        "linux",
+        "ext4",
+        "fsck",
+        "recovery"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The file system is repaired and complete",
+          "verificationScriptFile": "q10_s1_repaired.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "index.txt was copied from the image",
+          "verificationScriptFile": "q10_s2_copied.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Give a program its library back",
+      "category": "Linux",
+      "difficulty": "Hard",
+      "topic": "Software",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nAfter an update, the program `ledger` no longer starts. The library it needs is still on the server, in the version that the program was built for.\n\nRepair it, so that every user can start `ledger` without any extra settings, also from cron or another program. It must print `library version 2`. Do not change the program `/opt/ledger/bin/ledger`, and do not replace it with a script.",
+      "concepts": [
+        "linux",
+        "shared libraries",
+        "ldconfig",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Every user can start ledger",
+          "verificationScriptFile": "q11_s1_runs.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "It still works when the library cache is built again",
+          "verificationScriptFile": "q11_s2_lasting.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Restore one exact day",
+      "category": "Linux",
+      "difficulty": "Hard",
+      "topic": "Storage and backup",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nOn Wednesday, 16 December 2026, an attacker destroyed the files in `/srv/notes`, and later the whole folder. The backups in `/backup` were created with the incremental mode of GNU tar: a full one on 13 December, and then one every evening with the changes of the day.\n\nRestore `/srv/notes` exactly as it was on the evening of Tuesday, 15 December. Files that had already been deleted by then must not come back, and nothing from Wednesday may be in the folder.",
+      "concepts": [
+        "linux",
+        "tar",
+        "backup",
+        "recovery"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The files have the content of Tuesday",
+          "verificationScriptFile": "q12_s1_files.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "There are no files from other days",
+          "verificationScriptFile": "q12_s2_deleted.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    }
+  ]
+}

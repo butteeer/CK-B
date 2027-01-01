@@ -119,7 +119,7 @@
     function renderFirstSteps() {
         const steps = el('ol', 'activity-steps');
         steps.append(...[
-            ['Pick a question', 'By certification, topic and difficulty'],
+            ['Pick a question', 'By subject, topic and difficulty'],
             ['Solve it on the live cluster', 'In a real terminal, without a time limit'],
             ['Check it as often as you like', 'See what passed and what to fix']
         ].map(([title, text]) => {

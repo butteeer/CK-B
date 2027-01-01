@@ -3,7 +3,7 @@
  */
 window.ckbUi = (function() {
     const LEVELS = ['Easy', 'Medium', 'Hard'];
-    const CATEGORIES = ['CKA', 'CKAD', 'CKS', 'KCNA', 'KCSA'];
+    const CATEGORIES = ['CKA', 'CKAD', 'CKS', 'KCNA', 'KCSA', 'Linux', 'Networking'];
     
     // Create an element with a class and text. Texts of exams and questions always go
     // through textContent, never innerHTML, because anyone can write them.
