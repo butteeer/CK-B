@@ -9,19 +9,31 @@ section[id] { scroll-margin-top: 62px; }
 .hero-copy p { max-width: 46ch; margin: 0 0 28px; color: var(--ink-soft); font-size: 1.15rem; }
 .btn-lg { padding: 13px 24px; font-size: 1.05rem; }
 
-.sample { margin: 0; }
-.sample-card { padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--ground); }
-.sample-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; }
-.sample-score { padding: 2px 10px; border-radius: 6px; background: var(--warn-tint); color: var(--warn); font-family: var(--mono); }
-.sample-card code { padding: 1px 5px; border-radius: 5px; background: var(--surface); color: var(--primary-strong); font-family: var(--mono); font-size: 0.86em; }
-.sample-card ul { list-style: none; margin: 16px 0 0; padding: 0; }
-.sample-card li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
-.sample-card li::before { content: '✓'; font-weight: 700; }
-.sample-card li.fail::before { content: '✗'; }
-.sample-card li span { margin-left: auto; font-family: var(--mono); font-size: 0.9rem; }
-.sample-card .pass { color: var(--good); }
-.sample-card .fail { color: var(--bad); }
-.sample figcaption { margin-top: 10px; color: var(--ink-soft); font-size: 0.92rem; }
+/* What the visitor did. The height stays about the same while it loads, so the page doesn't jump. */
+.activity { display: flex; flex-direction: column; min-width: 0; min-height: 510px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 14px 40px rgb(22 32 46 / 0.1); }
+.activity-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; margin-bottom: 14px; }
+.activity-head h2 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+.activity-head a { font-size: 0.93rem; font-weight: 600; }
+.activity-body { display: flex; flex: 1; flex-direction: column; }
+.activity-note { margin: 0; color: var(--ink-soft); }
+li.activity-note { padding: 26px 0; text-align: center; }
+.activity-note + .btn { align-self: start; margin-top: 16px; }
+.activity-top { display: flex; align-items: center; gap: 22px; padding: 16px 18px; border-radius: var(--radius); background: linear-gradient(120deg, #e3ecff, #f1f6ff 60%, #e5f6f1); }
+.solved-ring { display: grid; flex-shrink: 0; place-content: center; width: 112px; height: 112px; border-radius: 50%; background: radial-gradient(closest-side, var(--surface) 80%, transparent 81%), conic-gradient(var(--good) var(--part), #cfdaeb 0); text-align: center; }
+.solved-ring strong { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+.solved-ring span { max-width: 9ch; color: #44536a; font-size: 0.78rem; font-weight: 600; line-height: 1.2; }
+.activity-weeks { flex: 1; min-width: 0; }
+.activity-weeks p { margin: 8px 0 0; color: #44536a; font-size: 0.86rem; font-weight: 600; text-align: right; }
+.activity-weeks [data-level="0"] { background: #d3ddec; }
+.activity-tabs { align-self: start; margin: 14px 0 4px; }
+.activity-foot { margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.92rem; }
+.activity-foot a { font-weight: 600; }
+.activity-steps { display: grid; flex: 1; align-content: space-evenly; gap: 10px; margin: 16px 0 20px; padding: 0; list-style: none; counter-reset: step; }
+.activity-steps li { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-radius: var(--radius); background: linear-gradient(120deg, #e3ecff, #f1f6ff 70%); counter-increment: step; }
+.activity-steps li::before { content: counter(step); display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, #4f8bff, #1c45b8); color: #fff; font-weight: 800; }
+.activity-steps strong, .activity-steps span { display: block; line-height: 1.35; }
+.activity-steps span { color: #44536a; font-size: 0.93rem; }
+.activity-steps + .btn { align-self: start; margin-top: auto; }
 
 /* Exam list */
 .catalogue { padding: 48px 0 72px; }
@@ -79,6 +91,8 @@ section[id] { scroll-margin-top: 62px; }
     .hero .wrap { grid-template-columns: 1fr; gap: 36px; padding-top: 36px; padding-bottom: 36px; }
 }
 @media (max-width: 560px) {
-    #examSearch { width: 100%; }
-    .exam-facts { grid-template-columns: 1fr 1fr; }
+    .activity { padding: 18px 16px; }
+    .activity-top { gap: 14px; padding: 14px; }
+    .activity-tabs { display: flex; align-self: stretch; }
+    .activity-tabs button { flex: 1 1 auto; padding-inline: 6px; }
 }

@@ -15,7 +15,7 @@ A powerful Kubernetes certification practice environment that provides a realist
 - **Realistic exam environment** with web-based interface and remote desktop support
 - **Practice by question**: more than 200 questions for CKA, CKAD, CKS, Docker and Helm. Pick one, solve it without a timer, check it, and see the solution
 - **Daily challenge**: one question a day, the same for everybody, with a calendar of past challenges and a streak. A new one starts at 00:00 UTC
-- **Accounts and history** (optional): sign up to save what you solve, and see your activity calendar, streaks, progress by topic and exam scores. Without an account, your browser remembers what you did, and you can add it when you sign up or log in
+- **Accounts and history** (optional): sign up to save what you solve, and see your activity calendar, streaks, progress by topic and exam scores. The History page finds anything you did before, by word, certification, topic, result or date. Without an account, your browser remembers what you did, and you can add it when you sign up or log in
 - Comprehensive practice labs for **CKAD, CKA, CKS**, and other Kubernetes certifications
 - **Smart evaluation system** with real-time solution verification
 - **Docker-based deployment** for easy setup and consistent environment

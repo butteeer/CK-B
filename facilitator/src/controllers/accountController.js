@@ -58,6 +58,12 @@ const getProfile = handle(async (req, res) => {
   return res.json(await historyService.getProfile(req.user, String(req.query.timeZone || 'UTC')));
 });
 
+/** Every answer check of the user, the oldest first. Solved questions and exams are in getAccount. */
+const getHistory = handle(async (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized', message: 'Log in to see your history.' });
+  return res.json({ checks: await store.getChecks(req.user.id) });
+});
+
 /** Add what the user did in this browser before they logged in */
 const importHistory = handle(async (req, res) => {
   if (!req.user) return res.status(401).json({ error: 'Unauthorized', message: 'Log in to add your history.' });
@@ -71,5 +77,6 @@ module.exports = {
   logOut,
   getAccount,
   getProfile,
+  getHistory,
   importHistory
 };

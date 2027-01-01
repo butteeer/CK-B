@@ -48,6 +48,13 @@ a { color: var(--primary); }
 
 .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 20px; }
 
+/* How much was done on a day: one hue from light to dark */
+[data-level="0"] { background: #e6ebf1; }
+[data-level="1"] { background: #a9c2f5; }
+[data-level="2"] { background: #6c95ea; }
+[data-level="3"] { background: #2f62d6; }
+[data-level="4"] { background: #16357f; }
+
 /* Header and footer */
 .site-nav {
     position: sticky;
@@ -161,7 +168,7 @@ a { color: var(--primary); }
 
 @media (max-width: 620px) {
     /* Make room for the account links. Both are also on the home page. */
-    .site-links a[href$="#contribute"], .site-links a[target="_blank"] { display: none; }
+    .site-links a[href$="#contribute"], .site-links a[href="/history"], .site-links a[target="_blank"] { display: none; }
 }
 
 @media (max-width: 560px) {

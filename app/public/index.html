@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/css/theme.css">
     <link rel="stylesheet" href="/css/session.css">
     <link rel="stylesheet" href="/css/daily.css">
+    <link rel="stylesheet" href="/css/history.css">
     <link rel="stylesheet" href="/css/index.css">
 </head>
 <body>
@@ -30,6 +31,7 @@
             <nav class="site-links" aria-label="Main">
                 <a href="/practice">Practice</a>
                 <a href="#exams">Exams</a>
+                <a href="/history">History</a>
                 <a href="#contribute">Contribute</a>
                 <a href="https://github.com/butteeer/CK-B" target="_blank" rel="noopener">GitHub</a>
             </nav>
@@ -56,19 +58,13 @@
                         <a class="btn btn-secondary btn-lg" href="#exams">Browse exams</a>
                     </div>
                 </div>
-                <figure class="sample">
-                    <div class="sample-card">
-                        <div class="sample-head"><span>Question 1</span><span class="sample-score">5/7</span></div>
-                        <p>Create a deployment called <code>nginx-deployment</code> in the namespace <code>dev</code> with <code>3</code> replicas.</p>
-                        <ul>
-                            <li class="pass">Namespace is created <span>1/1</span></li>
-                            <li class="pass">Deployment is created <span>2/2</span></li>
-                            <li class="pass">Deployment uses the correct image <span>2/2</span></li>
-                            <li class="fail">Deployment has 3 replicas <span>0/2</span></li>
-                        </ul>
+                <section class="activity" aria-labelledby="activityTitle">
+                    <div class="activity-head">
+                        <h2 id="activityTitle">Your activity</h2>
+                        <a href="/history" id="activityLink" hidden>Search your history</a>
                     </div>
-                    <figcaption>Every question shows what passed and what to fix.</figcaption>
-                </figure>
+                    <div class="activity-body" id="activity"><p class="activity-note">Loading your activity...</p></div>
+                </section>
             </div>
         </section>
 
@@ -161,6 +157,7 @@
     <script src="/js/daily.js"></script>
     <script src="/js/share.js"></script>
     <script src="/js/session.js"></script>
+    <script src="/js/history.js"></script>
     <script src="/js/index.js"></script>
 </body>
 </html>

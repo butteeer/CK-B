@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your history | CK-B</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/session.css">
+    <link rel="stylesheet" href="/css/history.css">
+</head>
+<body>
+    <header class="site-nav">
+        <div class="wrap">
+            <a class="brand" href="/">CK<span>-B</span></a>
+            <nav class="site-links" aria-label="Main">
+                <a href="/practice">Practice</a>
+                <a href="/#exams">Exams</a>
+                <a href="/history" aria-current="page">History</a>
+                <a href="/#contribute">Contribute</a>
+                <a href="https://github.com/butteeer/CK-B" target="_blank" rel="noopener">GitHub</a>
+            </nav>
+            <div class="site-account" id="siteAccount"></div>
+        </div>
+    </header>
+
+    <main class="wrap history">
+        <h1>Your history</h1>
+        <p class="history-intro">Find anything you checked, solved or finished.<span id="browserNote" hidden> It is saved only in this browser. <a href="/signup?next=/history">Sign up to keep it</a></span></p>
+        <p class="history-note" id="historyNote" role="status">Loading your history...</p>
+        <div id="historyContent" hidden>
+            <div class="switch" id="kindSwitch" role="group" aria-label="Result"></div>
+            <div class="history-filters" role="search">
+                <input type="search" id="historySearch" placeholder="Search your history" aria-label="Search your history">
+                <select id="categoryFilter" aria-label="Certification"><option value="">All certifications</option></select>
+                <select id="topicFilter" aria-label="Topic"><option value="">All topics</option></select>
+                <select id="whenFilter" aria-label="When">
+                    <option value="">Any time</option>
+                    <option value="1">Today</option>
+                    <option value="7">Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                    <option value="365">Last 12 months</option>
+                    <option value="dates">Choose dates</option>
+                </select>
+                <select id="orderFilter" aria-label="Order">
+                    <option value="">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                </select>
+            </div>
+            <div class="history-dates" id="dates" hidden>
+                <label>From <input type="date" id="fromFilter"></label>
+                <label>To <input type="date" id="toFilter"></label>
+            </div>
+            <div class="history-head">
+                <p id="resultCount" role="status"></p>
+                <button type="button" class="text-button" id="clearFilters" hidden>Clear filters</button>
+            </div>
+            <div class="history-days" id="historyDays"></div>
+            <button type="button" class="btn btn-secondary" id="moreBtn" hidden></button>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <p>Based on CK-X, made by <a href="https://play.sailor.sh" target="_blank" rel="noopener">sailor.sh</a></p>
+            <p>Not affiliated with CNCF or the Linux Foundation. <a href="https://github.com/butteeer/CK-B/blob/master/docs/PRIVACY_POLICY.md" target="_blank" rel="noopener">Privacy policy</a></p>
+        </div>
+    </footer>
+
+    <script src="/js/ui.js"></script>
+    <script src="/js/account.js"></script>
+    <script src="/js/progress.js"></script>
+    <script src="/js/history.js"></script>
+    <script src="/js/history-page.js"></script>
+</body>
+</html>

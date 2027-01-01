@@ -127,6 +127,7 @@ Users are optional. Requests from a logged-in user carry the `ckb_session` cooki
 - **POST /api/v1/account/logout**
 - **POST /api/v1/account/import**: `{ "solved": { "cka-001-1": "2026-12-30T10:00:00.000Z" }, "checks": [], "exams": {} }`, adds what the browser saved without an account. Checks and exam results contain a `record` with this data when no account has them
 - **GET /api/v1/account/profile?timeZone=Europe/Berlin**: activity by day, streaks, progress and exam scores
+- **GET /api/v1/account/history**: every answer check of the logged-in user, the oldest first
 
 ## License
 

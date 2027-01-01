@@ -28,6 +28,13 @@ router.get('/', accountController.getAccount);
 router.get('/profile', accountController.getProfile);
 
 /**
+ * @route GET /api/v1/account/history
+ * @desc Get every answer check of the logged-in user
+ * @access Private
+ */
+router.get('/history', accountController.getHistory);
+
+/**
  * @route POST /api/v1/account/signup
  * @desc Create an account and log in
  * @access Public

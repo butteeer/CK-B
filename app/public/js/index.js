@@ -15,6 +15,8 @@
     let activeCategory = '';
     let selectedLab = null;
     let session = null;
+    let activity = null; // From history.js
+    let activityKind = '';
     
     window.ckbSession.watch(changed => {
         session = changed;
@@ -23,6 +25,9 @@
     });
     window.ckbDaily.watch(renderDaily, text => { $('dailyTimeLeft').textContent = text; });
     loadLabs();
+    loadActivity();
+    // The browser can show an old copy of this page when someone goes back to it
+    window.addEventListener('pageshow', event => { if (event.persisted) loadActivity(); });
     
     const durationOf = lab => formatMinutes(lab.examDurationInMinutes || 30);
     const difficultyOf = lab => lab.difficulty || 'Medium';
@@ -30,6 +35,104 @@
     const isOpenNow = lab => isSession(lab, 'READY', 'EVALUATION_FAILED');
     // The history has no exam ID, only the name
     const historyOf = lab => window.ckbProgress.exams().filter(exam => exam.name === lab.name);
+    
+    // --- Your activity ---
+    
+    async function loadActivity() {
+        try {
+            activity = await window.ckbHistory.load();
+        } catch (error) {
+            console.error('Error loading the activity:', error);
+            const retry = el('button', 'btn btn-secondary', 'Try again');
+            retry.type = 'button';
+            // The account is only loaded once for a page
+            retry.addEventListener('click', () => window.location.reload());
+            $('activity').replaceChildren(el('p', 'activity-note', "Your activity can't be loaded right now."), retry);
+            return;
+        }
+        $('activityLink').hidden = activity.rows.length === 0;
+        if (activity.rows.length === 0) renderFirstSteps();
+        else renderActivity();
+    }
+    
+    function renderActivity() {
+        const { totals, days, user } = activity;
+        const ring = el('div', 'solved-ring');
+        ring.style.setProperty('--part', `${(totals.solved / totals.questions) * 100}%`);
+        ring.append(el('strong', '', totals.solved), el('span', '', `of ${totals.questions} solved`));
+        const numbers = el('p', '', `${count(totals.checks, 'answer')} checked, ${count(totals.exams, 'exam')} finished`);
+        const weeks = el('div', 'activity-weeks');
+        weeks.append(window.ckbHistory.createCalendar(days, 18), numbers);
+        const top = el('div', 'activity-top');
+        top.append(ring, weeks);
+        
+        const tabs = el('div', 'switch activity-tabs');
+        tabs.setAttribute('role', 'group');
+        tabs.setAttribute('aria-label', 'Result');
+        tabs.append(...['', 'solved', 'open', 'exams'].map(kind => {
+            const button = el('button', '', window.ckbHistory.KINDS[kind].name);
+            button.type = 'button';
+            button.dataset.kind = kind;
+            return button;
+        }));
+        tabs.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            activityKind = button.dataset.kind;
+            renderLatest();
+        });
+        
+        const list = el('ul', 'history-list');
+        list.id = 'latest';
+        const foot = el('p', 'activity-foot', 'Saved only in this browser. ');
+        const link = el('a', '', 'Sign up to keep it');
+        link.href = '/signup?next=/';
+        foot.append(link);
+        $('activity').replaceChildren(top, tabs, list, ...(user ? [] : [foot]));
+        renderLatest();
+    }
+    
+    function renderLatest() {
+        const { KINDS, createRow } = window.ckbHistory;
+        $('activity').querySelectorAll('.activity-tabs button').forEach(button => button.setAttribute('aria-pressed', button.dataset.kind === activityKind));
+        // Here a question is only shown once, with its latest day
+        const seen = new Set();
+        const latest = activity.rows.filter(row => KINDS[activityKind].has(row) && !seen.has(row.id) && seen.add(row.id)).slice(0, 3);
+        $('latest').replaceChildren(...latest.map(row => createRow(row, { when: formatAgo(row), isShort: true })));
+        if (latest.length === 0) $('latest').append(el('li', 'activity-note', { solved: 'No solved questions yet.', open: 'Nothing left to fix. Well done.', exams: 'No finished exams yet.' }[activityKind] || 'Your next result shows up here.'));
+    }
+    
+    /** When something was done, like "5 min ago", "Yesterday" or "Dec 12" */
+    function formatAgo({ at, day }) {
+        const { dayOf, shiftDay } = window.ckbHistory;
+        const today = dayOf(Date.now());
+        const minutes = Math.max(0, Math.round((Date.now() - new Date(at)) / 60000));
+        if (minutes < 1) return 'Just now';
+        if (minutes < 60) return `${minutes} min ago`;
+        if (day === today) return `${Math.round(minutes / 60)} h ago`;
+        if (day === shiftDay(today, -1)) return 'Yesterday';
+        if (day > shiftDay(today, -7)) return new Date(at).toLocaleDateString('en', { weekday: 'long' });
+        return new Date(at).toLocaleDateString('en', { month: 'short', day: 'numeric', ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) });
+    }
+    
+    // Without a history, say what will be here and how to get it
+    function renderFirstSteps() {
+        const steps = el('ol', 'activity-steps');
+        steps.append(...[
+            ['Pick a question', 'By certification, topic and difficulty'],
+            ['Solve it on the live cluster', 'In a real terminal, without a time limit'],
+            ['Check it as often as you like', 'See what passed and what to fix']
+        ].map(([title, text]) => {
+            const step = el('li');
+            const main = el('div');
+            main.append(el('strong', '', title), el('span', '', text));
+            step.append(main);
+            return step;
+        }));
+        const link = el('a', 'btn btn-secondary', 'Start with an easy question');
+        link.href = '/practice?difficulty=Easy';
+        $('activity').replaceChildren(el('p', 'activity-note', `Your results and your active days will show up here${activity.user ? '' : ', even without an account'}.`), steps, link);
+    }
     
     // --- Daily challenge ---
     

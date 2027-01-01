@@ -21,6 +21,7 @@ class RouteService {
         app.get(['/practice', '/practice.html'], (req, res) => this.sendPage(req, res, 'practice.html'));
         app.get(['/signup', '/login'], (req, res) => this.sendPage(req, res, 'account.html'));
         app.get('/profile', (req, res) => this.sendPage(req, res, 'profile.html'));
+        app.get(['/history', '/history.html'], (req, res) => this.sendPage(req, res, 'history.html'));
     }
 
     setupRoutes(app) {
