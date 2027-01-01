@@ -12,21 +12,28 @@
 .progress-note { max-width: 30ch; margin: 8px 0 0; color: var(--ink-soft); font-size: 0.9rem; font-weight: 500; }
 .progress-hint { display: inline-block; margin-top: 8px; font-size: 0.9rem; font-weight: 600; }
 
-.suggestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; margin-bottom: 26px; padding: 20px 22px; border: 1px solid var(--line); border-left: 5px solid var(--primary); border-radius: var(--radius); background: var(--surface); }
-.suggestion > div { flex: 1 1 300px; min-width: 0; }
-.suggestion .daily-title { font-size: 1.25rem; }
+/* Random practice has its own choices, apart from the filters of the list */
+.random { margin-bottom: 30px; padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.random-head { display: flex; align-items: center; gap: 14px; }
+.random-icon { flex-shrink: 0; width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: linear-gradient(135deg, #4f8bff, #1c45b8); color: #fff; }
+.random h2, .list-title { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+.random-head p { margin: 2px 0 0; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.4; }
+.random-choices { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-top: 18px; }
+.field { min-width: 0; }
+.field-wide { flex: 1 1 200px; }
+.field-label { display: block; margin-bottom: 6px; font-size: 0.9rem; font-weight: 700; }
+.random select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--radius-small); background-color: var(--surface); color: var(--ink); font: inherit; text-overflow: ellipsis; }
+.random-skip { display: inline-flex; align-items: center; gap: 10px; min-height: 34px; margin-top: 12px; font-size: 0.95rem; cursor: pointer; }
+.random-skip input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.random-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.random-start p { flex: 1 1 220px; margin: 0; font-weight: 600; }
+.random-start .btn { min-width: 130px; }
+.list-title { margin-bottom: 14px; }
 
 /* The certification scrolls away, the other filters stay in reach */
 #categorySwitch { scroll-margin-top: 76px; }
 .filters { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px 0; background: var(--ground); }
 .filters input, .filters select { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--radius-small); background-color: var(--surface); color: var(--ink); font: inherit; text-overflow: ellipsis; }
-/* Random practice belongs to the filters above it */
-.random { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 6px 0 14px; padding: 14px 18px; border-radius: var(--radius); background: linear-gradient(100deg, #dfe9ff, var(--primary-tint) 55%, #e6f6fb); }
-.random-icon { flex-shrink: 0; width: 42px; height: 42px; padding: 9px; border-radius: 12px; background: linear-gradient(135deg, #4f8bff, #1c45b8); color: #fff; }
-.random-text { flex: 1 1 170px; min-width: 0; }
-.random h2 { margin: 0; font-size: 1.08rem; font-weight: 800; letter-spacing: -0.01em; }
-.random p { margin: 2px 0 0; color: #44536a; font-size: 0.92rem; line-height: 1.4; }
-.random .btn { min-width: 92px; }
 .list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 34px; margin-bottom: 8px; }
 .list-head p { flex: 1 1 auto; margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
 .text-button { min-height: 34px; padding: 4px 0; border: 0; background: none; color: var(--primary); font: 600 0.92rem/1.3 var(--font); }
@@ -100,10 +107,11 @@
 }
 @media (max-width: 560px) {
     #categorySwitch { width: 100%; }
-    .suggestion .btn, .random .btn { flex: 1 1 100%; }
-    .random-text { flex-basis: 0; }
-    .random .switch { width: 100%; flex-wrap: nowrap; }
-    .random .switch button { flex: 1 1 auto; min-height: 40px; padding-inline: 6px; }
+    .random { padding: 18px 16px; }
+    .field { flex: 1 1 100%; }
+    .random .switch { display: flex; }
+    .random .switch button { flex: 1 1 auto; min-height: 40px; padding-inline: 8px; }
+    .random-start .btn { flex: 1 1 100%; }
     .filters { grid-template-columns: 1fr 1fr; }
     .filters select:last-child { grid-column: 1 / -1; }
     .topic summary { grid-template-columns: 12px minmax(0, 1fr) auto; padding: 12px 14px; }

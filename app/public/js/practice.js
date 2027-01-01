@@ -5,7 +5,8 @@
     const API = '/facilitator/api/v1';
     const FILTERS = ['topic', 'difficulty', 'status'];
     const LIST_KEY = 'ckb_practice_list';
-    const SIZE_KEY = 'ckb_random_size';
+    const CHOICE_KEY = 'ckb_random_choice';
+    const SIZES = [['1', '1'], ['3', '3'], ['5', '5'], ['10', '10'], ['0', 'No limit']];
     const OPEN_ALL_UP_TO = 30; // With fewer questions, looking for the right topic takes longer than scrolling
     
     const { LEVELS, el, count, createLevel, createCategory, categoryName, categoryTitle, sortCategories, ask, tell, isPhone } = window.ckbUi;
@@ -15,13 +16,12 @@
     
     let questions = [];
     let solved = window.ckbProgress.solved();
-    let last = null; // The question that was checked last, see progress.js
     let session = null;
     let daily = null;
     let month = ''; // The month in the calendar, like "2026-12"
     let category = '';
     let openTopics = new Set();
-    let randomSize = readRandomSize();
+    let choice = readChoice(); // What random practice picks from
     let shownQuestion = ''; // ID of the question in its own view
     
     const linkTo = question => `/practice?question=${encodeURIComponent(question.id)}`;
@@ -37,18 +37,12 @@
     async function loadQuestions() {
         showNote('Loading questions...');
         try {
-            const [response, checked] = await Promise.all([
+            const [response] = await Promise.all([
                 fetch(`${API}/practice/questions`),
-                window.ckbProgress.last().catch(error => {
-                    // Only the suggestion needs it
-                    console.error('Error loading the last question:', error);
-                    return null;
-                }),
                 window.ckbProgress.ready
             ]);
             if (!response.ok) throw new Error(`Status ${response.status}`);
             questions = await response.json();
-            last = checked;
         } catch (error) {
             console.error('Error loading questions:', error);
             showNote('The questions could not be loaded.', 'Try again', loadQuestions);
@@ -56,6 +50,7 @@
         }
         fillFilter('topic', [...new Set(questions.map(question => question.topic))].sort());
         fillFilter('difficulty', LEVELS);
+        fillRandom();
         readAddress();
         openTopics = new Set(readList().open);
         if (openTopics.size === 0) openMatchingTopics();
@@ -276,7 +271,7 @@
     $('nextMonth').addEventListener('click', event => changeMonth(event, 1));
     
     // Past the days of the calendar with one key
-    $('skipDaily').addEventListener('click', () => ($('suggestion').hidden ? search : $('suggestionLink')).focus());
+    $('skipDaily').addEventListener('click', () => ($('randomPanel').hidden ? search : $('randomPanel').querySelector('button')).focus());
     
     // Small screens show the calendar only when asked, so the questions stay in reach
     $('calendarToggle').addEventListener('click', () => {
@@ -284,76 +279,97 @@
         $('calendarToggle').setAttribute('aria-expanded', isOpen);
     });
     
-    // --- Suggestion ---
-    
-    // What to do next: the question that is not solved yet, or the one after it
-    function findSuggestion() {
-        const inCategory = questions.filter(question => !category || question.category === category);
-        const latest = inCategory.find(question => question.id === last?.id);
-        if (latest && !solved.has(latest.id) && !last.isSolved) return { label: 'Continue with', question: latest };
-        
-        const unsolved = inCategory.filter(question => !solved.has(question.id));
-        if (unsolved.length === 0) return null;
-        if (latest) return { label: 'Next for you', question: window.ckbProgress.next(inCategory, latest.id) };
-        const easiest = LEVELS.map(level => unsolved.find(question => question.difficulty === level)).find(Boolean) || unsolved[0];
-        return { label: unsolved.length === inCategory.length ? 'Start here' : 'Next for you', question: easiest };
-    }
-    
-    function renderSuggestion() {
-        // Someone who filters by more than the certification is looking for something else
-        const isSearching = search.value.trim() || FILTERS.some(name => $(`${name}Filter`).value);
-        const suggestion = isSearching ? null : findSuggestion();
-        $('suggestion').hidden = !suggestion;
-        if (!suggestion) return;
-        const { label, question } = suggestion;
-        $('suggestionLabel').textContent = label;
-        $('suggestionTitle').textContent = question.title;
-        $('suggestionMeta').replaceChildren(createCategory(question), createLevel(question.difficulty), el('span', '', question.topic));
-        $('suggestionLink').href = linkTo(question);
-        $('suggestionLink').setAttribute('aria-label', `Open question: ${question.title}`);
-    }
-    
     // --- Random practice ---
     
-    function readRandomSize() {
+    function readChoice() {
+        const normal = { category: '', topic: '', difficulty: '', size: '1', skipSolved: false };
         try {
-            const size = localStorage.getItem(SIZE_KEY);
-            return $('randomSize').querySelector(`[data-size="${CSS.escape(size)}"]`) ? Number(size) : 1;
+            return { ...normal, ...JSON.parse(localStorage.getItem(CHOICE_KEY)) };
         } catch (error) {
-            return 1;
+            return normal;
         }
     }
     
-    function renderRandom(matches) {
-        const total = matches.length;
-        $('randomPanel').hidden = total === 0;
-        // A phone is for reading, so there it only shows one
-        $('randomSize').hidden = isPhone();
-        $('randomStart').textContent = isPhone() ? 'Show me one' : 'Start';
-        $('randomSize').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', Number(button.dataset.size) === randomSize));
-        const isAll = !isPhone() && randomSize > 1 && total > 1 && total <= randomSize;
-        const from = listAddress() === '/practice' ? `all ${total} questions` : count(total, 'matching question');
-        $('randomHint').textContent = isAll ? `All ${total} matching questions, mixed` : `From ${from}`;
+    function fillRandom() {
+        const options = {
+            category: [['', 'All'], ...sortCategories(questions).map(value => [value, categoryTitle(value, questions)])],
+            difficulty: [['', 'Any'], ...LEVELS.map(level => [level, level])],
+            size: SIZES
+        };
+        Object.entries(options).forEach(([name, values]) => {
+            // A saved choice can be gone
+            if (!values.some(([value]) => value === choice[name])) [[choice[name]]] = values;
+            $('randomPanel').querySelector(`[data-choice="${name}"]`).append(...values.map(([value, text]) => {
+                const button = el('button', '', text);
+                button.type = 'button';
+                button.dataset.value = value;
+                return button;
+            }));
+        });
+        $('randomPanel').hidden = false;
     }
     
-    $('randomSize').addEventListener('click', event => {
-        const button = event.target.closest('button');
-        if (!button) return;
-        randomSize = Number(button.dataset.size);
+    // The questions that fit the choices, the solved ones as well
+    function randomPool({ category, topic, difficulty } = choice) {
+        return questions.filter(question => (!category || question.category === category)
+            && (!topic || question.topic === topic)
+            && (!difficulty || question.difficulty === difficulty));
+    }
+    
+    function renderRandom() {
+        const topics = [...new Set(randomPool({ category: choice.category }).map(question => question.topic))].sort();
+        if (!topics.includes(choice.topic)) choice.topic = '';
+        $('randomTopic').replaceChildren(new Option('All topics', ''), ...topics.map(topic => new Option(topic, topic)));
+        $('randomTopic').value = choice.topic;
+        $('randomSkipSolved').checked = choice.skipSolved;
+        // A phone is for reading, so there it only shows one
+        $('randomSizeField').hidden = isPhone();
+        $('randomPanel').querySelectorAll('[data-choice] button').forEach(button => {
+            const { choice: name } = button.parentElement.dataset;
+            const { value } = button.dataset;
+            button.setAttribute('aria-pressed', value === choice[name]);
+            button.disabled = name === 'difficulty' && value !== choice.difficulty && randomPool({ ...choice, difficulty: value }).length === 0;
+        });
+        
+        const pool = randomPool();
+        const total = pool.filter(question => !choice.skipSolved || !solved.has(question.id)).length;
+        $('randomSummary').textContent = describeRandom(total, pool.length);
+        $('randomStart').disabled = total === 0;
+        $('randomStart').textContent = isPhone() ? 'Show me one' : 'Start';
+    }
+    
+    function describeRandom(total, all) {
+        const size = isPhone() ? 1 : Number(choice.size);
+        if (all === 0) return 'No questions fit these choices. Try another difficulty or topic.';
+        if (total === 0) return 'You already solved all of these.';
+        if (size === 0) return `Random questions from ${total}, until you stop`;
+        if (total > size) return `${count(size, 'random question')} from ${total}`;
+        return total === 1 ? 'The only question that fits' : `All ${total} questions that fit, in random order`;
+    }
+    
+    function choose(name, value) {
+        choice[name] = value;
+        renderRandom();
         try {
-            localStorage.setItem(SIZE_KEY, randomSize);
+            localStorage.setItem(CHOICE_KEY, JSON.stringify(choice));
         } catch (error) {
             // Storage can be turned off. The choice is then only for now.
         }
-        renderRandom(visibleQuestions());
+    }
+    
+    $('randomPanel').addEventListener('click', event => {
+        const button = event.target.closest('[data-choice] button');
+        if (button) choose(button.parentElement.dataset.choice, button.dataset.value);
     });
+    $('randomTopic').addEventListener('change', () => choose('topic', $('randomTopic').value));
+    $('randomSkipSolved').addEventListener('change', () => choose('skipSolved', $('randomSkipSolved').checked));
     
     $('randomStart').addEventListener('click', async () => {
         const open = session?.info?.practice;
         const round = window.ckbRandom.create({
-            pool: visibleQuestions().map(question => question.id),
-            size: isPhone() ? 1 : randomSize,
-            onlyUnsolved: $('statusFilter').value === 'unsolved'
+            pool: randomPool().map(question => question.id),
+            size: isPhone() ? 1 : Number(choice.size),
+            onlyUnsolved: choice.skipSolved
         }, open?.id, solved);
         const question = round && questions.find(candidate => candidate.id === round.order[0]);
         if (!question) return;
@@ -411,10 +427,9 @@
         $('progressHint').hidden = window.ckbProgress.isSaved() || window.ckbProgress.isUnavailable();
         $('progressNote').hidden = !window.ckbProgress.isUnavailable();
         renderCategories();
-        renderSuggestion();
+        renderRandom();
         
         const matches = visibleQuestions();
-        renderRandom(matches);
         const groups = groupByTopic(matches);
         const total = groups.reduce((sum, [, items]) => sum + items.length, 0);
         $('resultCount').textContent = groups.length > 1 ? `${count(total, 'question')} in ${count(groups.length, 'topic')}` : count(total, 'question');

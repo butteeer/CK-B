@@ -84,21 +84,6 @@ window.ckbProgress = (function() {
         checksInBrowser: () => readBrowser().checks,
         /** Finished exams, the oldest first: [{ name, category, at, percent }] */
         exams: () => accountExams || Object.values(readBrowser().exams).sort((a, b) => String(a.at).localeCompare(String(b.at))),
-        /**
-         * The question that was checked last
-         * @returns {Promise<Object|null>} { id, isSolved }
-         */
-        async last() {
-            const { user } = await window.ckbAccount.ready;
-            let checks = readBrowser().checks;
-            if (user) {
-                const response = await fetch('/facilitator/api/v1/account/profile');
-                if (!response.ok) throw new Error(`Status ${response.status}`);
-                checks = (await response.json()).recent.filter(({ type }) => type === 'check').reverse();
-            }
-            const check = checks[checks.length - 1];
-            return check ? { id: check.id, isSolved: read().has(check.id) } : null;
-        },
         isSaved: () => accountSolved !== null,
         // The account could not be loaded, so nobody knows if someone is logged in
         isUnavailable: () => isUnavailable,
