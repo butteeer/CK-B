@@ -244,7 +244,7 @@ Parameters:
 - `name`: Display name for the lab
 - `category`: Lab category (CKAD, CKA, CKS, etc.)
 - `description`: Brief description of the lab content
-- `warmUpTimeInSeconds`: Preparation time before exam starts
+- `warmUpTimeInSeconds`: How long the setup usually takes. People see it before they start and while they wait, so measure it, and round it to full minutes
 - `difficulty`: Difficulty level (easy, medium, hard)
 
 ## Adding a Single Practice Question

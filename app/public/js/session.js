@@ -6,7 +6,7 @@ window.ckbSession = (function() {
     const API = '/facilitator/api/v1';
     const RESULT_STATES = ['EVALUATING', 'EVALUATED', 'EVALUATION_FAILED'];
     const PREPARING_STATES = ['CREATED', 'PREPARING'];
-    const DEFAULT_WARM_UP = 240; // Seconds
+    const DEFAULT_WARM_UP = 120; // Seconds
     const CHANGE_WARM_UP = 40; // Another practice question on the same cluster
     const SETUP_KEY = 'ckb_setup';
     
@@ -435,7 +435,7 @@ window.ckbSession = (function() {
         const hint = !isReached
             ? 'CK-B can\'t be reached. Trying again...'
             : isLate
-                ? 'This takes longer than usual, but it is still running.'
+                ? 'This takes longer than usual, but it is still running. The first start on a computer also downloads Kubernetes.'
                 : `${sharesCluster ? 'Your cluster is prepared for this question.' : 'A cluster is being started for you.'} It opens by itself when it is ready. You can also keep browsing, and open it from the top of the page later.`;
         // Only when it changes, because screen readers read it every time
         if ($('setupHint').textContent !== hint) $('setupHint').textContent = hint;

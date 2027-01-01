@@ -6,7 +6,7 @@
         "name": "CKAD Comprehensive Lab - 1",
         "category": "CKAD",
         "description": "Hands-on exercises covering core Kubernetes concepts, pod configuration, deployments, and services with practical tasks for application deployment in a cluster.",
-        "warmUpTimeInSeconds": 260,
+        "warmUpTimeInSeconds": 60,
          "difficulty": "Medium",
          "examDurationInMinutes": 120
       },
@@ -16,7 +16,7 @@
         "name": "CKAD Comprehensive Lab - 2",
         "category": "CKAD",
         "description": "Series of practical tasks on multi-container pods, pod design patterns, configuration, services, and networking in Kubernetes environments.",
-        "warmUpTimeInSeconds": 260,
+        "warmUpTimeInSeconds": 60,
         "difficulty": "Hard",
         "examDurationInMinutes": 120
       },
@@ -26,7 +26,7 @@
         "name": "CKS Practice Lab - Kubernetes Security Essentials",
         "category": "CKS",
         "description": "Practice essential Kubernetes security concepts including network policies, RBAC, supply chain security, and runtime protection",
-        "warmUpTimeInSeconds": 260,
+        "warmUpTimeInSeconds": 60,
         "difficulty": "Hard",
         "examDurationInMinutes": 120
       },
@@ -36,7 +36,7 @@
         "name": "CKA Practice Lab - Advanced Administration",
         "category": "CKA",
         "description": "Comprehensive lab covering advanced Kubernetes administration topics including storage, networking, security, and troubleshooting with focus on real-world scenarios, updated with the latest CKA exam curriculum changes.",
-        "warmUpTimeInSeconds": 360,
+        "warmUpTimeInSeconds": 120,
         "difficulty": "Hard",
         "examDurationInMinutes": 120
       },
@@ -46,7 +46,7 @@
         "name": "CKA Practice Lab - Core Concepts",
         "category": "CKA",
         "description": "Practice essential Kubernetes administrator tasks covering cluster management, networking, storage, and security",
-        "warmUpTimeInSeconds": 260,
+        "warmUpTimeInSeconds": 120,
         "difficulty": "Easy",
         "examDurationInMinutes": 60
       },
@@ -66,7 +66,7 @@
         "name": "Helm Fundamentals Lab",
         "category": "Other",
         "description": "Comprehensive lab covering Helm basics including chart installation, repositories, customization, packaging, debugging, and advanced Helm operations for Kubernetes applications.",
-        "warmUpTimeInSeconds": 260,
+        "warmUpTimeInSeconds": 60,
         "difficulty": "Medium",
         "examDurationInMinutes": 90
       },
@@ -77,7 +77,7 @@
         "category": "Other",
         "description": "Single questions that are only used for practice, not as an exam.",
         "practiceOnly": true,
-        "warmUpTimeInSeconds": 260,
+        "warmUpTimeInSeconds": 60,
         "difficulty": "Medium"
       },
       {
@@ -87,7 +87,7 @@
         "category": "CKA",
         "description": "Single CKA questions that are only used for practice, not as an exam.",
         "practiceOnly": true,
-        "warmUpTimeInSeconds": 260,
+        "warmUpTimeInSeconds": 60,
         "difficulty": "Medium"
       },
       {
@@ -97,7 +97,7 @@
         "category": "CKS",
         "description": "Single CKS questions that are only used for practice, not as an exam.",
         "practiceOnly": true,
-        "warmUpTimeInSeconds": 260,
+        "warmUpTimeInSeconds": 60,
         "difficulty": "Medium"
       }
     ]
