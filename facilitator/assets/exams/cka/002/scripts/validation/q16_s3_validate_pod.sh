@@ -1,55 +1,56 @@
 #!/bin/bash
+# Validate the Pod admin-pod: what it runs, that it mounts the token of its ServiceAccount, and what it may do
 
-# Create a test pod with the app-admin ServiceAccount
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: rbac-test-pod
-  namespace: cluster-admin
-spec:
-  serviceAccountName: app-admin
-  containers:
-  - name: curl
-    image: curlimages/curl
-    command: ["sleep", "3600"]
-EOF
+NAMESPACE=cluster-admin
+ACCOUNT=system:serviceaccount:cluster-admin:app-admin
 
-# Wait for pod to be running
-for i in {1..30}; do
-  if kubectl get pod rbac-test-pod -n cluster-admin | grep -q Running; then
-    break
-  fi
-  sleep 2
-done
-
-# Test pod operations (should succeed)
-LIST_PODS=$(kubectl auth can-i list pods --as=system:serviceaccount:cluster-admin:app-admin -n cluster-admin)
-GET_PODS=$(kubectl auth can-i get pods --as=system:serviceaccount:cluster-admin:app-admin -n cluster-admin)
-WATCH_PODS=$(kubectl auth can-i watch pods --as=system:serviceaccount:cluster-admin:app-admin -n cluster-admin)
-
-# Test deployment operations (should succeed)
-LIST_DEPLOY=$(kubectl auth can-i list deployments --as=system:serviceaccount:cluster-admin:app-admin -n cluster-admin)
-GET_DEPLOY=$(kubectl auth can-i get deployments --as=system:serviceaccount:cluster-admin:app-admin -n cluster-admin)
-UPDATE_DEPLOY=$(kubectl auth can-i update deployments --as=system:serviceaccount:cluster-admin:app-admin -n cluster-admin)
-
-# Test configmap operations (should succeed)
-CREATE_CM=$(kubectl auth can-i create configmaps --as=system:serviceaccount:cluster-admin:app-admin -n cluster-admin)
-DELETE_CM=$(kubectl auth can-i delete configmaps --as=system:serviceaccount:cluster-admin:app-admin -n cluster-admin)
-
-# Clean up
-kubectl delete pod rbac-test-pod -n cluster-admin --force --grace-period=0 2>/dev/null || true
-
-# Check all permissions are correct
-if [[ "$LIST_PODS" == "yes" && \
-      "$GET_PODS" == "yes" && \
-      "$WATCH_PODS" == "yes" && \
-      "$LIST_DEPLOY" == "yes" && \
-      "$GET_DEPLOY" == "yes" && \
-      "$UPDATE_DEPLOY" == "yes" && \
-      "$CREATE_CM" == "yes" && \
-      "$DELETE_CM" == "yes" ]]; then
-    exit 0
-else
+fail() {
+    echo "$1"
     exit 1
-fi 
+}
+
+# The image can still be downloading. A Pod that doesn't restart has succeeded when its hour is over.
+for _ in {1..15}; do
+    POD=$(kubectl get pod admin-pod -n $NAMESPACE -o json) || fail "Pod admin-pod not found in namespace $NAMESPACE"
+    STATE=$(jq -r 'if .status.phase == "Running" and all(.status.containerStatuses[]?; .ready) then "Ready" else .status.phase end' <<< "$POD")
+    [[ "$STATE" == "Ready" || "$STATE" == "Succeeded" ]] && break
+    sleep 2
+done
+[[ "$STATE" == "Ready" || "$STATE" == "Succeeded" ]] || fail "Pod admin-pod is not running"
+
+# The names of the Secrets with a token of app-admin, for Pods that mount one of these
+SECRETS=$(kubectl get secret -n $NAMESPACE -o json | jq -c '[.items[]
+    | select(.type == "kubernetes.io/service-account-token"
+        and .metadata.annotations["kubernetes.io/service-account.name"] == "app-admin")
+    | .metadata.name]')
+
+check_pod() {
+    jq -e --argjson secrets "${SECRETS:-[]}" "$1" <<< "$POD" > /dev/null || fail "$2"
+}
+
+check_pod '.spec.serviceAccountName == "app-admin"' "Pod admin-pod doesn't use the ServiceAccount app-admin"
+
+check_pod 'any(.spec.containers[];
+    (.image | test("^(docker\\.io/)?bitnami/kubectl(:latest)?$"))
+    and ([.command[]?, .args[]?] | join(" ") | test("(^|[ /])sleep 3600s?( |;|$)")))' \
+    "No container runs sleep 3600 with the image bitnami/kubectl:latest"
+
+# The volume that Kubernetes adds by itself counts as well, it is mounted in the same way
+check_pod '[.spec.volumes[]?
+        | select(any(.projected.sources[]?; .serviceAccountToken)
+            or any(.secret.secretName, .projected.sources[]?.secret.name; . as $name | $secrets | index($name)))
+        | .name] as $tokens
+    | any(.spec.containers[].volumeMounts[]?; .name as $name | $tokens | index($name))' \
+    "No container mounts the token of the ServiceAccount as a volume"
+
+for action in "list pods" "get pods" "watch pods" \
+    "list deployments.apps" "get deployments.apps" "watch deployments.apps" "update deployments.apps" \
+    "create configmaps" "delete configmaps"; do
+    kubectl auth can-i $action --as=$ACCOUNT -n $NAMESPACE -q || fail "The Pod can't $action"
+done
+if kubectl auth can-i create pods --as=$ACCOUNT -n $NAMESPACE -q; then
+    fail "The Pod can create pods, which the question doesn't allow"
+fi
+
+echo "Pod validation successful"
+exit 0

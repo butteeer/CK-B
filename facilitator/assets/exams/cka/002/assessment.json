@@ -466,7 +466,7 @@
         },
         {
           "id": "3",
-          "description": "Test pod is running with correct ServiceAccount",
+          "description": "admin-pod runs as described, with the right permissions",
           "verificationScriptFile": "q16_s3_validate_pod.sh",
           "expectedOutput": "0",
           "weightage": 2
