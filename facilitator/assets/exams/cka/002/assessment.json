@@ -267,7 +267,7 @@
       "id": "10",
       "namespace": "dns-config",
       "machineHostname": "ckad9999",
-      "question": "Set up basic DNS service discovery:\n\n1. Create a deployment named `dns-app` with 2 replicas using the `nginx` image\n2. Create a service named `dns-svc` to expose the deployment\n3. Create a Pod named `dns-tester` using the `infoblox/dnstools` image that:\n   - Runs the command to test DNS resolution of the service\n   - Verifies both service DNS (`dns-svc.dns-config.svc.cluster.local`)\n   - Stores the test results in `/tmp/dns-test.txt` inside the pod\n\nNote: The test results should include both the service DNS resolution and FQDN resolution.",
+      "question": "Set up basic DNS service discovery:\n\n1. Create a deployment named `dns-app` with 2 replicas using the `nginx` image\n2. Create a service named `dns-svc` to expose the deployment\n3. Create a Pod named `dns-tester` using the `infoblox/dnstools` image that:\n   - Looks up the service by its short name, `dns-svc`\n   - Looks up the service by its full name (FQDN), `dns-svc.dns-config.svc.cluster.local`\n   - Stores the results of both lookups in `/tmp/dns-test.txt` inside the Pod\n   - Keeps running after the lookups, so that the file can be read",
       "concepts": ["dns", "service-discovery", "networking"],
       "verification": [
         {
