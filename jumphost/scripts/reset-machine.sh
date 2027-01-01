@@ -27,8 +27,8 @@ cp -a "$CLEAN/home/." /home/candidate/
 find /root /srv /mnt /tmp -mindepth 1 -delete
 cp -a "$CLEAN/root/." /root/
 
-# containerd belongs to Docker
-find /opt -mindepth 1 -maxdepth 1 ! -name containerd -exec rm -rf {} +
+# containerd belongs to Docker, and ansible to this machine
+find /opt -mindepth 1 -maxdepth 1 ! -name containerd ! -name ansible -exec rm -rf {} +
 
 # Places in which exams ask for files or tools
 rm -rf /etc/kubernetes /etc/falco /var/log/falco /etc/docker/daemon.json.backup

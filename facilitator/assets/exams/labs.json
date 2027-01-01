@@ -119,6 +119,46 @@
         "practiceOnly": true,
         "warmUpTimeInSeconds": 60,
         "difficulty": "Medium"
+      },
+      {
+        "id": "practice-006",
+        "assetPath": "assets/exams/practice/006",
+        "name": "CK-B Security Practice Questions",
+        "category": "Security",
+        "description": "Single security questions that are only used for practice, not as an exam.",
+        "practiceOnly": true,
+        "warmUpTimeInSeconds": 60,
+        "difficulty": "Medium"
+      },
+      {
+        "id": "practice-007",
+        "assetPath": "assets/exams/practice/007",
+        "name": "CK-B Ansible Practice Questions",
+        "category": "Ansible",
+        "description": "Single Ansible questions that are only used for practice, not as an exam.",
+        "practiceOnly": true,
+        "warmUpTimeInSeconds": 60,
+        "difficulty": "Medium"
+      },
+      {
+        "id": "practice-008",
+        "assetPath": "assets/exams/practice/008",
+        "name": "CK-B Terraform Practice Questions",
+        "category": "Terraform",
+        "description": "Single Terraform questions that are only used for practice, not as an exam.",
+        "practiceOnly": true,
+        "warmUpTimeInSeconds": 60,
+        "difficulty": "Medium"
+      },
+      {
+        "id": "practice-009",
+        "assetPath": "assets/exams/practice/009",
+        "name": "CK-B Mixed Practice Questions",
+        "category": "Mixed",
+        "description": "Single questions about several areas that are only used for practice, not as an exam.",
+        "practiceOnly": true,
+        "warmUpTimeInSeconds": 60,
+        "difficulty": "Hard"
       }
     ]
   }

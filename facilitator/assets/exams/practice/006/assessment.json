@@ -1,0 +1,399 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Turn off root and password login",
+      "category": "Security",
+      "difficulty": "Easy",
+      "topic": "Accounts and login",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nAt the moment, `root` can log in over SSH, and everybody can log in with a password. Change the settings of the SSH server so that:\n\n- `root` cannot log in over SSH at all\n- Nobody can log in with a password. Only keys are accepted\n- `admin` can still log in with the key\n\nThe running SSH server must use the new settings. There is no `systemctl` on this server. Load them with `sudo kill -HUP $(cat /run/sshd.pid)`. This does not close your connection.",
+      "concepts": [
+        "security",
+        "ssh",
+        "sshd_config",
+        "hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "root cannot log in",
+          "verificationScriptFile": "q1_s1_root.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Passwords are not accepted",
+          "verificationScriptFile": "q1_s2_passwords.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Find files that everybody can change",
+      "category": "Security",
+      "difficulty": "Easy",
+      "topic": "Permissions",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nSome files below `/srv/shop` can be changed by every user of the server.\n\n1. Write the full paths of these files to `/home/admin/writable.txt`, one per line. Folders and links do not belong in the list\n2. Take away the right of all other users to change these files. Do not change any other permission, also not those of the folders",
+      "concepts": [
+        "security",
+        "permissions",
+        "find",
+        "chmod"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The list has the right files",
+          "verificationScriptFile": "q2_s1_list.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Only the dangerous permission is gone",
+          "verificationScriptFile": "q2_s2_permissions.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Find the password that was guessed",
+      "category": "Security",
+      "difficulty": "Easy",
+      "topic": "Logs and traces",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nSomebody guessed a password and got in over SSH. The log of the SSH server is `/var/log/auth.log`. The attacker tried many passwords from one address and then logged in from the same address. Employees also mistype their password, but never more than three times in a row.\n\nFind these values and write them to `/home/admin/attack.txt`, one per line:\n\n- `address=`: the address of the attacker\n- `user=`: the account whose password was guessed\n- `time=`: the time of the attacker's first successful login, like `23:59:59`\n- `failed=`: how many attempts from this address failed before that, for all accounts together",
+      "concepts": [
+        "security",
+        "logs",
+        "ssh",
+        "brute force"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Address and account are right",
+          "verificationScriptFile": "q3_s1_who.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Time and number of attempts are right",
+          "verificationScriptFile": "q3_s2_when.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Lock an account after wrong passwords",
+      "category": "Security",
+      "difficulty": "Medium",
+      "topic": "Accounts and login",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nPasswords can be guessed on this server without a limit. Use `pam_faillock`, which is already installed, so that for every login with a password (SSH, `sudo`, `su`):\n\n- An account is locked after 5 wrong passwords within 15 minutes. Then even the right password is refused\n- The account is open again 10 minutes after the last wrong password\n- A successful login sets the count back to zero\n\nThe user `mia` has the password `Correct-Horse-7`, so you can test with this account. `sudo faillock --user mia` shows the wrong passwords, and `sudo faillock --user mia --reset` forgets them. Keep a second connection open while you work: a mistake in these files can stop all logins.",
+      "concepts": [
+        "security",
+        "pam",
+        "faillock",
+        "passwords"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Five wrong passwords lock the account",
+          "verificationScriptFile": "q4_s1_lock.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The lock ends, and the count starts again",
+          "verificationScriptFile": "q4_s2_times.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Replace dangerous sudo rules",
+      "category": "Security",
+      "difficulty": "Medium",
+      "topic": "Accounts and login",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nThe rules in `/etc/sudoers.d/lena` were meant to let `lena` take care of the shop. But with each of them, `lena` can become `root`. Replace them, so that `lena` can do exactly this, without a password:\n\n- Change the file `/etc/shop/shop.conf` with `sudoedit`. The editor must not run as `root`\n- Run `sudo nginx -t` and `sudo nginx -s reload`, and no other nginx command\n- Read all current and future logs in `/var/log/shop`, **without** `sudo`. Users without a task there must still not be able to read them\n\n`lena` must not get any other rights, and must not be able to change these files without `sudoedit`.",
+      "concepts": [
+        "security",
+        "sudo",
+        "sudoedit",
+        "least privilege"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "lena can still do the work",
+          "verificationScriptFile": "q5_s1_work.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "lena cannot become root",
+          "verificationScriptFile": "q5_s2_limits.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Create a certificate authority for a website",
+      "category": "Security",
+      "difficulty": "Medium",
+      "topic": "Certificates",
+      "machineHostname": "ckad9999",
+      "question": "The website on `server01` uses a certificate that no browser trusts. Create your own certificate authority on this terminal, and use it to sign a new certificate for the website.\n\n1. Create the authority: the certificate `/tmp/exam/ca/ca.crt` and its key `/tmp/exam/ca/ca.key`. Only you may read the key, and it must not be copied to the server. Do not set a password for it\n2. Sign a certificate for the website. It is valid for both names, `shop.example` and `www.shop.example`, and for at most 90 days. It must not be able to sign other certificates\n3. Install it on `server01` (`ssh server01`, you may use `sudo`). nginx uses the files `/etc/nginx/tls/shop.crt` and `/etc/nginx/tls/shop.key`. Load them with `sudo nginx -s reload`\n\nTest it from this terminal, with the address that `getent hosts server01` or `ssh server01 hostname -i` shows: `curl --cacert /tmp/exam/ca/ca.crt --resolve shop.example:443:<address> https://shop.example`",
+      "concepts": [
+        "security",
+        "tls",
+        "openssl",
+        "certificate authority"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The authority exists and its key is protected",
+          "verificationScriptFile": "q6_s1_authority.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Both names of the website are trusted",
+          "verificationScriptFile": "q6_s2_website.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The certificate of the website is limited",
+          "verificationScriptFile": "q6_s3_limits.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Find programs with special rights",
+      "category": "Security",
+      "difficulty": "Medium",
+      "topic": "Permissions",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nSome programs run with more rights than the user who starts them: with the rights of their owner (setuid), of their group (setgid), or with single rights of `root` (capabilities). The file `/etc/approved-programs` lists all programs that are allowed to do this.\n\n1. Find all other programs with such rights, anywhere on the server. Write their full paths to `/home/admin/suspicious.txt`, one per line\n2. Take these special rights away from them. Do not delete the programs; they must still start normally. Do not change the approved programs",
+      "concepts": [
+        "security",
+        "setuid",
+        "capabilities",
+        "find"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The list has the right programs",
+          "verificationScriptFile": "q7_s1_list.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The special rights are gone",
+          "verificationScriptFile": "q7_s2_rights.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Protect a website with HTTP headers",
+      "category": "Security",
+      "difficulty": "Medium",
+      "topic": "Web security",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nnginx shows the website `https://shop.example` on port 443. Its configuration is `/etc/nginx/sites-available/default`. Add these headers:\n\n- `Strict-Transport-Security`: browsers use only HTTPS for one year (31536000 seconds)\n- `X-Content-Type-Options`: `nosniff`\n- `X-Frame-Options`: `DENY`\n- `Content-Security-Policy`: `default-src 'self'`\n\nEvery answer has to contain each of them exactly once: normal pages, `/api/`, and error pages like `/missing`. `/api/` keeps its header `Cache-Control: no-store`. The version of nginx must not be visible anywhere.\n\nLoad the configuration with `sudo nginx -s reload`, and test on the server with `curl -ki https://localhost/api/`.",
+      "concepts": [
+        "security",
+        "http headers",
+        "nginx",
+        "csp",
+        "hsts"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Normal pages have the headers",
+          "verificationScriptFile": "q8_s1_pages.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "All other answers have them too",
+          "verificationScriptFile": "q8_s2_everywhere.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The version of nginx is hidden",
+          "verificationScriptFile": "q8_s3_version.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Let only known devices in",
+      "category": "Security",
+      "difficulty": "Hard",
+      "topic": "Certificates",
+      "machineHostname": "ckad9999",
+      "question": "The website on `server01` has a public page `/` and the administration `/admin/`. At the moment, everybody can open both. Only devices with a certificate of the company should reach the administration.\n\nThe certificate authority of the company is on this terminal in `/tmp/exam/pki`: `ca.crt` and `ca.key`. The list of revoked certificates is `revoked.pem`.\n\n1. Create the key `/tmp/exam/pki/anna.key` and the certificate `/tmp/exam/pki/anna.crt`, signed by this authority, with the name (CN) `anna`. It must only be usable for clients, not for servers\n2. Change nginx on `server01` (`ssh server01`, you may use `sudo`), so that `/admin/` only opens with a valid certificate of this authority. `/` stays open for everybody, also without a certificate\n3. `boris` has lost the computer with the files `boris.crt` and `boris.key`. This certificate is revoked and must not open `/admin/` any more\n\nThe configuration is `/etc/nginx/sites-available/default`; load it with `sudo nginx -s reload`. Test from this terminal with `curl -k --cert anna.crt --key anna.key https://<address of server01>/admin/`.",
+      "concepts": [
+        "security",
+        "mutual tls",
+        "client certificates",
+        "revocation",
+        "nginx"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "anna has a certificate for clients",
+          "verificationScriptFile": "q9_s1_certificate.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Only known devices reach /admin/",
+          "verificationScriptFile": "q9_s2_access.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The revoked certificate is refused",
+          "verificationScriptFile": "q9_s3_revoked.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "An account only for file transfer",
+      "category": "Security",
+      "difficulty": "Hard",
+      "topic": "Accounts and login",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nThe company `partner` exchanges files with you over the account `partner`. Its private key is on the terminal: `/tmp/exam/partner/key`. At the moment, `partner` can do everything a normal user can. Change the SSH server and the permissions, so that `partner`:\n\n- Can only transfer files with `sftp`, and cannot run commands\n- Sees `/srv/exchange/partner` as `/`, and nothing else of the server\n- Can download `/prices.txt` and upload files to `/upload`\n- Cannot open tunnels through the server to other services\n\n`admin` must still be able to work as before. Load the settings with `sudo kill -HUP $(cat /run/sshd.pid)`. Test from the terminal with `sftp -i /tmp/exam/partner/key partner@server01`.",
+      "concepts": [
+        "security",
+        "sftp",
+        "chroot",
+        "ssh"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Files can be exchanged, in this folder only",
+          "verificationScriptFile": "q10_s1_transfer.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "No commands and no tunnels",
+          "verificationScriptFile": "q10_s2_no_shell.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Use port 443 without root",
+      "category": "Security",
+      "difficulty": "Hard",
+      "topic": "Permissions",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nThe program `/usr/local/bin/status-page` shows a small web page on port 443. Ports below 1024 are reserved for `root` on this server, so until now it ran as `root`. Change this:\n\n- The command `sudo -u status status-page` works. The program then runs as the user `status`\n- The program gets only the one right of `root` that it needs, no other. The rule for ports stays as it is for all other programs\n- Only `root` and the user `status` can start the program, and `status` cannot change it\n- The content of the program stays the same\n\nAt the end, the program must be running in the background as the user `status`.",
+      "concepts": [
+        "security",
+        "capabilities",
+        "least privilege",
+        "ports"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The page works without root",
+          "verificationScriptFile": "q11_s1_start.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The program has no more rights than it needs",
+          "verificationScriptFile": "q11_s2_rights.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Find out who changed a file",
+      "category": "Security",
+      "difficulty": "Hard",
+      "topic": "Logs and traces",
+      "machineHostname": "ckad9999",
+      "question": "Work on the server `server01`. Log in with `ssh server01`; you may use `sudo` there.\n\nOn 14 December 2026, somebody changed the bank account in `/etc/shop/payout.conf`. Nobody admits it. The audit system recorded all access to the files in `/etc/shop`, in `/var/log/audit/audit.log`. Many people also read the file, and everybody who works there uses `sudo`.\n\nFind these values and write them to `/home/admin/change.txt`, one per line:\n\n- `user=`: the name of the person who logged in and then changed the file, not the account it was done with\n- `program=`: the full path of the program that changed the file\n- `time=`: the time of the change in UTC, like `23:59:59`\n- `address=`: the address this person was connected from during the change\n\n`ausearch` is installed on the server.",
+      "concepts": [
+        "security",
+        "auditd",
+        "ausearch",
+        "forensics"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The person is right",
+          "verificationScriptFile": "q12_s1_who.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Program, time and address are right",
+          "verificationScriptFile": "q12_s2_how.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    }
+  ]
+}

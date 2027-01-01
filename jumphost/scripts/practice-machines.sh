@@ -7,6 +7,8 @@
 #   practice-machines start <name> [options of docker run]
 #       Starts a server with its own users and files. "ssh <name>" logs in as
 #       admin, who may use sudo.
+#   practice-machines image
+#       Only makes the image of these servers available, as "practice-server"
 #   practice-machines remove
 #       Removes what these questions leave on this machine: simulated networks,
 #       SSH settings and keys, and programs started from /opt/practice.
@@ -17,16 +19,20 @@ ARCHIVE=/usr/local/share/practice-server.tar.gz
 SSH_CONFIG=/etc/ssh/ssh_config.d/practice.conf
 KEY=/home/candidate/.ssh/id_ed25519
 
-start() {
-  local name=$1
-  shift
-
-  # The cleanup of a session also deletes all images. Several servers can start at the same time.
+# The cleanup of a session also deletes all images. Several servers can start at the same time.
+image() {
   (
     flock 9
     docker image inspect "$IMAGE" > /dev/null 2>&1 \
       || docker import --change 'CMD ["/usr/local/sbin/start-server"]' "$ARCHIVE" "$IMAGE" > /dev/null
-  ) 9> /run/practice-machines.lock || return 1
+  ) 9> /run/practice-machines.lock
+}
+
+start() {
+  local name=$1
+  shift
+
+  image || return 1
   # Without this right, root cannot look into the programs of other users
   docker run -d --init --cap-add SYS_PTRACE --name "$name" --hostname "$name" "$@" "$IMAGE" > /dev/null || return 1
 
@@ -62,6 +68,7 @@ remove() {
 
 case $1 in
   start) shift; start "$@" ;;
+  image) image ;;
   remove) remove ;;
-  *) echo "Usage: practice-machines start <name> [options of docker run] | remove"; exit 2 ;;
+  *) echo "Usage: practice-machines start <name> [options of docker run] | image | remove"; exit 2 ;;
 esac

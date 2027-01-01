@@ -1,0 +1,385 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Repair a configuration",
+      "category": "Terraform",
+      "difficulty": "Easy",
+      "topic": "Configuration",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. Providers are installed too, so `tofu init` works without the internet.\n\nThe file `main.tf` creates a random token and writes it into `shop.conf`. But it has three mistakes, so it does not work.\n\n1. Find and repair the mistakes. The names of the resources and of the output stay as they are. Some mistakes only appear after another one is repaired\n2. Apply the configuration\n\nAfterwards, `shop.conf` has one line with the name `flower` and one with the token.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "hcl",
+        "validate"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The configuration is valid",
+          "verificationScriptFile": "q1_s1_valid.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "It has been applied",
+          "verificationScriptFile": "q1_s2_applied.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Refuse wrong values",
+      "category": "Terraform",
+      "difficulty": "Easy",
+      "topic": "Configuration",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. Providers are installed too, so `tofu init` works without the internet.\n\nThe file `main.tf` has the variables `port` and `environment`. Today, they accept every number and every text. Change them so that `tofu plan` refuses wrong values with a clear message:\n\n| Variable | Allowed | Message |\n|---|---|---|\n| `port` | from `1024` to `65535` | `The port must be from 1024 to 65535.` |\n| `environment` | `dev`, `test` or `prod` | `The environment must be dev, test or prod.` |\n\nUse exactly these messages. Test it, for example with `tofu plan -var port=80 -var environment=dev`. You do not have to apply anything.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "variables",
+        "validation"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Wrong ports are refused",
+          "verificationScriptFile": "q2_s1_port.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Wrong environments are refused",
+          "verificationScriptFile": "q2_s2_environment.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Describe the result with outputs",
+      "category": "Terraform",
+      "difficulty": "Easy",
+      "topic": "Configuration",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. Providers are installed too, so `tofu init` works without the internet.\n\nThe file `terraform.tfvars` describes four services. Add two outputs to the project and apply it:\n\n- `urls` is a map with the addresses of all services with `public = true`, for example `shop = \"http://shop.example:8080\"`. The other services are not in it\n- `ports` is a list of the ports of all services, each only once, from the smallest to the largest number\n\nThe outputs must also be right if somebody changes the services.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "outputs",
+        "for expressions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The outputs are right",
+          "verificationScriptFile": "q3_s1_outputs.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "They follow the services",
+          "verificationScriptFile": "q3_s2_other_services.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Replace count with for_each",
+      "category": "Terraform",
+      "difficulty": "Medium",
+      "topic": "Refactoring",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. The project is already applied. It creates a token and a file for each shop, with `count`. The resources are numbered, so if the first shop is removed, all others get a new number, and new tokens with it.\n\n1. Change both resources to `for_each`, so that they are found by the name of the shop. Nothing may be deleted or created by this\n2. Then close the shop `rose`: remove it from the list in `main.tf` and apply. Its file and its token disappear\n\nThe shops `tulip` and `lily` must keep their tokens. Look at the plan before you apply anything. If something goes wrong, open the question again to start over.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "for_each",
+        "moved",
+        "state"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The other shops keep their tokens",
+          "verificationScriptFile": "q4_s1_kept.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The resources are found by name",
+          "verificationScriptFile": "q4_s2_names.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Write a module",
+      "category": "Terraform",
+      "difficulty": "Medium",
+      "topic": "Modules and environments",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. Providers are installed too, so `tofu init` works without the internet.\n\n`main.tf` describes two sites with almost the same code. Move this code into the module `./modules/site` and use it for both sites. Nothing has been applied yet.\n\n- The module has the input `name`, which must be given, and the input `port` with the default `8080`\n- It has the output `url`, for example `http://flowers.example:8080`\n- Each site still has its own ID, and its file is still in the folder `sites` of the project that uses the module\n- The main folder has no resources of its own any more. Its output `urls` has the addresses of both sites, taken from the module\n\nThen apply the project. Other projects want to use the module too, so nothing in it may depend on the two sites.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "modules",
+        "inputs",
+        "outputs"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The project uses the module for both sites",
+          "verificationScriptFile": "q5_s1_used.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Other projects can use the module",
+          "verificationScriptFile": "q5_s2_reusable.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Rename resources without replacing them",
+      "category": "Terraform",
+      "difficulty": "Medium",
+      "topic": "Refactoring",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. The project is already applied, and the key in `shop.conf` is in use. The names in the code are not good. Change them:\n\n| Today | New |\n|---|---|\n| `random_id.x` | `random_id.api_key` |\n| `local_file.file1` | the file is created by the module `./modules/config-file`, used under the name `shop_config` |\n\nThe module is ready; do not change it. Then apply the project.\n\n- Nothing may be deleted or created. The key and the file stay the same\n- Your colleagues use the same code for their own environments, each with its own state. For them, it must work in the same way as soon as they have your code, without extra commands",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "moved",
+        "modules",
+        "state"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The new names are applied and the key is the same",
+          "verificationScriptFile": "q6_s1_renamed.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "It works for the colleagues too",
+          "verificationScriptFile": "q6_s2_colleagues.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Deal with manual changes",
+      "category": "Terraform",
+      "difficulty": "Medium",
+      "topic": "State",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. The project manages the containers `shop-web` and `shop-cache`. Last night, two people changed them by hand, without changing the code:\n\n- `shop-web` got a CPU share of `1024` instead of `512`, because the website was too slow. This is right and must stay\n- The restart policy of `shop-cache` was set to `no`. This was a mistake. The container must start by itself again, as before\n\nBring the code and the containers together. At the end, `tofu plan` finds nothing to change. Both containers keep running and are not replaced, not even for a moment. CPU share and restart policy of both are still managed by the code, and no difference is hidden with `ignore_changes`.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "drift",
+        "plan",
+        "docker"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The containers have the right settings",
+          "verificationScriptFile": "q7_s1_containers.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The code matches the containers",
+          "verificationScriptFile": "q7_s2_plan.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Separate dev and prod",
+      "category": "Terraform",
+      "difficulty": "Medium",
+      "topic": "Modules and environments",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. Providers are installed too, so `tofu init` works without the internet.\n\n`main.tf` describes two servers, each as a small file. Use the same code for two environments, with the workspaces `dev` and `prod`:\n\n| Workspace | Servers | Size | Files |\n|---|---|---|---|\n| `dev` | 1 | `small` | `servers/dev/server-1.conf` |\n| `prod` | 3 | `large` | `servers/prod/server-1.conf` to `server-3.conf` |\n\n- Each file has the line `size=small` or `size=large`\n- In every other workspace, also in `default`, `tofu plan` stops with the error message `Select the workspace dev or prod.`\n\nApply both environments. Changing one must never touch the other.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "workspaces",
+        "precondition",
+        "environments"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Both environments are applied",
+          "verificationScriptFile": "q8_s1_environments.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Other workspaces are refused",
+          "verificationScriptFile": "q8_s2_default.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Take over a running container",
+      "category": "Terraform",
+      "difficulty": "Hard",
+      "topic": "State",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. Providers are installed too, so `tofu init` works without the internet.\n\nSomebody has started the database `shop-db` by hand with `docker run`. From now on, OpenTofu should manage it. The orders are only inside this container, so it must **not** be replaced, and it must keep running.\n\n1. Take the container over as `docker_container.db`. The provider is already in `main.tf`. Look at the container with `docker inspect`\n2. Then give it the CPU share `1024` instead of `512`, with a change in the code (`cpu_shares`). The code also sets the restart policy, which stays as it is\n\nAt the end, `tofu plan` finds nothing to change.\n\nRead the plan before you apply anything. The provider needs the full ID of the container. It cannot read the environment variables and the ports of a container that it has not created itself, so it believes that they have to be changed.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "import",
+        "state",
+        "docker"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The container is managed and still the same",
+          "verificationScriptFile": "q9_s1_same.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The CPU share was changed by OpenTofu",
+          "verificationScriptFile": "q9_s2_share.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Keep the state in Kubernetes",
+      "category": "Terraform",
+      "difficulty": "Hard",
+      "topic": "State",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. The project is already applied, and its state is a file in this folder. But several people work on it, so the state should be in the Kubernetes cluster, where it can also be locked. No nodes are needed for this, and `kubectl` already works here.\n\n1. Keep the state in the namespace `tofu-state`, which exists. The name of the Secret is `tfstate-default-shop`. The project finds the cluster with the file `/home/candidate/.kube/kubeconfig`, also when the variable `KUBECONFIG` is not set\n2. Move the existing state there. The name in `shop.txt` stays the same\n3. Delete the local copies of the state, because they can contain secrets. Empty files do not matter",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "backend",
+        "kubernetes",
+        "state"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The state is in the cluster",
+          "verificationScriptFile": "q10_s1_secret.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The project uses it, and no copy is left",
+          "verificationScriptFile": "q10_s2_project.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Write tests",
+      "category": "Terraform",
+      "difficulty": "Hard",
+      "topic": "Testing and secrets",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. Providers are installed too, so `tofu init` works without the internet.\n\n`main.tf` describes a container with these rules:\n\n- The name is `web-` and the environment, for example `web-dev`\n- In `prod`, it has `512` MB of memory and the restart policy `always`\n- In `dev`, it has `128` MB of memory and the restart policy `no`\n- Every other environment is refused\n\nWrite tests for these rules in the folder `tests`, in one or more files with names that end with `.tftest.hcl`. `tofu test` runs them.\n\n- All tests pass with the `main.tf` of today. Do not change this file\n- If somebody breaks one of the rules, at least one test fails\n- The tests run on computers without Docker, so they must use a mock of the provider `docker`. They do not create real containers",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "tests",
+        "mock_provider",
+        "expect_failures"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The tests pass without Docker",
+          "verificationScriptFile": "q11_s1_pass.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The tests find every broken rule",
+          "verificationScriptFile": "q11_s2_find_errors.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Encrypt the state",
+      "category": "Terraform",
+      "difficulty": "Hard",
+      "topic": "Testing and secrets",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/terraform` on this terminal. OpenTofu, the open version of Terraform, is installed: use the command `tofu` or `terraform`, both do the same. The project is already applied. It creates the password of a database and writes it into `/tmp/exam/shop/database.conf`. But the password can also be read in the folder of the project, because the state has all values in plain text.\n\n1. Encrypt the state and all new plan files. The passphrase is in the file `/tmp/exam/passphrase`. The project gets it through the variable `passphrase`, which everybody sets in the shell with `export TF_VAR_passphrase=...`\n2. Without the right passphrase, nobody can read the state\n3. The password must not be readable in any file of the project any more, also not in old copies. The passphrase is not in the project either\n\nThe password itself stays the same, and `tofu plan` finds nothing to change.\n\nEncryption of the state is a feature of OpenTofu. Terraform does not have it.",
+      "concepts": [
+        "terraform",
+        "opentofu",
+        "encryption",
+        "secrets",
+        "state"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The password cannot be read in the project",
+          "verificationScriptFile": "q12_s1_unreadable.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The project works, only with the passphrase",
+          "verificationScriptFile": "q12_s2_works.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    }
+  ]
+}

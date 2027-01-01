@@ -1,0 +1,389 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Describe your servers in an inventory",
+      "category": "Ansible",
+      "difficulty": "Easy",
+      "topic": "Inventory and variables",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`, which does not exist yet. The servers `web1`, `web2` and `db1` are running, and `ssh web1` already works.\n\nCreate the inventory `/tmp/exam/ansible/hosts`, in the INI or the YAML format:\n\n- The group `web` has the hosts `web1` and `web2`\n- The group `db` has one host with the name `database`. Ansible reaches it under the address `db1`\n- The group `shop` is made of the groups `web` and `db`\n- The variable `http_port` is `8080` for the group `web`, but `9090` for `web2`. `database` does not have this variable\n\nTest it with `ansible shop -m ping`.",
+      "concepts": [
+        "ansible",
+        "inventory",
+        "groups",
+        "variables"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The groups have the right members",
+          "verificationScriptFile": "q1_s1_groups.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "All servers are reached and have the right port",
+          "verificationScriptFile": "q1_s2_reachable.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Encrypt passwords with Ansible Vault",
+      "category": "Ansible",
+      "difficulty": "Easy",
+      "topic": "Inventory and variables",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. The playbook `deploy.yml` works, but the passwords in `group_vars/all/secrets.yml` can be read by everybody who gets the project.\n\n1. Encrypt the passwords with Ansible Vault. Use the vault password from the file `/tmp/exam/vault-password`. The passwords themselves stay the same\n2. Make sure that `ansible-playbook deploy.yml` still works in this folder, without any more options and without a question. Do not copy the vault password into the project",
+      "concepts": [
+        "ansible",
+        "vault",
+        "secrets"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The passwords are encrypted",
+          "verificationScriptFile": "q2_s1_encrypted.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The playbook works without options",
+          "verificationScriptFile": "q2_s2_playbook.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Manage users with a playbook",
+      "category": "Ansible",
+      "difficulty": "Easy",
+      "topic": "Playbooks",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. The group `web` has the servers `web1` and `web2`. Ansible logs in to the servers as `admin`, who may use `sudo` there.\n\nWrite the playbook `users.yml`, which does this on all servers of the group `web`:\n\n- The group `release` exists\n- The user `kim` has the user ID `2001`, and `noor` has `2002`. Both are in the group `release` and use the shell `/bin/bash`\n- The user `oldadmin` is removed, together with the home folder\n\nRun the playbook. If you run it again, it must not change anything.",
+      "concepts": [
+        "ansible",
+        "playbook",
+        "user module",
+        "idempotence"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The users are right on both servers",
+          "verificationScriptFile": "q3_s1_users.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "A second run changes nothing",
+          "verificationScriptFile": "q3_s2_again.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Write a settings file from a template",
+      "category": "Ansible",
+      "difficulty": "Medium",
+      "topic": "Playbooks",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. Look at the inventory first. The database servers in it are not running, which does not matter here. Ansible logs in to the servers as `admin`, who may use `sudo` there.\n\nWrite the playbook `site.yml` and a template. On all servers of the group `web`, they create the file `/etc/shop/shop.conf`, which belongs to `root` and the group `www-data`, with the permissions `640`. On `web1`, it looks like this:\n\n```\nname = web1\nport = 8080\nworkers = 2\ndatabases = 10.0.5.11:5432,10.0.5.12:5432\n```\n\n- `name` is the name of the server in the inventory, and `port` its variable `http_port`\n- `workers` is the variable `workers`. If a server does not have it, the value is `2`\n- `databases` lists the variable `db_address` of all servers in the group `db`, each with the port `5432`. If a server is added to the group, it must appear here too\n- If the variable `env` is `test`, there is one more line: `debug = on`\n\nComments, empty lines and the number of spaces do not matter.",
+      "concepts": [
+        "ansible",
+        "jinja2",
+        "templates",
+        "hostvars"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Both servers have the right settings",
+          "verificationScriptFile": "q4_s1_files.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The file follows the inventory",
+          "verificationScriptFile": "q4_s2_flexible.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Reload only after a change",
+      "category": "Ansible",
+      "difficulty": "Medium",
+      "topic": "Playbooks",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. The playbook `site.yml` configures nginx on `web1`. Ansible logs in to the servers as `admin`, who may use `sudo` there.\n\nEach time it runs, it stops nginx and starts it again, so the website is gone for a moment. Change the playbook:\n\n- If nothing has changed, nginx is not touched, and the run reports no changes\n- If at least one of the two files has changed, nginx loads its configuration again **once**, also when both have changed\n- nginx must not be stopped for this. The website stays available\n\nThere is no systemd on the server, but the module `ansible.builtin.service` works for `nginx`.",
+      "concepts": [
+        "ansible",
+        "handlers",
+        "idempotence",
+        "nginx"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Without a change, nginx is left alone",
+          "verificationScriptFile": "q5_s1_quiet.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "After a change, nginx is reloaded once",
+          "verificationScriptFile": "q5_s2_once.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Find out why a variable is wrong",
+      "category": "Ansible",
+      "difficulty": "Medium",
+      "topic": "Inventory and variables",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. The playbook `site.yml` uses the role `limits` to write the variable `max_clients` into one file per server, in `/tmp/exam/limits`. Everything happens on this terminal; no servers are needed. The company wants these values:\n\n- `500` for all servers of the group `web`, except `web2`: `200`\n- `100` for all other servers\n- `50` only if a project uses the role without setting a value\n\nBut every server gets `50`. Find the causes and repair them. The four numbers are already in the right places or close to them: do not set any value in `site.yml`, in the tasks, or in the inventory `hosts`. New servers in the group `web` must get `500` too.",
+      "concepts": [
+        "ansible",
+        "variable precedence",
+        "group_vars",
+        "roles"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Every server gets the right value",
+          "verificationScriptFile": "q6_s1_values.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "New servers and the default of the role are right",
+          "verificationScriptFile": "q6_s2_cause.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Make a playbook repeatable",
+      "category": "Ansible",
+      "difficulty": "Medium",
+      "topic": "Playbooks",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. The playbook `setup.yml` sets up `web1`, but it was written like a shell script. Ansible logs in to the servers as `admin`, who may use `sudo` there.\n\nEach run reports changes, adds the same line again, and writes a new date. Rewrite it:\n\n- From the second run on, it reports `changed=0`\n- On a new server, the result is the same as before: the user `shop`, the folder `/srv/shop`, the variable in `/etc/profile.d/shop.sh`, the unpacked theme, and the file `info.txt` with the version\n- The line in `/etc/profile.d/shop.sh` is there exactly once, also on servers where the old playbook has already run several times\n- The date in `info.txt` is not needed any more\n\n`/opt/packages/theme.tar.gz` and the program `shop-version` are already on the server.",
+      "concepts": [
+        "ansible",
+        "idempotence",
+        "modules",
+        "changed_when"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The second run changes nothing",
+          "verificationScriptFile": "q7_s1_again.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "A new server is set up completely",
+          "verificationScriptFile": "q7_s2_result.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Loop over a list of people",
+      "category": "Ansible",
+      "difficulty": "Medium",
+      "topic": "Playbooks",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. The file `people.yml` has a list of people. Ansible logs in to the servers as `admin`, who may use `sudo` there.\n\nWrite the playbook `team.yml`, which reads this file and brings `web1` in line with it:\n\n- Each person with `active: true` has a user with a home folder. The shell is the value `shell`, or `/bin/bash` if there is none\n- These users are in exactly the groups of the list, and in their own main group. They leave all other groups. Groups that are missing on the server are created\n- Each person with `active: false` has no user and no home folder on the server\n\nThe playbook must also work with any other list in the same format. A second run changes nothing.",
+      "concepts": [
+        "ansible",
+        "loops",
+        "filters",
+        "users"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The people of the list are right",
+          "verificationScriptFile": "q8_s1_people.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Other lists work too",
+          "verificationScriptFile": "q8_s2_other_list.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Turn a playbook into a role",
+      "category": "Ansible",
+      "difficulty": "Hard",
+      "topic": "Roles and recovery",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. The playbook `site.yml` sets up a website on `web1`. Ansible logs in to the servers as `admin`, who may use `sudo` there.\n\nOther teams want to use it, so turn it into the role `website` in `roles/website`. `site.yml` then only uses this role, with the same values as before. The result on the server stays the same.\n\nThe role has these inputs:\n\n| Variable | Rule |\n|---|---|\n| `website_name` | text, must be given |\n| `website_port` | whole number from 1024 to 65535, default `8080` |\n| `website_env` | `dev` or `prod`, default `prod` |\n\nIf an input is missing or wrong, the run fails **before** anything is changed on the server, and the error message names the variable.",
+      "concepts": [
+        "ansible",
+        "roles",
+        "argument_specs",
+        "assert"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "site.yml uses the role",
+          "verificationScriptFile": "q9_s1_role.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The defaults work and can be changed",
+          "verificationScriptFile": "q9_s2_defaults.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Wrong inputs are refused",
+          "verificationScriptFile": "q9_s3_inputs.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Go back after a failed update",
+      "category": "Ansible",
+      "difficulty": "Hard",
+      "topic": "Roles and recovery",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. `ansible-playbook deploy.yml -e version=2.1` installs a version of the shop on `web1`. Ansible logs in to the servers as `admin`, who may use `sudo` there.\n\nThe versions are in `/srv/shop/releases`, and the link `/srv/shop/current` shows which one is used. After the change, the playbook asks the shop if it works. But if it does not, the broken version stays. The versions `2.0` and `3.0` are broken, so you can test with them.\n\nChange `deploy.yml`:\n\n- If the new version does not work, the version that was used **before this run** is used again, whichever it was\n- In this case, the run still ends as failed, so that everybody notices it\n- If the new version works, it stays\n- If the version does not exist in `/srv/shop/releases`, the run fails and the shop keeps working",
+      "concepts": [
+        "ansible",
+        "block",
+        "rescue",
+        "rollback"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "After a failure, the version from before is used",
+          "verificationScriptFile": "q10_s1_back.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Good versions stay, and failures are reported",
+          "verificationScriptFile": "q10_s2_result.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Update servers one after the other",
+      "category": "Ansible",
+      "difficulty": "Hard",
+      "topic": "Roles and recovery",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed, and `ansible.cfg` names the inventory `hosts`. The shop runs on `web1`, `web2` and `web3`. Ansible logs in to the servers as `admin`, who may use `sudo` there.\n\n`ansible-playbook update.yml -e version=2.0` updates all three at the same time, so the shop is gone for a moment. The command `shop-update` ends at once, but the shop only starts again in the background, about one second later. Then `http://localhost/version` on this server shows the new version.\n\nChange `update.yml`:\n\n- The servers are updated one after the other, in the order of the inventory. The next one only starts when the one before shows the new version\n- If a server does not show the new version after about 5 seconds, the run fails, and the servers after it are not touched\n\nTo test the second point, create the file `/etc/shop-broken` on a server: then the shop does not start there any more. Delete the file again when you are done.",
+      "concepts": [
+        "ansible",
+        "serial",
+        "until",
+        "rolling update"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Only one server is down at a time",
+          "verificationScriptFile": "q11_s1_order.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "A failure stops the update",
+          "verificationScriptFile": "q11_s2_stop.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Build an inventory from running containers",
+      "category": "Ansible",
+      "difficulty": "Hard",
+      "topic": "Inventory and variables",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ansible` on this terminal. Ansible is installed. Several Docker containers are running here, and they change often. Nobody wants to write them into an inventory by hand.\n\nCreate `/tmp/exam/ansible/containers.docker.yml`, which `ansible.cfg` already names as the inventory. It uses the plugin `community.docker.docker_containers`, which is installed, and reads the labels of the containers:\n\n- Only containers with the label `managed=yes` are in the inventory\n- The label `role` gives the name of a group. A container with `role=web` is in the group `web`\n- The label `env` gives another group with the prefix `env`. A container with `env=prod` is in the group `env_prod`\n- New containers appear by themselves, also with new values for these labels\n- Ansible can run commands in all of them. Most have no SSH server\n\nLook at the labels with `docker inspect`, at the help with `ansible-doc -t inventory community.docker.docker_containers`, and at the result with `ansible-inventory --graph`.",
+      "concepts": [
+        "ansible",
+        "dynamic inventory",
+        "docker",
+        "labels"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The containers are in the right groups",
+          "verificationScriptFile": "q12_s1_groups.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "New containers appear by themselves",
+          "verificationScriptFile": "q12_s2_new.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Ansible can work in the containers",
+          "verificationScriptFile": "q12_s3_reachable.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    }
+  ]
+}

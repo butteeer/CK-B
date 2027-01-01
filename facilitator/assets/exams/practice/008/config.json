@@ -1,0 +1,10 @@
+{
+  "lab": "practice-008",
+  "workerNodes": 2,
+  "answers": "assets/exams/practice/008/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 72,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90
+}

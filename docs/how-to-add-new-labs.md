@@ -249,7 +249,7 @@ Parameters:
 
 ## Adding a Single Practice Question
 
-You don't need a whole exam to contribute. Add your question to one of these sets: `facilitator/assets/exams/practice/002` for CKA, `003` for CKS, `004` for Linux, `005` for networking, and `001` for everything else:
+You don't need a whole exam to contribute. Add your question to one of these sets: `facilitator/assets/exams/practice/002` for CKA, `003` for CKS, `004` for Linux, `005` for networking, `006` for security, `007` for Ansible, `008` for Terraform, `009` for questions about several areas, and `001` for everything else:
 
 1. Add it to `assessment.json` with its own `title`, `category`, `difficulty` and `topic`
 2. Add `scripts/setup/qN_setup.sh` and the validation scripts
@@ -266,10 +266,11 @@ A practice question must work by itself:
 
 ### Questions with Servers or Networks
 
-Linux and networking questions do not need Kubernetes. These two helpers give them their own machines. Everything is removed before the next question.
+Questions of the sets `004` to `009` do not need Kubernetes. These helpers give them their own machines and tools. Everything is removed before the next question.
 
 - **Servers**: `practice-machines start server01` in a setup script starts a small Ubuntu server. The user logs in with `ssh server01` and can use `sudo` there. Options for `docker run` can follow the name, for example `--network shop --ip 10.71.0.10`. Checks use `docker exec server01 ...`. A server has no `systemctl`
 - **Networks**: In `practice/005`, `. "$(dirname "$0")/network.sh"` loads the functions `machine`, `cable`, `address`, `plug` and `web`, which build a network from network namespaces. Questions 4 and 12 in `practice/005` are good examples. Checks use `ip netns exec <machine> ...`
+- **Ansible and OpenTofu**: `ansible`, `tofu` and `terraform` (the same program as `tofu`) are installed on the terminal. The providers `hashicorp/local`, `hashicorp/random` and `kreuzwerker/docker` are there too, so `tofu init` works without the internet. If a question needs another provider, add it to `jumphost/automation/download.sh`. `practice-machines image` makes the image `practice-server` available for containers that the user creates. The file `project.sh` in `practice/007` and `practice/008` prepares an empty project for a setup, and the one for the checks works in a copy, so that the user's project is never changed
 
 Never change the network, the firewall or the users of the terminal itself. They are not restored before the next question.
 

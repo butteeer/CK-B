@@ -5,7 +5,7 @@
 
 > **Cloned from [sailor-sh/CK-X](https://github.com/sailor-sh/CK-X)** at commit [`fef44a7`](https://github.com/sailor-sh/CK-X/commit/fef44a7f4421c144ad33db7635e18f7196b8f5b0). All credit for the original project goes to its authors.
 >
-> Changes in this copy: questions can be scored one at a time during the exam, questions can be practiced one at a time without an exam, there are 143 additional practice questions, there is a daily challenge, users can have an account with their history, and the premium mock exam bundle is removed.
+> Changes in this copy: questions can be scored one at a time during the exam, questions can be practiced one at a time without an exam, there are 184 additional practice questions, there is a daily challenge, users can have an account with their history, and the premium mock exam bundle is removed.
 
 
 A powerful Kubernetes certification practice environment that provides a realistic exam-like experience for kubernetess exam preparation.
@@ -13,7 +13,7 @@ A powerful Kubernetes certification practice environment that provides a realist
 ## Major Features
 
 - **Realistic exam environment** with web-based interface and remote desktop support
-- **Practice by question**: more than 240 questions for CKA, CKAD, CKS, Docker, Helm, Linux and networking. Pick one, solve it without a timer, check it, and see the solution
+- **Practice by question**: more than 280 questions for CKA, CKAD, CKS, Docker, Helm, Linux, networking, security, Ansible and Terraform. Pick one, solve it without a timer, check it, and see the solution
 - **Daily challenge**: one question a day, the same for everybody, with a calendar of past challenges and a streak. A new one starts at 00:00 UTC
 - **Accounts and history** (optional): sign up to save what you solve, and see your activity calendar, streaks, progress by topic and exam scores. The History page finds anything you did before, by word, subject, topic, result or date. Without an account, your browser remembers what you did, and you can add it when you sign up or log in
 - Comprehensive practice labs for **CKAD, CKA, CKS**, and other Kubernetes certifications

@@ -1,0 +1,178 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Repair a website with several faults",
+      "category": "Mixed",
+      "difficulty": "Hard",
+      "topic": "Several areas",
+      "machineHostname": "ckad9999",
+      "question": "The website `www.shop.example` only shows an error. These parts belong to it:\n\n| Part | Where | Task |\n|---|---|---|\n| `proxy` | `ssh proxy` | nginx, takes the requests and sends them to the application |\n| `app` | `ssh app` | the application on port `8080`, with its own firewall |\n| Name server | this terminal | knows the addresses of the names, from the file `/tmp/exam/dns/hosts`. After a change, run `pkill -HUP dnsmasq` |\n| `old-app` | `ssh old-app` | the server from before. It is not needed any more |\n\nTest the website on this terminal with `curl -H 'Host: www.shop.example' http://ADDRESS`. The address of `proxy` is in `/tmp/exam/dns/hosts`, and `docker inspect app` shows the address of `app`.\n\nThe application was moved from `old-app` to `app` yesterday, and not everything was changed. There is more than one fault. Find and repair all of them:\n\n- The website shows `Welcome to the shop`\n- The proxy still uses the name `app.shop.example`, not an address. The name comes from the name server\n- The firewall of `app` still refuses everything that it does not need. Only the proxy may reach port `8080`",
+      "concepts": [
+        "dns",
+        "firewall",
+        "nginx",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The website works",
+          "verificationScriptFile": "q1_s1_website.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Names and ports are right",
+          "verificationScriptFile": "q1_s2_names.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Only the proxy reaches the application",
+          "verificationScriptFile": "q1_s3_firewall.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Secure SSH on three servers without locking yourself out",
+      "category": "Mixed",
+      "difficulty": "Hard",
+      "topic": "Several areas",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/ssh` on this terminal. Ansible is installed, and the inventory `hosts` has the servers `web1`, `web2` and `web3`. Ansible logs in to them as `admin`, with SSH. If you make a mistake, nobody can log in any more.\n\nWrite the playbook `ssh.yml`, which sets these rules on all servers:\n\n- `root` cannot log in, and nobody can log in with a password or with keyboard questions\n- At most `3` attempts per connection (`MaxAuthTries`)\n- Only members of the group `ssh-users` can log in. `admin` is a member. `maria` has an account and a key, but is not a member\n\nThe running SSH servers must use the rules. Somebody has changed `web3` by hand before, so look at what is really used there, with `sudo sshd -T`. A second run of the playbook changes nothing.\n\nThere is no systemd on the servers, but the module `ansible.builtin.service` works for `ssh`. If you have locked yourself out, `docker exec -it web1 bash` still gets you in. In real life, there would be no such way.",
+      "concepts": [
+        "ssh",
+        "ansible",
+        "handlers"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "All servers are secure, and admin can still log in",
+          "verificationScriptFile": "q2_s1_secure.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        },
+        {
+          "id": "2",
+          "description": "The playbook works on a server in the old state",
+          "verificationScriptFile": "q2_s2_playbook.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Create servers with Terraform, and set them up with Ansible",
+      "category": "Mixed",
+      "difficulty": "Hard",
+      "topic": "Several areas",
+      "machineHostname": "ckad9999",
+      "question": "Work in the folder `/tmp/exam/cloud` on this terminal. OpenTofu (`tofu` or `terraform`) and Ansible are installed, and work without the internet. Docker containers take the place of virtual machines.\n\n1. Extend `main.tf`: it creates as many containers as the variable `servers` says, from the image `practice-server`. Their names are `shop-1`, `shop-2` and so on. Set `init = true`, and do not set a command\n2. Write the playbook `site.yml`. On each of these servers, nginx runs and shows a page with the text `Hello from shop-1`, with the name of the server\n3. Ansible must find the servers by itself. Use an inventory that OpenTofu writes, or one that reads the running containers. Set it in `ansible.cfg`, so that `ansible-playbook site.yml` works without more options\n\nRun both with the default of two servers. If somebody uses `tofu apply -var servers=3` and then runs the playbook, the third server works too, without a change in the code. The same is true for going back to two. If nothing has changed, both tools change nothing.\n\nThe containers have no SSH key of yours. Ansible can use the connection `community.docker.docker` instead of SSH.",
+      "concepts": [
+        "terraform",
+        "ansible",
+        "docker",
+        "inventory"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Two servers are running with their pages",
+          "verificationScriptFile": "q3_s1_servers.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "A second run changes nothing",
+          "verificationScriptFile": "q3_s2_again.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "More or fewer servers work too",
+          "verificationScriptFile": "q3_s3_more.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Clean a server after an attack",
+      "category": "Mixed",
+      "difficulty": "Hard",
+      "topic": "Several areas",
+      "machineHostname": "ckad9999",
+      "question": "Somebody has broken into `server01` (`ssh server01`, with `sudo`). The file `/home/admin/approved.txt` lists what belongs on this server. Everything in these places that is not on the list comes from the attacker. All of this is harmless here: the program of the attacker only sleeps.\n\n**First save the evidence**, in the folder `/home/admin/evidence`:\n\n- `program`: a copy of the attacker's program `fontcached`, which is running\n- `sha256.txt`: its SHA-256 checksum\n- `cron.txt`: a copy of the attacker's cron job\n- `key.txt`: the line with the attacker's key from `/home/admin/.ssh/authorized_keys`\n\n**Then remove** the programs, files, cron job, user and key of the attacker. Nothing may come back by itself.\n\nEverything that is on the list stays, and the programs on the list keep running. Do not restart the server.",
+      "concepts": [
+        "forensics",
+        "processes",
+        "cron",
+        "ssh"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The evidence is saved",
+          "verificationScriptFile": "q4_s1_evidence.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Nothing of the attacker is left",
+          "verificationScriptFile": "q4_s2_clean.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "3",
+          "description": "Everything else still works",
+          "verificationScriptFile": "q4_s3_rest.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Replace an expired certificate without stopping the website",
+      "category": "Mixed",
+      "difficulty": "Hard",
+      "topic": "Several areas",
+      "machineHostname": "ckad9999",
+      "question": "The website `https://shop.example` runs with nginx on `server01` (`ssh server01`, with `sudo`). Its certificate has expired, so all visitors see a warning. The name only works on the server itself.\n\nThe folder `/home/admin/new` has the new certificate `shop.crt`, the certificates `intermediate.crt` and `root.crt` of the authority, and three private keys. Nobody remembers which of the keys belongs to the new certificate.\n\n- After the change, `curl --cacert /home/admin/new/root.crt https://shop.example` works on the server. Visitors only know the root certificate, so the website must send everything else they need\n- nginx must not be stopped or restarted, because customers are downloading large files\n- The private key that nginx uses belongs to `root`, and nobody else can read it",
+      "concepts": [
+        "tls",
+        "certificates",
+        "nginx"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Visitors trust the website",
+          "verificationScriptFile": "q5_s1_trusted.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        },
+        {
+          "id": "2",
+          "description": "nginx kept running and the key is protected",
+          "verificationScriptFile": "q5_s2_running.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    }
+  ]
+}

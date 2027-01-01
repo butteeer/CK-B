@@ -6,6 +6,7 @@
 window.ckbMarkdown = function(markdown) {
     const fragment = document.createDocumentFragment();
     let list = null;
+    let rows = null;
     
     function appendInline(parent, text) {
         text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/).forEach(part => {
@@ -43,11 +44,32 @@ window.ckbMarkdown = function(markdown) {
         appendBlock(list, 'li', text);
     }
     
+    // One line of a table: "| a | b |". The line under the headings only has dashes.
+    function appendRow(text) {
+        const cells = text.slice(1, -1).split('|').map(cell => cell.trim());
+        if (rows && cells.every(cell => /^:?-+:?$/.test(cell))) return;
+        const isHead = !rows;
+        if (isHead) {
+            const box = document.createElement('div');
+            box.className = 'text-table';
+            const table = document.createElement('table');
+            rows = document.createElement('tbody');
+            const head = document.createElement('thead');
+            head.append(document.createElement('tr'));
+            table.append(head, rows);
+            box.append(table);
+            fragment.append(box);
+        }
+        const row = isHead ? rows.previousSibling.firstChild : document.createElement('tr');
+        cells.forEach(cell => appendBlock(row, isHead ? 'th' : 'td', cell));
+        if (!isHead) rows.append(row);
+    }
+    
     // Of every four parts, the second is the space before a ``` fence, the third its language and the fourth its inside
     markdown.replace(/\r/g, '').split(/^([ \t]*)```(.*)\n([\s\S]*?)^[ \t]*```[ \t]*$/m).forEach((part, index, parts) => {
         if (index % 4 === 1 || index % 4 === 2) return;
         if (index % 4 === 3) {
-            list = null;
+            list = rows = null;
             const pre = document.createElement('pre');
             const code = document.createElement('code');
             const language = parts[index - 1].trim();
@@ -62,6 +84,12 @@ window.ckbMarkdown = function(markdown) {
         }
         part.split('\n').forEach(line => {
             const text = line.trim();
+            if (/^\|.*\|$/.test(text)) {
+                list = null;
+                appendRow(text);
+                return;
+            }
+            rows = null;
             const heading = text.match(/^#{1,6}\s+(.*)$/);
             const item = text.match(/^[-*]\s+(.*)$/);
             const step = text.match(/^(\d+)[.)]\s+(.*)$/);
