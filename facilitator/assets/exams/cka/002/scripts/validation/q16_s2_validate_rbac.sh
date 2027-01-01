@@ -13,21 +13,24 @@ fi
 
 RULES=$(kubectl get role $ROLES -n cluster-admin -o json | jq -c '[(.items // [.])[].rules[]?]')
 
+# A rule only works with the right API group: "" for the core group, "apps" for Deployments
 check_rule() {
-    local resource=$1 verb
-    shift
+    local group=$1 resource=$2 verb
+    shift 2
     for verb in "$@"; do
-        if ! jq -e --arg resource "$resource" --arg verb "$verb" 'any(.[];
-            ((.resources // []) | index($resource) or index("*")) and (.verbs | index($verb) or index("*")))' <<< "$RULES" > /dev/null; then
-            echo "Missing permission: $verb $resource"
+        if ! jq -e --arg group "$group" --arg resource "$resource" --arg verb "$verb" 'any(.[];
+            ((.apiGroups // []) | index($group) or index("*"))
+            and ((.resources // []) | index($resource) or index("*"))
+            and (.verbs | index($verb) or index("*")))' <<< "$RULES" > /dev/null; then
+            echo "Missing permission: $verb $resource in the API group \"$group\""
             exit 1
         fi
     done
 }
 
-check_rule pods list get watch
-check_rule deployments list get watch update
-check_rule configmaps create delete
+check_rule "" pods list get watch
+check_rule apps deployments list get watch update
+check_rule "" configmaps create delete
 
 echo "RBAC validation successful"
 exit 0
