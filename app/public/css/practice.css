@@ -86,7 +86,8 @@
     .daily-panel { grid-column: 2; }
     .practice-questions { grid-column: 1; grid-row: 1; min-width: 0; }
 }
-@media (min-width: 1000px) and (min-height: 700px) {
+/* Only where the whole panel fits. On lower screens it scrolls with the page, or it would need its own scrollbar. */
+@media (min-width: 1000px) and (min-height: 820px) {
     .daily-panel { position: sticky; top: 82px; max-height: calc(100vh - 102px); overflow-y: auto; }
 }
 @media (min-width: 720px) and (min-height: 560px) {
