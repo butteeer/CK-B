@@ -134,6 +134,7 @@ COPY scripts/prepare-question-env.sh /usr/local/bin/prepare-question-env
 COPY scripts/cleanup-exam-env.sh /usr/local/bin/cleanup-exam-env
 COPY scripts/reset-machine.sh /usr/local/bin/reset-machine
 COPY scripts/practice-machines.sh /usr/local/bin/practice-machines
+COPY scripts/virtual-machines.sh /usr/local/bin/virtual-machines
 COPY scripts/start.sh /usr/local/bin/start-jumphost
 
 # Make scripts executable
@@ -142,6 +143,7 @@ RUN chmod +x /usr/local/bin/prepare-question-env
 RUN chmod +x /usr/local/bin/cleanup-exam-env
 RUN chmod +x /usr/local/bin/reset-machine
 RUN chmod +x /usr/local/bin/practice-machines
+RUN chmod +x /usr/local/bin/virtual-machines
 RUN chmod +x /usr/local/bin/start-jumphost
 
 RUN mkdir -p /tmp/exam-env

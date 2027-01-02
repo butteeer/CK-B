@@ -22,6 +22,9 @@ const TOPICS = [
   ['Workloads', /.*/]
 ];
 
+// Of the virtual machines: a cluster, an older cluster to upgrade, and nodes without a cluster
+const MACHINE_STATES = ['ready', 'upgrade', 'empty'];
+
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const inApp = (...parts) => path.join(process.cwd(), ...parts);
 
@@ -90,6 +93,8 @@ function readLabQuestions(lab) {
         lab,
         questionId: String(question.id),
         solution: answer?.body || '',
+        // The state in which the virtual machines start. It goes to a shell command later.
+        machines: question.needs === 'vm' ? MACHINE_STATES.find(state => state === question.start) || 'ready' : undefined,
         summary: {
           id: `${lab.id}-${question.id}`,
           title,
@@ -99,6 +104,7 @@ function readLabQuestions(lab) {
           category: question.category || lab.category,
           difficulty: question.difficulty || lab.difficulty || 'Medium',
           source: question.source, // { name, url, license } when it is based on someone else's work
+          needs: question.needs === 'vm' ? 'vm' : undefined, // Real nodes, see vmService.js
           points: (question.verification || []).reduce((sum, step) => sum + parseInt(step.weightage, 10), 0)
         }
       };
@@ -147,7 +153,7 @@ function listQuestionIds() {
 /**
  * Find one question
  * @param {string} id - ID from listQuestions, like "ckad-001-5"
- * @returns {Object|undefined} { lab, questionId, solution, summary }
+ * @returns {Object|undefined} { lab, questionId, solution, machines, summary }
  */
 function findQuestion(id) {
   if (typeof id !== 'string') return undefined;

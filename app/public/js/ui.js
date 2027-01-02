@@ -166,12 +166,19 @@ window.ckbUi = (function() {
         cluster: { label: 'Start the Kubernetes cluster', usual: 20 },
         connect: { label: 'Connect to the cluster', usual: 4 },
         clean: { label: 'Clean up the cluster', usual: 8 },
+        prepare: { label: 'Make the virtual machines', usual: 420 },
+        machines: { label: 'Start the virtual machines', usual: 10 },
         question: { label: 'Prepare the question', usual: 4 },
+        nodeQuestion: { label: 'Prepare the question', usual: 45 }, // Kubernetes needs its time to notice a broken node
         questions: { label: 'Prepare the questions', usual: 60 }
     };
     
-    // Only practice cleans the cluster, an exam has more than one question
-    const findStep = ({ steps }, { name }) => SETUP_STEPS[name === 'question' && !steps.some(step => step.name === 'clean') ? 'questions' : name];
+    function findStep({ steps }, { name }) {
+        const has = other => steps.some(step => step.name === other);
+        if (name !== 'question' || has('clean')) return SETUP_STEPS[name];
+        // Only practice cleans the cluster, an exam has more than one question
+        return SETUP_STEPS[has('machines') ? 'nodeQuestion' : 'questions'];
+    }
     const setupLabel = setup => findStep(setup, setup.steps[setup.current]).label;
     
     /** Show the steps of a setup in a list. The setup comes with the status of the session. */

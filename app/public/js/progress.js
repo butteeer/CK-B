@@ -147,7 +147,7 @@ window.ckbProgress = (function() {
             const index = questions.findIndex(question => question.id === currentId);
             const current = questions[index];
             const rest = [...questions.slice(index + 1), ...questions.slice(0, Math.max(index, 0))]
-                .filter(question => !solved.has(question.id));
+                .filter(question => !solved.has(question.id) && !question.isLocked);
             const isSame = (question, ...names) => names.every(name => question[name] === current?.[name]);
             return rest.find(question => isSame(question, 'category', 'topic'))
                 || rest.find(question => isSame(question, 'category'))

@@ -5,10 +5,12 @@
 # Prepares the running cluster for practicing a single question. Everything left
 # over from an earlier question is removed first.
 #
-# Usage: prepare-question-env <exam id> <question id>
+# Usage: prepare-question-env <exam id> <question id> [state of the virtual machines]
+#   With a state, the question gets virtual machines instead of the running cluster.
 
 EXAM_ID=$1
 QUESTION_ID=$2
+MACHINES=$3
 # The facilitator reads the steps from the original output, everything else goes to the log.
 # Programs that keep running must not inherit it (3>&-), or this command never ends for the facilitator.
 exec 3>&1 >> /proc/1/fd/1 2>&1
@@ -29,6 +31,46 @@ fail() {
 }
 
 [[ "$QUESTION_ID" =~ ^[0-9]+$ ]] || fail "Question ID must be a number"
+
+clean_this_machine() {
+  # Programs that a question has started on this machine
+  pkill -x etcd
+  practice-machines remove
+
+  # Files, Docker objects and Helm repositories on this machine
+  find /tmp -mindepth 1 -maxdepth 1 ! -name '.*' ! -name exam-env ! -name 'ssh-*' -exec rm -rf {} +
+  rm -rf /home/candidate/.config/helm /home/candidate/.cache/helm
+  if docker info > /dev/null 2>&1; then
+    docker ps -aq | xargs -r docker rm -f
+    docker system prune -af --volumes
+  fi
+}
+
+run_setup() {
+  step question
+  log "Preparing question $QUESTION_ID"
+  mkdir -p /tmp/exam-assets
+  curl -sf "facilitator:3000/api/v1/exams/$EXAM_ID/assets" | tar -xz -C /tmp/exam-assets || fail "Assets could not be downloaded"
+  find /tmp/exam-assets -type f -exec chmod +x {} +
+
+  # Question 1 has q1_setup.sh and sometimes also q1_setup_<something>.sh. Not every question needs one.
+  shopt -s nullglob
+  for script in /tmp/exam-assets/scripts/setup/q"${QUESTION_ID}"_setup*.sh; do
+    log "Running $(basename "$script")"
+    # Without its setup, a question could not be solved, or it would give points for nothing
+    "$script" 3>&- || fail "$(basename "$script") failed"
+  done
+
+  log "Question $QUESTION_ID is ready"
+}
+
+if [ -n "$MACHINES" ]; then
+  # They start from a saved state, so there is nothing to clean on them
+  clean_this_machine
+  virtual-machines start "$MACHINES" >&3 || fail "The virtual machines could not be started"
+  run_setup
+  exit 0
+fi
 
 step connect
 for _ in $(seq 60); do
@@ -98,30 +140,6 @@ kubectl get nodes -o json | jq -r '.items[] | .metadata.name as $n
     (.metadata.labels | keys[] | select(contains("/") | not) | "label node \($n) \(.)-"),
     (select(.spec.unschedulable) | "uncordon \($n)")' | while read -r args; do kubectl $args; done
 
-# Programs that a question has started on this machine
-pkill -x etcd
-practice-machines remove
-
-# Files, Docker objects and Helm repositories on this machine
-find /tmp -mindepth 1 -maxdepth 1 ! -name '.*' ! -name exam-env ! -name 'ssh-*' -exec rm -rf {} +
-rm -rf /home/candidate/.config/helm /home/candidate/.cache/helm
-if docker info > /dev/null 2>&1; then
-  docker ps -aq | xargs -r docker rm -f
-  docker system prune -af --volumes
-fi
-
-step question
-log "Preparing question $QUESTION_ID"
-mkdir -p /tmp/exam-assets
-curl -sf "facilitator:3000/api/v1/exams/$EXAM_ID/assets" | tar -xz -C /tmp/exam-assets || fail "Assets could not be downloaded"
-find /tmp/exam-assets -type f -exec chmod +x {} +
-
-# Question 1 has q1_setup.sh and sometimes also q1_setup_<something>.sh. Not every question needs one.
-shopt -s nullglob
-for script in /tmp/exam-assets/scripts/setup/q"${QUESTION_ID}"_setup*.sh; do
-  log "Running $(basename "$script")"
-  "$script" 3>&-
-done
-
-log "Question $QUESTION_ID is ready"
+clean_this_machine
+run_setup
 exit 0

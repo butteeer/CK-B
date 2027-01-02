@@ -12,12 +12,16 @@ const jumphostService = require('./jumphostService');
 const MetricService = require('./metricService');
 const historyService = require('./historyService');
 const questionService = require('./questionService');
+const vmService = require('./vmService');
 
 // Question checks in progress, by exam ID. The promises never reject.
 const runningQuestionChecks = new Map();
 
 // Progress of the evaluations that are running, by exam ID: { done, total } in questions
 const runningEvaluations = new Map();
+
+// Practice sessions that are about to change their question, by exam ID
+const startingChanges = new Set();
 
 // Sessions that are being ended, by exam ID. Holds the promise of the result.
 const runningEnds = new Map();
@@ -28,6 +32,9 @@ const CHECKABLE_STATUSES = ['READY', 'EVALUATION_FAILED'];
 // Some questions need two worker nodes. Practice sessions always have them, so
 // the cluster can be reused for every question.
 const PRACTICE_WORKER_NODES = 2;
+
+// About how long a practice question takes to start, in seconds. The other sessions use the time of their lab.
+const WARM_UP = { sameCluster: 40, machines: 60, newMachines: 400 };
 
 const alreadyExists = currentExamId => ({
   success: false,
@@ -92,7 +99,7 @@ async function createSession(examData, userAgent) {
     
     // Set up the exam environment asynchronously
     // This will happen in the background while the response is sent back to the client
-    setupExamEnvironmentAsync(examId, nodeCount, examData.practice?.questionId);
+    setupExamEnvironmentAsync(examId, nodeCount, examData.practice?.questionId, examData.practice?.machines);
     
     // send metrics to metric server
     MetricService.sendMetrics(examId, {
@@ -129,11 +136,12 @@ async function createSession(examData, userAgent) {
  * @param {string} examId - The exam ID
  * @param {number} nodeCount - Number of nodes to prepare
  * @param {string} [questionId] - Prepare only this question
+ * @param {string} [machines] - State of the virtual machines, when the question needs them
  */
-async function setupExamEnvironmentAsync(examId, nodeCount, questionId) {
+async function setupExamEnvironmentAsync(examId, nodeCount, questionId, machines) {
   try {
     // Call the jumphost service to set up the exam environment
-    const result = await jumphostService.setupExamEnvironment(examId, nodeCount, questionId);
+    const result = await jumphostService.setupExamEnvironment(examId, nodeCount, questionId, machines);
     
     if (!result.success) {
       logger.error(`Failed to set up exam environment for exam ${examId}`, {
@@ -166,8 +174,13 @@ async function setupExamEnvironmentAsync(examId, nodeCount, questionId) {
 }
 
 // The exam data of a practice session. "practice" is what tells it apart from an exam.
-function toPracticeData({ lab, questionId, summary }) {
-  return { ...lab, name: summary.title, practice: { id: summary.id, questionId } };
+async function toPracticeData({ lab, questionId, machines, summary }) {
+  const data = { ...lab, name: summary.title, practice: { id: summary.id, questionId, machines } };
+  if (machines) {
+    const { prepared } = await vmService.getStatus();
+    data.warmUpTimeInSeconds = prepared[machines] ? WARM_UP.machines : WARM_UP.newMachines;
+  }
+  return data;
 }
 
 /**
@@ -176,42 +189,54 @@ function toPracticeData({ lab, questionId, summary }) {
  * @param {string} [userAgent] - Browser of the user
  * @returns {Promise<Object>} Result object with success status and data
  */
-function createPractice(entry, userAgent) {
-  return createSession(toPracticeData(entry), userAgent);
+async function createPractice(entry, userAgent) {
+  const problem = await vmService.findProblem(entry);
+  return problem || createSession(await toPracticeData(entry), userAgent);
 }
 
 /**
  * Move a practice session to another question, or prepare the same one again
  *
- * Keeps the cluster, so this is much faster than starting a new session.
+ * Keeps the cluster, so this is much faster than starting a new session. Only a question
+ * that needs the other kind of cluster gets a new one.
  *
  * @param {string} examId - The ID of the practice session
  * @param {Object} entry - Question from questionService.findQuestion
  * @returns {Promise<Object>} Result object with success status and data
  */
 async function changePracticeQuestion(examId, entry) {
+  const busy = { success: false, error: 'Conflict', message: 'The environment is busy. Please wait a moment and try again.' };
+  // A second request at the same moment would still see the old status
+  if (startingChanges.has(examId)) return busy;
+  startingChanges.add(examId);
   try {
     const examInfo = await redisClient.getExamInfo(examId);
     if (!examInfo?.practice) {
       return { success: false, error: 'Not Found', message: 'Practice session not found' };
     }
 
+    const keepsCluster = Boolean(examInfo.practice.machines) === Boolean(entry.machines);
+    const problem = await vmService.findProblem(entry, !keepsCluster);
+    if (problem) return problem;
+    const data = await toPracticeData(entry);
+    if (keepsCluster && !entry.machines) data.warmUpTimeInSeconds = WARM_UP.sameCluster;
+
     const status = await redisClient.getExamStatus(examId);
-    if (status !== 'READY' || runningQuestionChecks.has(examId)) {
-      return { success: false, error: 'Conflict', message: 'The environment is busy. Please wait a moment and try again.' };
-    }
+    if (status !== 'READY' || runningQuestionChecks.has(examId)) return busy;
 
     await redisClient.persistExamStatus(examId, 'PREPARING');
-    await redisClient.persistExamInfo(examId, { ...toPracticeData(entry), createdAt: examInfo.createdAt, config: examInfo.config });
+    await redisClient.persistExamInfo(examId, { ...data, createdAt: examInfo.createdAt, config: examInfo.config });
 
     // Runs in the background, the client polls the status
-    jumphostService.prepareQuestion(examId, entry.questionId)
+    jumphostService.prepareQuestion(examId, entry.questionId, { machines: entry.machines, nodeCount: keepsCluster ? undefined : PRACTICE_WORKER_NODES })
       .catch(error => logger.error(`Error preparing a question for ${examId}`, { error: error.message }));
 
     return { success: true, data: { id: examId, status: 'PREPARING' } };
   } catch (error) {
     logger.error('Error changing the practice question', { error: error.message });
     return { success: false, error: 'Failed to change the question', message: error.message };
+  } finally {
+    startingChanges.delete(examId);
   }
 }
 

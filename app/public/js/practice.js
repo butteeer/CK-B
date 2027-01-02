@@ -18,12 +18,15 @@
     let solved = window.ckbProgress.solved();
     let session = null;
     let daily = null;
+    let machines = null; // If this computer can run virtual machines, see vmService.js on the server
     let month = ''; // The month in the calendar, like "2026-12"
     let category = '';
     let openTopics = new Set();
     let choice = readChoice(); // What random practice picks from
     let shownQuestion = ''; // ID of the question in its own view
     
+    const environment = window.ckbEnvironment;
+    const needsMachines = question => question.needs === 'vm';
     const linkTo = question => `/practice?question=${encodeURIComponent(question.id)}`;
     const isOpenNow = question => session?.info?.practice?.id === question.id && session.status !== 'PREPARATION_FAILED';
     
@@ -37,12 +40,7 @@
     async function loadQuestions() {
         showNote('Loading questions...');
         try {
-            const [response] = await Promise.all([
-                fetch(`${API}/practice/questions`),
-                window.ckbProgress.ready
-            ]);
-            if (!response.ok) throw new Error(`Status ${response.status}`);
-            questions = await response.json();
+            [questions] = await Promise.all([fetchQuestions(), window.ckbProgress.ready]);
         } catch (error) {
             console.error('Error loading questions:', error);
             showNote('The questions could not be loaded.', 'Try again', loadQuestions);
@@ -51,6 +49,8 @@
         fillFilter('topic', [...new Set(questions.map(question => question.topic))].sort());
         fillFilter('difficulty', LEVELS);
         fillRandom();
+        $('environmentPanel').hidden = !questions.some(needsMachines);
+        if (questions.some(needsMachines)) checkMachines(); // Not awaited, the answer can take some seconds
         readAddress();
         openTopics = new Set(readList().open);
         if (openTopics.size === 0) openMatchingTopics();
@@ -59,6 +59,12 @@
         if (id && !questions.some(question => question.id === id)) {
             tell({ title: 'This question does not exist', text: 'It may have been removed. Here are all the others.' });
         }
+    }
+    
+    async function fetchQuestions() {
+        const response = await fetch(`${API}/practice/questions?environment=${environment.get()}`);
+        if (!response.ok) throw new Error(`Status ${response.status}`);
+        return response.json();
     }
     
     function showNote(message, buttonText, onClick) {
@@ -162,6 +168,64 @@
         history.pushState(null, '', listAddress());
         render();
         window.scrollTo(0, 0);
+    });
+    
+    // --- Containers or virtual machines ---
+    
+    async function checkMachines() {
+        try {
+            const response = await fetch(`${API}/practice/virtual-machines`);
+            if (!response.ok) throw new Error(`Status ${response.status}`);
+            machines = await response.json();
+        } catch (error) {
+            // The server checks it again when a question is started
+            console.error('Error checking the virtual machines:', error);
+            return;
+        }
+        // The choice was made before something changed on this computer
+        if (!canUseMachines() && environment.get() === 'vm') await chooseEnvironment('containers');
+        else render();
+    }
+    
+    // Memory can be freed at any time, so it only matters at the start
+    const canUseMachines = () => !machines || machines.available || machines.reason === 'memory';
+    
+    function renderEnvironment() {
+        const number = questions.filter(needsMachines).length;
+        $('vmCount').textContent = `Needed for ${count(number, 'question')}.`;
+        $('environmentPanel').querySelectorAll('input').forEach(input => {
+            input.checked = input.value === environment.get();
+            input.disabled = input.value === 'vm' && !canUseMachines();
+        });
+        $('vmNote').textContent = describeMachines();
+    }
+    
+    function describeMachines() {
+        if (!canUseMachines()) return `You can't choose virtual machines here. ${machines.message}`;
+        if (!machines || environment.get() !== 'vm') return '';
+        if (!machines.available) return machines.message;
+        return `${machines.prepared.ready
+            ? 'These questions open in about a minute.'
+            : 'The first start downloads Ubuntu and Kubernetes, which takes 5 to 10 minutes. After that, a question opens in about a minute.'} All other questions still run in containers.`;
+    }
+    
+    async function chooseEnvironment(value) {
+        const before = environment.get();
+        environment.set(value);
+        try {
+            questions = await fetchQuestions();
+        } catch (error) {
+            console.error('Error loading questions:', error);
+            environment.set(before);
+            tell({ title: 'CK-B could not be reached', text: 'Please try again in a moment.' });
+        }
+        render();
+    }
+    
+    $('environmentPanel').addEventListener('change', event => chooseEnvironment(event.target.value));
+    $('unlockBtn').addEventListener('click', async () => {
+        await chooseEnvironment('vm');
+        $('questionTitle').focus();
     });
     
     // --- Daily challenge ---
@@ -311,7 +375,7 @@
     
     // The questions that fit the choices, the solved ones as well
     function randomPool({ category, topic, difficulty } = choice) {
-        return questions.filter(question => (!category || question.category === category)
+        return questions.filter(question => !question.isLocked && (!category || question.category === category)
             && (!topic || question.topic === topic)
             && (!difficulty || question.difficulty === difficulty));
     }
@@ -399,7 +463,7 @@
         const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
         const status = $('statusFilter').value;
         return questions.filter(question => {
-            const text = `${question.title} ${question.question} ${question.concepts.join(' ')} ${question.topic} ${categoryName(question)}`.toLowerCase();
+            const text = `${question.title} ${question.question || ''} ${question.concepts.join(' ')} ${question.topic} ${categoryName(question)}`.toLowerCase();
             return (!category || question.category === category)
                 && ['topic', 'difficulty'].every(name => !$(`${name}Filter`).value || question[name] === $(`${name}Filter`).value)
                 && (!status || (status === 'solved') === solved.has(question.id))
@@ -421,11 +485,13 @@
     
     function renderList() {
         const solvedCount = questions.filter(question => solved.has(question.id)).length;
-        $('progressText').textContent = `${solvedCount} of ${questions.length} solved`;
-        $('progressMeter').max = questions.length;
+        const openCount = questions.filter(question => !question.isLocked || solved.has(question.id)).length;
+        $('progressText').textContent = `${solvedCount} of ${openCount} solved`;
+        $('progressMeter').max = openCount;
         $('progressMeter').value = solvedCount;
         $('progressHint').hidden = window.ckbProgress.isSaved() || window.ckbProgress.isUnavailable();
         $('progressNote').hidden = !window.ckbProgress.isUnavailable();
+        renderEnvironment();
         renderCategories();
         renderRandom();
         
@@ -484,7 +550,7 @@
     }
     
     function createRow(question) {
-        const row = el('li', 'question-row');
+        const row = el('li', `question-row${question.isLocked ? ' is-locked' : ''}`);
         const link = el('a', 'question-link', question.title);
         link.href = linkTo(question);
         link.dataset.view = '';
@@ -493,7 +559,8 @@
         const main = el('div', 'question-main');
         main.append(link);
         if (isOpenNow(question)) main.append(el('span', 'open-tag', 'Open now'));
-        row.append(createStatus(question), main, createCategory(question), createLevel(question.difficulty));
+        if (needsMachines(question)) main.append(el('span', 'machine-tag', question.isLocked ? 'Needs virtual machines' : 'Virtual machines'));
+        row.append(question.isLocked && !solved.has(question.id) ? createLock() : createStatus(question), main, createCategory(question), createLevel(question.difficulty));
         return row;
     }
     
@@ -503,6 +570,16 @@
         mark.setAttribute('role', 'img');
         mark.setAttribute('aria-label', isSolved ? 'Solved' : 'Not solved');
         return mark;
+    }
+    
+    function createLock() {
+        const lock = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        lock.setAttribute('class', 'lock');
+        lock.setAttribute('viewBox', '0 0 24 24');
+        lock.setAttribute('role', 'img');
+        lock.setAttribute('aria-label', 'Locked');
+        lock.innerHTML = '<path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
+        return lock;
     }
     
     const shownTopics = () => [...new Set(visibleQuestions().map(question => question.topic))];
@@ -560,10 +637,19 @@
             createLevel(question.difficulty),
             el('span', '', question.topic),
             el('span', '', count(question.points, 'point')),
+            ...(needsMachines(question) ? [el('span', 'machine-tag', 'Virtual machines')] : []),
             ...(daily?.question.id === question.id ? [el('span', 'daily-tag', 'Daily challenge')] : []),
             ...(solved.has(question.id) ? [el('span', 'solved-note', '✓ Solved')] : [])
         );
-        $('questionText').replaceChildren(window.ckbMarkdown(question.question));
+        $('lockedPanel').hidden = !question.isLocked;
+        $('questionPanel').hidden = Boolean(question.isLocked);
+        if (question.isLocked) {
+            $('unlockBtn').hidden = !canUseMachines();
+            $('lockedNote').textContent = canUseMachines()
+                ? 'Choose virtual machines to open it. All questions without this lock still run in containers.'
+                : machines.message;
+        }
+        $('questionText').replaceChildren(window.ckbMarkdown(question.question || ''));
         window.ckbUi.addCopyButtons($('questionText'));
         if (isNew) {
             $('solutionContent').replaceChildren();
@@ -622,8 +708,12 @@
     function describeStart(question) {
         const name = session?.info?.name;
         if (isOpenNow(question)) return session.status === 'READY' ? 'This question is open, with your work in it.' : 'The environment of this question is being set up.';
-        if (session?.info?.practice && session.status === 'READY') return `Your cluster is still running with "${name}". It is cleaned for this question, so your work there is lost. This takes less than a minute.`;
+        if (session?.info?.practice && session.status === 'READY') {
+            const isSameKind = Boolean(session.info.practice.machines) === needsMachines(question);
+            return `Your cluster is still running with "${name}". It is ${isSameKind ? 'cleaned' : 'replaced'} for this question, so your work there is lost.${isSameKind ? ' This takes about a minute.' : ''}`;
+        }
         if (session && session.status !== 'PREPARATION_FAILED') return `"${name}" is still open, and only one environment can run at a time. You decide what happens to it when you start.`;
+        if (needsMachines(question)) return describeMachines();
         return 'The first question takes 3 to 5 minutes to start, because it gets its own cluster. The next ones open in less than a minute.';
     }
     
@@ -639,7 +729,7 @@
         if (!isShown) return;
         if (!$('solutionContent').childElementCount) {
             window.ckbSolution.load($('solutionContent'), async () => {
-                const response = await fetch(`${API}/practice/questions/${encodeURIComponent(question.id)}/solution`);
+                const response = await fetch(`${API}/practice/questions/${encodeURIComponent(question.id)}/solution?environment=${environment.get()}`);
                 if (!response.ok) throw new Error(`Status ${response.status}`);
                 return (await response.json()).solution;
             });

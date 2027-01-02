@@ -9,6 +9,7 @@ This guide provides instructions for deploying the CK-B Simulator on different o
 - 10GB free disk space
 - Internet connection
 - Port 30080 available
+- Only for [virtual machines](#virtual-machines): an Intel or AMD processor with virtualization, 4.4GB of free memory and 20GB of free disk space
 
 ## Installation
 
@@ -66,6 +67,22 @@ docker compose exec facilitator node src/manage-account.js delete <username>
 
 CK-B uses plain HTTP. Before other people sign up over the internet, put it behind a proxy with HTTPS that passes on `X-Forwarded-Proto` and the original `Host`. With another `Host`, CK-B takes its own pages for a different website and refuses them.
 
+## Virtual Machines
+
+Some practice questions are about the machines of a cluster. They need three virtual machines, and stay locked for everybody who practices with containers. You choose between the two at the top of the Practice page. The choice appears as soon as your CK-B contains such questions. Everything else works without virtual machines.
+
+- **Linux**: Virtualization must be turned on in the BIOS. `ls /dev/kvm` shows the file when it is
+- **Windows**: WSL2 must allow nested virtualization. Nobody has tested this with CK-B yet
+- **Mac**: Not possible with an Apple processor
+
+The first start downloads Ubuntu and Kubernetes, and makes the machines. After that, they start from a saved state within seconds. They only run while such a question is open. To get the disk space back, delete the volume `vm-data`:
+
+```bash
+docker compose rm -sf vm-cluster && docker volume rm ck-b_vm-data && docker compose up -d
+```
+
+The name of the volume starts with the name of your project folder.
+
 ## Troubleshooting
 
 ### Common Issues
@@ -92,6 +109,10 @@ CK-B uses plain HTTP. Before other people sign up over the internet, put it behi
    - Look at the reason: `kubectl describe pod <name>`
    - `429 Too Many Requests` means that Docker Hub's download limit is reached. Without an account, it is 100 downloads per hour for your internet connection
    - Wait up to an hour, then start the exam again. Every full exam begins with a new cluster that downloads its images again, so practicing single questions uses far fewer downloads
+
+6. **Virtual Machines Can't Be Chosen or Don't Start**
+   - The Practice page says what is missing
+   - Look at the log: `docker compose logs vm-cluster`
 
 ### Getting Help
 

@@ -6,10 +6,18 @@ const router = express.Router();
 
 /**
  * @route GET /api/v1/practice/questions
- * @desc List all questions that can be practiced on their own
+ * @desc List all questions that can be practiced on their own. Questions that need virtual machines
+ *   are locked without ?environment=vm, here and in the routes below.
  * @access Public
  */
 router.get('/questions', practiceController.listQuestions);
+
+/**
+ * @route GET /api/v1/practice/virtual-machines
+ * @desc Tell if questions that need virtual machines can run on this computer
+ * @access Public
+ */
+router.get('/virtual-machines', practiceController.getVirtualMachines);
 
 /**
  * @route GET /api/v1/practice/questions/:questionId/solution

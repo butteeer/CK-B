@@ -12,6 +12,21 @@
 .progress-note { max-width: 30ch; margin: 8px 0 0; color: var(--ink-soft); font-size: 0.9rem; font-weight: 500; }
 .progress-hint { display: inline-block; margin-top: 8px; font-size: 0.9rem; font-weight: 600; }
 
+/* Containers or virtual machines */
+.environment { min-width: 0; margin: 0 0 20px; padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.environment legend { float: left; width: 100%; margin: 0 0 12px; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+.environment-choices { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.environment label { display: flex; gap: 12px; padding: 14px 16px; border: 2px solid var(--line); border-radius: var(--radius-small); color: var(--ink-soft); font-size: 0.95rem; line-height: 1.45; cursor: pointer; }
+.environment label:hover { border-color: var(--field-line); }
+.environment label:has(:checked) { border-color: var(--primary); background: var(--primary-tint); color: var(--ink); }
+.environment label:has(:disabled) { border-style: dashed; cursor: default; }
+.environment label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.environment input { flex-shrink: 0; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); }
+.environment input:focus-visible { outline: none; }
+.environment strong { display: block; color: var(--ink); font-size: 1.02rem; }
+.environment-note { margin: 12px 0 0; color: var(--ink-soft); font-size: 0.95rem; }
+.environment-note:empty { display: none; }
+
 /* Random practice has its own choices, apart from the filters of the list */
 .random { margin-bottom: 30px; padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .random-head { display: flex; align-items: center; gap: 14px; }
@@ -64,6 +79,10 @@
 .question-link:focus-visible { outline: none; }
 .question-row:has(.question-link:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
 .open-tag { padding: 1px 8px; border-radius: 6px; background: var(--primary-tint); color: var(--primary-strong); font-size: 0.84rem; font-weight: 700; }
+.machine-tag { color: var(--ink-soft); font-size: 0.84rem; font-weight: 600; }
+.question-meta .machine-tag { font-size: inherit; }
+.is-locked .question-link { color: var(--ink-soft); }
+.lock { width: 22px; height: 22px; color: var(--ink-soft); }
 .solved-mark { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid #8794a5; border-radius: 50%; font-size: 0.8rem; font-weight: 700; }
 .solved-mark.is-solved { border-color: var(--good); background: var(--good); color: #fff; }
 
@@ -73,6 +92,8 @@
 .daily-tag { color: var(--primary); }
 .solved-note { color: var(--good); }
 .question-panel { padding: 26px 30px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.question-panel .locked-title { margin: 0 0 10px; font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
+#lockedPanel p { max-width: 62ch; }
 .question-text { max-width: 72ch; overflow-wrap: anywhere; font-size: 1.05rem; line-height: 1.6; }
 .question-text p { margin: 0 0 14px; }
 #questionTitle:focus { outline: none; }
@@ -107,6 +128,8 @@
 }
 @media (max-width: 560px) {
     #categorySwitch { width: 100%; }
+    .environment { padding: 18px 16px; }
+    .environment-choices { grid-template-columns: 1fr; }
     .random { padding: 18px 16px; }
     .field { flex: 1 1 100%; }
     .random .switch { display: flex; }

@@ -22,6 +22,11 @@ const config = {
     port: process.env.REMOTE_DESKTOP_PORT || 5000
   },
 
+  // The virtual machines of questions that need real nodes
+  vmCluster: {
+    url: process.env.VM_CLUSTER_URL || 'http://vm-cluster:8080'
+  },
+
   // The machine behind the terminal of the exam page
   remoteTerminal: {
     host: process.env.REMOTE_TERMINAL_HOST || 'remote-terminal',

@@ -88,6 +88,21 @@
                     </div>
                 </section>
                 <div class="practice-questions">
+                    <!-- Only when there are questions that need virtual machines -->
+                    <fieldset class="environment" id="environmentPanel" hidden>
+                        <legend>Practice on</legend>
+                        <div class="environment-choices">
+                            <label>
+                                <input type="radio" name="environment" value="containers">
+                                <span><strong>Containers</strong> Works on every computer. Questions about the machines of a cluster stay locked.</span>
+                            </label>
+                            <label>
+                                <input type="radio" name="environment" value="vm" aria-describedby="vmNote">
+                                <span><strong>Virtual machines</strong> Three Ubuntu machines with a kubeadm cluster, like in the exam. <span id="vmCount"></span></span>
+                            </label>
+                        </div>
+                        <p class="environment-note" id="vmNote" role="status"></p>
+                    </fieldset>
                     <section class="random" id="randomPanel" aria-labelledby="randomTitle" hidden>
                         <div class="random-head">
                             <svg class="random-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.500c2 0 3.200 1 4.300 2.700l2.400 4.600c1.100 1.700 2.300 2.700 4.300 2.700H21M3 17h3.500c1.600 0 2.700-.6 3.600-1.700M13.900 8.700C14.800 7.600 15.900 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -147,7 +162,13 @@
             <a class="back-link" id="backLink" href="/practice">← All questions</a>
             <h1 id="questionTitle" tabindex="-1"></h1>
             <div class="question-meta" id="questionMeta"></div>
-            <div class="question-panel">
+            <div class="question-panel" id="lockedPanel" hidden>
+                <h2 class="locked-title">This question needs virtual machines</h2>
+                <p>It is about the machines of a cluster, for example their kubelet or etcd. Containers don't have those.</p>
+                <p id="lockedNote"></p>
+                <button type="button" class="btn btn-primary" id="unlockBtn">Use virtual machines</button>
+            </div>
+            <div class="question-panel" id="questionPanel">
                 <div class="question-text" id="questionText"></div>
                 <p class="phone-note" id="phoneNote" hidden><strong>You need a computer to solve this</strong> The terminal and the desktop are too small on a phone. Send the link to your computer, or read the question and its solution here.</p>
                 <div class="question-actions" id="questionActions">
@@ -177,6 +198,7 @@
     </footer>
 
     <script src="/js/ui.js"></script>
+    <script src="/js/environment.js"></script>
     <script src="/js/account.js"></script>
     <script src="/js/share.js"></script>
     <script src="/js/markdown.js"></script>

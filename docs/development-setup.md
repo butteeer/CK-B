@@ -144,7 +144,22 @@ k8s-api-server:
 
 The Kubernetes cluster runs in a KIND container with shared kube-config volume.
 
-### 5. Facilitator Service
+### 5. Virtual Machines
+
+The service `vm-cluster` runs three virtual machines with QEMU, for practice questions that need real nodes. They only run while such a question is open. `vmctl.py` starts, saves and resets them, and the jumphost controls it over HTTP (`jumphost/scripts/virtual-machines.sh`). On a computer without virtualization, the service only reports that.
+
+```bash
+# What it can do here, and what it did last
+docker compose exec vm-cluster curl -s http://localhost:8080/status
+docker compose logs vm-cluster
+
+# Make the machines again at the next start
+docker compose rm -sf vm-cluster && docker volume rm ck-b_vm-data && docker compose up -d vm-cluster
+```
+
+The name of the volume starts with the name of your project folder. A change of the versions or of `guest/` also makes new machines.
+
+### 6. Facilitator Service
 
 ```yaml
 # From compose.yaml

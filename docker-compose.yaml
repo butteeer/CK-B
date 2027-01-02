@@ -177,6 +177,38 @@ services:
       retries: 20
       start_period: 60s
 
+  # Three virtual machines with a kubeadm cluster, for questions that need real nodes. They only run
+  # during such a question. On computers without virtualization, this service only says so.
+  vm-cluster:
+    image: ck-b-vm-cluster:latest
+    restart: unless-stopped
+    build:
+      context: ./vm-cluster
+    hostname: vm-cluster
+    init: true # Cleans up after machines that were turned off
+    expose:
+      - "8080" # Only for the jumphost and the facilitator
+    cap_add:
+      - NET_ADMIN # Network of the virtual machines
+    device_cgroup_rules: # /dev/kvm and /dev/net/tun. With "devices", CK-B could not start on computers without them.
+      - "c 10:232 rwm"
+      - "c 10:200 rwm"
+    sysctls:
+      - net.ipv4.ip_forward=1
+    volumes:
+      - vm-data:/data
+    networks:
+      - ckx-network
+    deploy:
+      resources:
+        limits:
+          memory: 5G
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # Redis Database for Facilitator
   redis:
     image: redis:alpine
@@ -252,5 +284,6 @@ networks:
     internal: true
 
 volumes:
+  vm-data: # Prepared virtual machines, 9 GB after their first use, 15 GB with those for upgrades. They are made again when they are missing.
   kube-config: # Shared volume for Kubernetes configuration
   redis-data: # User accounts, practice history and the running session

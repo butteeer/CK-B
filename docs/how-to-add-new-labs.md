@@ -134,6 +134,7 @@ These fields are optional. They are used on the Practice page, where every quest
 - `category` and `difficulty`: Only needed when they differ from the lab's own
 - `source`: Only if the question is based on someone else's work: `{ "name": "owner/project", "url": "https://...", "license": "MIT" }`. The app shows it with the question
 - `practice`: Set to `false` if the question needs the result of another question. It is then only used in the full exam
+- `needs` and `start`: For questions about the machines of a cluster, see [Questions with Virtual Machines](#questions-with-virtual-machines)
 
 Each verification step includes:
 - `id`: Unique step identifier
@@ -189,6 +190,7 @@ Create verification scripts in the `scripts/validation/` directory to validate s
 1. Check a specific aspect of the solution
 2. Return exit code 0 for success, non-zero for failure
 3. Output useful information for student feedback
+4. Fail when the object doesn't exist. `jq -e` (version 1.6 on the terminal machine) succeeds without any input, so read the object first: `pod=$(kubectl get pod web -o json) || exit 1`
 
 Example verification script (`scripts/validation/q1_s1_validate_deployment.sh`):
 
@@ -261,8 +263,20 @@ A practice question must work by itself:
 - The setup script creates everything the question needs. The cluster is cleaned before each question
 - It scores 0 before anything is solved. Watch out for checks that also pass when an object does not exist
 - It gets the full score after running your solution
+- The setup script ends with exit code 0 when everything is ready, and with another one when something failed. CK-B then doesn't open the question, because it could not be solved or would give points for nothing
 - Files belong in `/tmp/exam/<topic>/`, or in `/opt/practice/` if they cannot be in `/tmp`. Both are removed before the next question, and so are programs that were started from `/opt/practice/`
 - If the setup changes the configuration of CoreDNS, it first saves a copy as the ConfigMap `coredns-original` in `kube-system`. The original is then restored before the next question
+
+### Questions with Virtual Machines
+
+Some tasks need real nodes, for example repairing a kubelet, restoring etcd or upgrading a cluster. Add `"needs": "vm"` to such a question. It gets three virtual machines with Ubuntu 24.04 and a cluster made by kubeadm: the control plane `cp1`, and the nodes `worker1` and `worker2`. People who practice with containers see the question with a lock, and the daily challenge never picks it. Use it only when containers are not enough, because not every computer can run virtual machines. Full exams always run in containers.
+
+- **Start**: `"start"` names the state of the machines. Without it, they have a finished cluster with Kubernetes 1.37. `"upgrade"` is a cluster with 1.36, and the nodes already have the images for the upgrade to 1.37. `"empty"` are three nodes with all programs installed, but without a cluster
+- **Access**: Setup and check scripts run on the terminal, like for other questions. They reach a node with `ssh cp1 sudo ...`. In a loop, use `ssh -n`, or it swallows the rest of the script. `kubectl` uses the cluster of the machines
+- **Faults**: Kubernetes needs up to a minute to notice a broken node. A setup should wait until the fault is visible, and fail when it never is
+- **Reset**: The machines go back to their saved state before every question, so a setup doesn't have to clean anything on them
+
+The versions and the saved states are in `vm-cluster/vmctl.py`, and the programs on the nodes in `vm-cluster/guest/node.sh`.
 
 ### Questions with Servers or Networks
 

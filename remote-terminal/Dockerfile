@@ -11,6 +11,8 @@ RUN adduser -D candidate && echo "candidate:password" | chpasswd
 RUN echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
 RUN echo "StrictHostKeyChecking no" >> /etc/ssh/ssh_config
 RUN echo "UserKnownHostsFile=/dev/null" >> /etc/ssh/ssh_config
+# The virtual machines can only be reached through the terminal machine of the exam
+RUN printf 'Host cp1 worker1 worker2\n  User candidate\n  ProxyCommand ssh -q -W %%h:%%p candidate@ckad9999\n  LogLevel ERROR\n' >> /etc/ssh/ssh_config
 
 # Copy the MOTD file
 COPY motd /etc/motd

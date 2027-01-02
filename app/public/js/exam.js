@@ -325,6 +325,9 @@ $('endExamBtn').addEventListener('click', confirmEnd);
 
 // --- Practice by question ---
 
+// A question that runs on virtual machines stays open when the choice changes in another tab
+const environment = () => (practice.machines ? 'vm' : window.ckbEnvironment.get());
+
 async function openPractice() {
     round = window.ckbRandom.read(practice.id);
     setUpPage();
@@ -338,7 +341,7 @@ async function openPractice() {
     $('questionContent').focus({ focusVisible: false });
     
     try {
-        const [all] = await Promise.all([ExamApi.fetchPracticeQuestions(), window.ckbProgress.ready]);
+        const [all] = await Promise.all([ExamApi.fetchPracticeQuestions(environment()), window.ckbProgress.ready]);
         practiceTitles = new Map(all.map(({ id, title }) => [id, title]));
         nextPractice = window.ckbProgress.next(all, practice.id) || null;
         if (round) findNextRound();
@@ -411,7 +414,7 @@ function lastList() {
 async function openPracticeQuestion(practiceId, itsRound = round) {
     showLoader(PREPARING_TEXT);
     try {
-        await ExamApi.changePracticeQuestion(examId, practice.id, practiceId, setup => showLoader(PREPARING_TEXT, setup));
+        await ExamApi.changePracticeQuestion(examId, practice.id, { practiceId, environment: environment() }, setup => showLoader(PREPARING_TEXT, setup));
         forgetState();
         if (itsRound) window.ckbRandom.save(itsRound);
         leaveWithoutAsking();
@@ -681,7 +684,7 @@ async function showPart(isSolution) {
 }
 
 async function fetchSolution(id) {
-    if (practice) return ExamApi.fetchSolution(practice.id);
+    if (practice) return ExamApi.fetchSolution(practice.id, environment());
     answers = answers || window.ckbSplitAnswers(await ExamApi.fetchAnswers(examId));
     return answers.find(answer => answer.id === id)?.body;
 }

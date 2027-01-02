@@ -1,13 +1,12 @@
 /**
  * The one running session, which is either an exam or a practice question.
- * Used by the home page and the Practice page. Needs ui.js.
+ * Used by the home page and the Practice page. Needs ui.js and environment.js.
  */
 window.ckbSession = (function() {
     const API = '/facilitator/api/v1';
     const RESULT_STATES = ['EVALUATING', 'EVALUATED', 'EVALUATION_FAILED'];
     const PREPARING_STATES = ['CREATED', 'PREPARING'];
     const DEFAULT_WARM_UP = 120; // Seconds
-    const CHANGE_WARM_UP = 40; // Another practice question on the same cluster
     const SETUP_KEY = 'ckb_setup';
     
     const { el, count, formatMinutes, ask, tell, choose, notify, setupLabel, showSetup, setupShare } = window.ckbUi;
@@ -267,7 +266,8 @@ window.ckbSession = (function() {
         const { name, path, body } = options;
         openSetup({ ...options, hint: 'Starting...' });
         try {
-            const { id } = await request(path, { ...body, userAgent: navigator.userAgent });
+            const environment = body.questionId && window.ckbEnvironment.get();
+            const { id } = await request(path, { ...body, environment, userAgent: navigator.userAgent });
             options.onStarted?.();
             const session = { id, status: 'PREPARING', info: { name, practice: body.questionId && { id: body.questionId } } };
             waitUntilReady(session, options); // Not awaited, it takes minutes
@@ -277,7 +277,7 @@ window.ckbSession = (function() {
             $('setupDialog').close();
             await tell({
                 title: 'The environment could not be started',
-                text: error.status === 409
+                text: [403, 503].includes(error.status) ? error.message : error.status === 409
                     ? options.sharesCluster ? error.message : 'Another session was started in the meantime, probably in another tab. You find it at the top of this page.'
                     : error.status === 404
                         ? 'It is not on this server anymore. Load the page again to see what there is now.'
@@ -404,7 +404,8 @@ window.ckbSession = (function() {
                 onChange(failed);
                 const again = await ask({
                     title: 'The environment could not be set up',
-                    text: `Something went wrong while ${name} was prepared${data.setup ? `, at the step "${setupLabel(data.setup)}"` : ''}. This can happen when the computer that runs CK-B is busy or offline.`,
+                    text: data.setup?.problem
+                        || `Something went wrong while ${name} was prepared${data.setup ? `, at the step "${setupLabel(data.setup)}"` : ''}. This can happen when the computer that runs CK-B is busy or offline.`,
                     action: 'Try again',
                     cancel: 'Not now'
                 });
@@ -414,8 +415,7 @@ window.ckbSession = (function() {
             }
             
             const elapsed = Math.max(0, (Date.now() - startedAt) / 1000);
-            const expected = sharesCluster ? CHANGE_WARM_UP : data?.warmUpTimeInSeconds || DEFAULT_WARM_UP;
-            showElapsed(elapsed, expected, Boolean(data), sharesCluster);
+            showElapsed(elapsed, data, sharesCluster);
             // The last steps stay while the server can't be reached
             if (data?.setup) {
                 showSetup($('setupSteps'), data.setup);
@@ -427,16 +427,25 @@ window.ckbSession = (function() {
         }
     }
     
-    function showElapsed(elapsed, expected, isReached, sharesCluster) {
+    /** What happens right now, in a sentence */
+    function describeSetup(setup, sharesCluster) {
+        const has = name => setup?.steps.some(step => step.name === name);
+        if (has('prepare')) return 'Ubuntu and Kubernetes are downloaded, and three virtual machines are made from them. This only happens the first time.';
+        if (has('machines')) return 'Three virtual machines are being started for you.';
+        return sharesCluster && !has('cluster') ? 'Your cluster is prepared for this question.' : 'A cluster is being started for you.';
+    }
+    
+    function showElapsed(elapsed, data, sharesCluster) {
+        const expected = data?.warmUpTimeInSeconds || DEFAULT_WARM_UP;
         const usual = expected < 60 ? 'less than a minute' : `about ${count(Math.ceil(expected / 60), 'minute')}`;
         const isLate = elapsed > expected * 1.3;
         $('setupTime').textContent = `${formatElapsed(elapsed)}, usually ${usual}`;
         $('sessionNote').textContent = formatElapsed(elapsed);
-        const hint = !isReached
+        const hint = !data
             ? 'CK-B can\'t be reached. Trying again...'
             : isLate
                 ? 'This takes longer than usual, but it is still running. The first start on a computer also downloads Kubernetes.'
-                : `${sharesCluster ? 'Your cluster is prepared for this question.' : 'A cluster is being started for you.'} It opens by itself when it is ready. You can also keep browsing, and open it from the top of the page later.`;
+                : `${describeSetup(data.setup, sharesCluster)} It opens by itself when it is ready. You can also keep browsing, and open it from the top of the page later.`;
         // Only when it changes, because screen readers read it every time
         if ($('setupHint').textContent !== hint) $('setupHint').textContent = hint;
     }

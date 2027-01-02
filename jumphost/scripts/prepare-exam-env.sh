@@ -18,6 +18,8 @@ NUMBER_OF_NODES=${1:-1}
 EXAM_ID=${2:-""}
 # Only set when practicing a single question
 QUESTION_ID=${3:-""}
+# Only set when this question needs virtual machines: the state in which they start
+MACHINES=${4:-""}
 
 echo "Exam ID: $EXAM_ID"
 echo "Number of nodes: $NUMBER_OF_NODES"
@@ -49,6 +51,13 @@ fi
 
 # The cleanup of the session before this one can have failed
 reset-machine
+
+# Only one cluster runs at a time. The one before can be of the other kind.
+if [ -n "$MACHINES" ]; then
+  ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server "env-cleanup $CLUSTER_NAME"
+  exec prepare-question-env "$EXAM_ID" "$QUESTION_ID" "$MACHINES" >&3 3>&-
+fi
+virtual-machines stop
 
 # Setup kind cluster
 step cluster
@@ -91,7 +100,11 @@ echo "API server is ready"
 scripts=(/tmp/exam-assets/scripts/setup/q*_setup*.sh)
 for i in "${!scripts[@]}"; do
   step question "$i" "${#scripts[@]}"
-  "${scripts[$i]}" 3>&-
+  # Without its setup, a question could not be solved, or it would give points for nothing
+  if ! "${scripts[$i]}" 3>&-; then
+    log "ERROR: $(basename "${scripts[$i]}") failed"
+    exit 1
+  fi
 done
 
 log "Exam environment preparation completed successfully"

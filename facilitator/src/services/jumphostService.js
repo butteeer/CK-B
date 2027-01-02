@@ -13,10 +13,12 @@ const redisClient = require('../utils/redisClient');
 const logger = require('../utils/logger');
 const remoteDesktopService = require('./remoteDesktopService');
 const MetricService = require('./metricService');
+const vmService = require('./vmService');
 const config = require('../config');
 
 // The setups that are running or have failed, by exam ID. The scripts name the step
-// they start with a line like "STEP cluster" or "STEP question 3 20".
+// they start with a line like "STEP cluster" or "STEP question 3 20". A line like
+// "PROBLEM There is not enough memory." says what the user can do about a failure.
 const setups = new Map();
 
 function startStep(setup, name, done, total) {
@@ -41,6 +43,7 @@ function followSetup(examId, names) {
     const lines = (rest + output).split('\n');
     rest = lines.pop(); // Not complete yet
     lines.forEach(line => {
+      if (line.startsWith('PROBLEM ')) setup.problem = line.slice('PROBLEM '.length);
       const [, name, done, total] = line.match(/^STEP (\w+)(?: (\d+) (\d+))?$/) || [];
       if (name) startStep(setup, name, done && Number(done), total && Number(total));
     });
@@ -50,13 +53,13 @@ function followSetup(examId, names) {
 /**
  * Get how far the setup of an environment is
  * @param {string} examId - The exam ID
- * @returns {Object|undefined} { steps: [{ name, seconds }], current, done, total }. "current" is the
+ * @returns {Object|undefined} { steps: [{ name, seconds }], current, done, total, problem }. "current" is the
  *   index of the running step, or of the one that failed. "done" and "total" count the parts of it.
  */
 function getSetup(examId) {
   const setup = setups.get(examId);
   if (!setup) return undefined;
-  const { steps, current, done, total } = setup;
+  const { steps, current, done, total, problem } = setup;
   return {
     steps: steps.map(({ name, startedAt }, index) => {
       if (!startedAt) return { name };
@@ -65,8 +68,17 @@ function getSetup(examId) {
     }),
     current,
     done,
-    total
+    total,
+    problem
   };
+}
+
+/** The steps of starting a cluster and preparing it, in their order */
+async function listSteps(questionId, machines) {
+  if (!machines) return ['cluster', 'connect', ...(questionId ? ['clean'] : []), 'question'];
+  // The first start of the virtual machines also makes them
+  const { prepared } = await vmService.getStatus();
+  return [...(prepared[machines] ? [] : ['prepare']), 'machines', 'question'];
 }
 
 /**
@@ -79,10 +91,11 @@ function getSetup(examId) {
  * @param {string} examId - The ID of the exam to prepare
  * @param {number} nodeCount - The number of nodes to prepare (default: 1)
  * @param {string} questionId - Prepare only this question, for practice (default: all)
+ * @param {string} machines - State of the virtual machines, when the question needs them
  * @returns {Promise<Object>} Result object with success status and data
  */
-async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
-  const readSteps = followSetup(examId, ['desktop', 'cluster', 'connect', ...(questionId ? ['clean'] : []), 'question']);
+async function setupExamEnvironment(examId, nodeCount = 1, questionId = '', machines = '') {
+  const readSteps = followSetup(examId, ['desktop', ...await listSteps(questionId, machines)]);
   try {
     // Update exam status to PREPARING
     await redisClient.persistExamStatus(examId, 'PREPARING');
@@ -97,7 +110,7 @@ async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
     }
 
     // Execute the prepare-exam-env command on the jumphost
-    const command = `prepare-exam-env ${nodeCount} ${examId} ${questionId}`.trim();
+    const command = `prepare-exam-env ${nodeCount} ${examId} ${questionId} ${machines}`.trim();
     
     logger.info(`Executing command on jumphost: ${command}`);
     const result = await sshService.executeCommand(command, undefined, readSteps);
@@ -162,19 +175,25 @@ async function setupExamEnvironment(examId, nodeCount = 1, questionId = '') {
 }
 
 /**
- * Prepare a question on the cluster of a running practice session
+ * Prepare a question in a running practice session
  *
  * Removes everything left over from the question before it. Updates the exam
  * status, so the caller can follow the progress there.
  *
  * @param {string} examId - The ID of the practice session
  * @param {string} questionId - The question to prepare
+ * @param {Object} [options]
+ * @param {string} [options.machines] - State of the virtual machines, when the question needs them
+ * @param {number} [options.nodeCount] - Replace the cluster with one of the other kind. Without it, the
+ *   question before had the same kind, and the cluster stays.
  */
-async function prepareQuestion(examId, questionId) {
-  const readSteps = followSetup(examId, ['connect', 'clean', 'question']);
+async function prepareQuestion(examId, questionId, { machines = '', nodeCount } = {}) {
+  const steps = await listSteps(questionId, machines);
+  const readSteps = followSetup(examId, nodeCount ? steps : steps.filter(step => step !== 'cluster'));
+  const command = nodeCount ? `prepare-exam-env ${nodeCount} ${examId} ${questionId} ${machines}` : `prepare-question-env ${examId} ${questionId} ${machines}`;
   let status = 'PREPARATION_FAILED';
   try {
-    const result = await sshService.executeCommand(`prepare-question-env ${examId} ${questionId}`, undefined, readSteps);
+    const result = await sshService.executeCommand(command.trim(), undefined, readSteps);
     if (result.exitCode === 0) {
       status = 'READY';
     } else {

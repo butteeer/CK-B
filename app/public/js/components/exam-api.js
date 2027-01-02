@@ -31,7 +31,8 @@ const fetchExamData = examId => request(`/exams/${examId}/questions`);
 const fetchCurrentExamInfo = () => request('/exams/current');
 const fetchExamResult = async examId => (await request(`/exams/${examId}/result`)).data;
 const evaluateExam = examId => request(`/exams/${examId}/evaluate`, {});
-const fetchPracticeQuestions = () => request('/practice/questions');
+// The environment is "vm" or "containers", see environment.js
+const fetchPracticeQuestions = environment => request(`/practice/questions?environment=${environment}`);
 
 // Function to delete a session. One that is already gone is fine too.
 async function terminateSession(examId) {
@@ -65,7 +66,9 @@ async function evaluateQuestion(examId, questionId, practiceId) {
 }
 
 // Function to get the solution of a practice question as Markdown
-const fetchSolution = async practiceId => (await request(`/practice/questions/${encodeURIComponent(practiceId)}/solution`)).solution;
+const fetchSolution = async (practiceId, environment) => (
+    (await request(`/practice/questions/${encodeURIComponent(practiceId)}/solution?environment=${environment}`)).solution
+);
 
 // Function to get the solutions of all questions of an exam as one Markdown text
 async function fetchAnswers(examId) {
@@ -76,10 +79,10 @@ async function fetchAnswers(examId) {
 
 // Function to prepare another practice question on the same cluster, in the place of
 // the open one. Resolves when the environment is ready.
-async function changePracticeQuestion(examId, openId, practiceId, onProgress) {
+async function changePracticeQuestion(examId, openId, { practiceId, environment }, onProgress) {
     try {
         await requirePractice(examId, openId);
-        await request(`/practice/${examId}/question`, { questionId: practiceId });
+        await request(`/practice/${examId}/question`, { questionId: practiceId, environment });
     } catch (error) {
         if (!error.isExplained) error.message = 'The question could not be prepared. Please try again.';
         throw error;
@@ -91,7 +94,7 @@ async function changePracticeQuestion(examId, openId, practiceId, onProgress) {
         if (setup) onProgress(setup);
         if (status === 'READY') return;
         if (status === 'PREPARATION_FAILED') {
-            const error = new Error('Something went wrong while the environment was prepared. You can try it again at the top of the next page.');
+            const error = new Error(`${setup?.problem || 'Something went wrong while the environment was prepared.'} You can try it again at the top of the next page.`);
             error.isFinal = true;
             throw error;
         }

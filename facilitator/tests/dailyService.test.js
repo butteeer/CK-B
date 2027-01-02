@@ -335,6 +335,13 @@ describe('getDaily', () => {
     assert.deepEqual((await getDaily({ id: 'user-2', username: 'two' }, noon('2026-12-05'))).completed, []);
   });
 
+  test('never picks a question that needs virtual machines', async () => {
+    questions = createQuestions(6).map((question, index) => (index < 5 ? { ...question, needs: 'vm' } : question));
+    const { question, days } = await loadService().getDaily(null, noon(addDays(FIRST_DAY, 9)));
+    assert.equal(question.id, 'cka-001-6');
+    assert.deepEqual([...new Set(days.map(({ id }) => id))], ['cka-001-6']);
+  });
+
   test('fails when Redis fails, so the caller can answer with an error', async () => {
     redis.error = new Error('Redis is gone');
     await assert.rejects(async () => loadService().getDaily(null, noon('2026-12-03')), /Redis is gone/);

@@ -124,7 +124,8 @@ RUN echo "echo 'Use Ctrl + Shift + C for copying and Ctrl + Shift + V for pastin
 # disable asking for ssh host verification
 RUN mkdir -p /home/candidate/.ssh \
  && echo "StrictHostKeyChecking no" >> /home/candidate/.ssh/config \
- && echo "UserKnownHostsFile /dev/null" >> /home/candidate/.ssh/config
+ && echo "UserKnownHostsFile /dev/null" >> /home/candidate/.ssh/config \
+ && printf 'Host cp1 worker1 worker2\n  User candidate\n  ProxyCommand ssh -q -W %%h:%%p candidate@ckad9999\n  LogLevel ERROR\n' >> /home/candidate/.ssh/config
 
 # launcher wrapper, application entry and desktop shortcut. The packaged
 # codium.desktop is replaced because it starts Electron directly as root; the

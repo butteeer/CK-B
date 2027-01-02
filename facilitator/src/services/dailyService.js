@@ -90,7 +90,8 @@ function getCompleted(checks, days) {
 async function getDaily(user, now = new Date()) {
   const today = toDate(now);
   const dates = listDates(today);
-  const questions = new Map(questionService.listQuestions().map(question => [question.id, question]));
+  // The challenge is the same for everybody, so it must work on every computer
+  const questions = new Map(questionService.listQuestions().filter(({ needs }) => needs !== 'vm').map(question => [question.id, question]));
   if (questions.size === 0) throw new Error('There are no practice questions');
 
   const [questionIds, checks] = await Promise.all([
