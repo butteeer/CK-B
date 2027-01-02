@@ -48,43 +48,42 @@
     </aside>
 
     <main>
-        <section class="hero">
+        <!-- First on the page. Its look depends on data-state, set in index.js -->
+        <section class="daily-band" id="dailyBand" aria-labelledby="dailyTitle">
             <div class="wrap">
-                <div class="hero-copy">
-                    <h1>Practice Kubernetes exams on a real cluster</h1>
-                    <p>Practice one question at a time, or take a full exam. Solve it in a live environment and check your answer right away.</p>
-                    <div class="hero-actions">
-                        <a class="btn btn-primary btn-lg" href="/practice">Practice a question</a>
-                        <a class="btn btn-secondary btn-lg" href="#exams">Browse exams</a>
+                <div class="daily-card" id="dailyCard">
+                    <div class="daily-date" id="dailyDate" aria-hidden="true"><span id="dailyMonth"></span><strong id="dailyDay"></strong></div>
+                    <div class="daily-main">
+                        <h2 class="daily-label" id="dailyTitle">Daily challenge</h2>
+                        <p class="daily-title is-note" id="dailyQuestion">Loading today's challenge...</p>
+                        <div class="daily-meta" id="dailyMeta"></div>
+                        <p class="daily-hint" id="dailyHint" hidden></p>
+                    </div>
+                    <div class="daily-week" id="dailyWeek" hidden>
+                        <ol class="week-marks" id="weekMarks" aria-label="Last 7 days"></ol>
+                        <p id="dailyStreak"></p>
+                    </div>
+                    <div class="daily-action" id="dailyAction" hidden>
+                        <a class="btn" id="dailyLink">Solve today's challenge</a>
+                        <p>Next challenge in <span id="dailyTimeLeft"></span></p>
                     </div>
                 </div>
-                <section class="activity" aria-labelledby="activityTitle">
-                    <div class="activity-head">
-                        <h2 id="activityTitle">Your activity</h2>
-                        <a href="/history" id="activityLink" hidden>Search your history</a>
-                    </div>
-                    <div class="activity-body" id="activity"><p class="activity-note">Loading your activity...</p></div>
-                </section>
             </div>
         </section>
 
-        <section class="wrap daily-band" id="dailyBand" aria-labelledby="dailyTitle">
-            <div class="daily-card">
-                <div class="daily-main">
-                    <h2 class="daily-label" id="dailyTitle">Daily challenge</h2>
-                    <p class="daily-title is-note" id="dailyQuestion">Loading today's challenge...</p>
-                    <div class="daily-meta" id="dailyMeta"></div>
-                    <p class="daily-hint" id="dailyHint" hidden></p>
+        <section class="wrap overview">
+            <div class="intro">
+                <div>
+                    <h1>Practice Kubernetes exams on a real cluster</h1>
+                    <p>Practice one question at a time, or take a full exam. Solve it in a live environment and check your answer right away.</p>
                 </div>
-                <div class="daily-week" id="dailyWeek" hidden>
-                    <ol class="week-marks" id="weekMarks" aria-label="Last 7 days"></ol>
-                    <p id="dailyStreak"></p>
-                </div>
-                <div class="daily-action" id="dailyAction" hidden>
-                    <a class="btn btn-primary" id="dailyLink">Solve today's challenge</a>
-                    <p>Next challenge in <span id="dailyTimeLeft"></span></p>
+                <div class="intro-actions">
+                    <a class="btn btn-primary" href="/practice">Practice a question</a>
+                    <a class="btn btn-secondary" href="#exams">Browse exams</a>
                 </div>
             </div>
+            <!-- Filled by index.js: the progress and the latest results, or the first steps -->
+            <div class="overview-panels" id="activity"><div class="panel panel-wide"><p class="activity-note">Loading your activity...</p></div></div>
         </section>
 
         <section class="catalogue" id="exams" aria-labelledby="examsTitle">

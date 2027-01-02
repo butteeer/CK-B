@@ -17,18 +17,49 @@
 
 .day-mark.is-today { border-color: var(--ink); }
 
-/* Home page */
-.daily-band { padding-top: 28px; }
-.daily-card { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 24px 48px; min-height: 142px; padding: 22px 26px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+/* Home page. Blue-black while today's challenge is open, and calm when it is completed or can't be loaded. */
+.daily-band { padding-top: 24px; }
+.daily-card { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 20px 40px; min-height: 148px; padding: 22px 26px; border: 1px solid transparent; border-radius: var(--radius); background: linear-gradient(110deg, #0d1626, #172b50); color: #fff; }
 .daily-main { min-width: 0; }
-.daily-week p, .daily-action p { margin: 10px 0 0; color: var(--ink-soft); font-size: 0.93rem; }
-.daily-week p { color: var(--ink); font-weight: 700; }
+.daily-card .daily-label { color: #9dbbf7; }
+.daily-card .daily-title { font-size: 1.6rem; }
+.daily-card .daily-title.is-note { color: inherit; font-size: 1.05rem; }
+.daily-card .daily-hint, .daily-week p, .daily-action p { margin: 10px 0 0; color: #c8d3e6; font-size: 0.93rem; }
+.daily-card .daily-week p { color: inherit; font-weight: 700; }
+.daily-card .level-bars i { background: rgb(255 255 255 / 0.35); }
+.daily-card .level-bars i.on { background: currentcolor; }
+.daily-card :focus-visible { outline-color: #fff; }
+
+/* A page of a calendar */
+.daily-date { display: grid; width: 82px; margin-right: -14px; overflow: hidden; border-radius: 14px; background: var(--surface); color: var(--ink); text-align: center; }
+.daily-date span { padding: 4px 0; background: #ffd25e; color: #4a3200; font-size: 0.86rem; font-weight: 800; line-height: 1.3; }
+.daily-date strong { padding: 9px 0 11px; font-size: 2.3rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+
 .week-marks { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.week-marks li { display: grid; justify-items: center; gap: 4px; color: var(--ink-soft); font-size: 0.84rem; font-weight: 500; }
-.week-marks .is-today { color: var(--ink); font-weight: 800; }
-.week-marks .is-today .day-mark { outline: 2px solid var(--ink); outline-offset: 1px; }
+.week-marks li { display: grid; justify-items: center; gap: 4px; color: #c8d3e6; font-size: 0.84rem; font-weight: 500; }
+.week-marks .is-today { color: inherit; font-weight: 800; }
+.daily-card .day-mark { border-color: rgb(255 255 255 / 0.6); }
+.daily-card .day-mark[data-state="completed"] { border-color: #fff; background: #fff; color: var(--good); }
+.daily-card .day-mark[data-state="solved"] { border-color: #c5d6fb; background: #c5d6fb; color: var(--primary-strong); }
+.week-marks .is-today .day-mark { outline: 2px solid #ffd25e; outline-offset: 2px; }
 .daily-action { text-align: center; }
-.daily-action .btn { width: 100%; }
+.daily-action .btn { width: 100%; padding: 13px 22px; background: #fff; color: #0d1626; font-size: 1.05rem; font-weight: 700; }
+.daily-action .btn:hover, .daily-action .btn:focus-visible { background: #dbe6fb; color: #0d1626; }
+
+.daily-card[data-state="completed"], .daily-card[data-state="failed"] { border-color: var(--line); background: var(--surface); color: var(--ink); }
+.daily-card[data-state="completed"] { border-color: #b5dfcf; background: var(--good-tint); }
+[data-state="completed"] .daily-label { color: #0a6548; }
+[data-state="failed"] .daily-label { color: var(--ink-soft); }
+[data-state="completed"] .daily-date span { background: var(--good); color: #fff; }
+.daily-card[data-state="completed"] .level-bars i:not(.on) { background: #a9c7bb; }
+.daily-card[data-state="completed"] :is(.daily-action p, .week-marks li) { color: #41534f; }
+.daily-card[data-state="completed"] .week-marks .is-today { color: var(--ink); }
+.daily-card[data-state="completed"] .day-mark { border-color: #6f8a80; }
+.daily-card[data-state="completed"] .day-mark[data-state="completed"] { border-color: var(--good); background: var(--good); color: #fff; }
+.daily-card[data-state="completed"] .day-mark[data-state="solved"] { border-color: #b5dfcf; background: #b5dfcf; color: var(--good); }
+.daily-card[data-state="completed"] .is-today .day-mark { outline-color: var(--good); }
+.daily-card[data-state="completed"] .daily-action .btn { border-color: #b5dfcf; color: var(--ink); }
+.daily-card[data-state="completed"] :focus-visible { outline-color: var(--focus); }
 
 /* Practice page */
 .daily-panel { position: relative; display: grid; grid-template-columns: 1fr 290px; align-items: start; gap: 20px 40px; margin-bottom: 26px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
@@ -61,14 +92,22 @@ a.month-day[data-state]:hover { text-decoration: underline; }
     .daily-panel { grid-template-columns: 1fr; margin-bottom: 0; }
 }
 @media (max-width: 999px) {
-    .daily-card { grid-template-columns: 1fr auto; }
-    .daily-main { grid-column: 1 / -1; }
+    .daily-card { grid-template-columns: auto 1fr auto; min-height: 236px; }
+    .daily-main { grid-column: 2 / -1; }
+    .daily-week { grid-column: 1 / 3; }
     /* The questions should be in reach, so the calendar only shows when asked */
     .calendar-toggle { display: inline-flex; margin-top: 14px; }
     .daily-panel:not(.is-open) { grid-template-columns: 1fr; }
     .daily-panel:not(.is-open) .daily-calendar { display: none; }
 }
 @media (max-width: 640px) {
-    .daily-card { grid-template-columns: 1fr; padding: 20px 18px; }
+    .daily-band { padding-top: 16px; }
+    .daily-card { grid-template-columns: auto 1fr; gap: 18px 16px; min-height: 354px; padding: 18px; }
+    .daily-card .daily-title { font-size: 1.3rem; }
+    .daily-date { align-self: start; width: 62px; margin-right: 0; }
+    .daily-date span { padding: 2px 0; font-size: 0.8rem; }
+    .daily-date strong { padding: 7px 0 9px; font-size: 1.7rem; }
+    .daily-week, .daily-action { grid-column: 1 / -1; }
+    .week-marks { justify-content: space-between; }
     .daily-panel { grid-template-columns: 1fr; }
 }

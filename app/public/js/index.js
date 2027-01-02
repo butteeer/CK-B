@@ -47,25 +47,71 @@
             retry.type = 'button';
             // The account is only loaded once for a page
             retry.addEventListener('click', () => window.location.reload());
-            $('activity').replaceChildren(el('p', 'activity-note', "Your activity can't be loaded right now."), retry);
+            const panel = createPanel('Your activity');
+            panel.classList.add('panel-wide');
+            panel.append(el('p', 'activity-note', "Your activity can't be loaded right now."), retry);
+            $('activity').replaceChildren(panel);
             return;
         }
-        $('activityLink').hidden = activity.rows.length === 0;
         if (activity.rows.length === 0) renderFirstSteps();
         else renderActivity();
     }
     
+    /** A box like on the profile page, with an optional link beside its title */
+    function createPanel(title, link) {
+        const panel = el('section', 'panel');
+        const head = el('div', 'panel-head');
+        const heading = el('h2', '', title);
+        heading.id = `panel-${title.toLowerCase().replace(/\W+/g, '-')}`;
+        panel.setAttribute('aria-labelledby', heading.id);
+        head.append(heading, ...(link ? [link] : []));
+        panel.append(head);
+        return panel;
+    }
+    
+    function createLink(text, href) {
+        const link = el('a', '', text);
+        link.href = href;
+        return link;
+    }
+    
     function renderActivity() {
-        const { totals, days, user } = activity;
+        $('activity').replaceChildren(createProgress(), createResults());
+        renderLatest();
+    }
+    
+    function createProgress() {
+        const { totals, days } = activity;
         const ring = el('div', 'solved-ring');
         ring.style.setProperty('--part', `${(totals.solved / totals.questions) * 100}%`);
         ring.append(el('strong', '', totals.solved), el('span', '', `of ${totals.questions} solved`));
-        const numbers = el('p', '', `${count(totals.checks, 'answer')} checked, ${count(totals.exams, 'exam')} finished`);
-        const weeks = el('div', 'activity-weeks');
-        weeks.append(window.ckbHistory.createCalendar(days, 18), numbers);
-        const top = el('div', 'activity-top');
-        top.append(ring, weeks);
+        const facts = el('dl', 'facts');
+        facts.append(...[['Answers checked', totals.checks], ['Exams finished', totals.exams], ['Days practiced', days.size]].map(([name, number]) => {
+            const fact = el('div');
+            fact.append(el('dt', '', name), el('dd', '', number));
+            return fact;
+        }));
+        const top = el('div', 'progress-top');
+        top.append(ring, facts);
         
+        const legend = el('p', 'calendar-legend', 'Less ');
+        legend.setAttribute('aria-hidden', 'true');
+        legend.append(...[0, 1, 2, 3, 4].map(level => {
+            const step = el('i');
+            step.dataset.level = level;
+            return step;
+        }), ' More');
+        const foot = el('div', 'progress-foot');
+        foot.append(el('p', '', 'Your active days'), legend);
+        const weeks = el('div', 'progress-days');
+        weeks.append(window.ckbHistory.createCalendar(days, 31), foot);
+        
+        const panel = createPanel('Your progress');
+        panel.append(top, weeks);
+        return panel;
+    }
+    
+    function createResults() {
         const tabs = el('div', 'switch activity-tabs');
         tabs.setAttribute('role', 'group');
         tabs.setAttribute('aria-label', 'Result');
@@ -84,12 +130,14 @@
         
         const list = el('ul', 'history-list');
         list.id = 'latest';
-        const foot = el('p', 'activity-foot', 'Saved only in this browser. ');
-        const link = el('a', '', 'Sign up to keep it');
-        link.href = '/signup?next=/';
-        foot.append(link);
-        $('activity').replaceChildren(top, tabs, list, ...(user ? [] : [foot]));
-        renderLatest();
+        const panel = createPanel('Latest results', createLink('Search your history', '/history'));
+        panel.append(tabs, list);
+        if (!activity.user) {
+            const foot = el('p', 'activity-foot', 'Saved only in this browser. ');
+            foot.append(createLink('Sign up to keep it', '/signup?next=/'));
+            panel.append(foot);
+        }
+        return panel;
     }
     
     function renderLatest() {
@@ -131,7 +179,10 @@
         }));
         const link = el('a', 'btn btn-secondary', 'Start with an easy question');
         link.href = '/practice?difficulty=Easy';
-        $('activity').replaceChildren(el('p', 'activity-note', `Your results and your active days will show up here${activity.user ? '' : ', even without an account'}.`), steps, link);
+        const panel = createPanel('Your activity');
+        panel.classList.add('panel-wide');
+        panel.append(el('p', 'activity-note', `Your results and your active days will show up here${activity.user ? '' : ', even without an account'}.`), steps, link);
+        $('activity').replaceChildren(panel);
     }
     
     // --- Daily challenge ---
@@ -139,9 +190,12 @@
     function renderDaily(daily) {
         $('dailyWeek').hidden = !daily;
         $('dailyAction').hidden = !daily;
+        $('dailyDate').hidden = !daily;
         $('dailyQuestion').classList.toggle('is-note', !daily);
         if (!daily) {
-            // Keep the place of the band, so that the exams below don't jump
+            // Keep the place of the band, so that the page below doesn't jump
+            $('dailyCard').dataset.state = 'failed';
+            $('dailyTitle').textContent = 'Daily challenge';
             $('dailyQuestion').textContent = "Today's challenge can't be loaded right now.";
             $('dailyMeta').replaceChildren();
             $('dailyHint').hidden = true;
@@ -150,9 +204,13 @@
         const { today, question, completed, streak } = daily;
         const state = window.ckbDaily.stateOf(daily, today, question.id);
         
+        // It only stands out while there is something left to do
+        $('dailyCard').dataset.state = state === 'completed' ? 'completed' : 'open';
+        $('dailyTitle').textContent = state === 'completed' ? '✓ Daily challenge completed' : 'Daily challenge';
+        $('dailyMonth').textContent = window.ckbDaily.formatDate(today, { month: 'short' });
+        $('dailyDay').textContent = window.ckbDaily.formatDate(today, { day: 'numeric' });
         $('dailyQuestion').textContent = question.title;
         $('dailyMeta').replaceChildren(createCategory(question), createLevel(question.difficulty), el('span', '', question.topic));
-        if (state === 'completed') $('dailyMeta').append(el('span', 'daily-done', '✓ Completed today'));
         // Solving it on another day doesn't count, so say what is left to do
         $('dailyHint').hidden = state !== 'solved';
         $('dailyHint').textContent = 'You solved this question before. Solve it again today to complete the challenge.';
