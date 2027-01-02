@@ -251,7 +251,7 @@ Parameters:
 
 ## Adding a Single Practice Question
 
-You don't need a whole exam to contribute. Add your question to one of these sets: `facilitator/assets/exams/practice/002` for CKA, `003` for CKS, `004` for Linux, `005` for networking, `006` for security, `007` for Ansible, `008` for Terraform, `009` for questions about several areas, and `001` for everything else:
+You don't need a whole exam to contribute. Add your question to one of these sets: `facilitator/assets/exams/practice/002` for CKA, `003` for CKS, `004` for Linux, `005` for networking, `006` for security, `007` for Ansible, `008` for Terraform, `009` for questions about several areas, `010` for questions that need [virtual machines](#questions-with-virtual-machines), and `001` for everything else:
 
 1. Add it to `assessment.json` with its own `title`, `category`, `difficulty` and `topic`
 2. Add `scripts/setup/qN_setup.sh` and the validation scripts

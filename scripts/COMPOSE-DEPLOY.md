@@ -69,7 +69,7 @@ CK-B uses plain HTTP. Before other people sign up over the internet, put it behi
 
 ## Virtual Machines
 
-Some practice questions are about the machines of a cluster. They need three virtual machines, and stay locked for everybody who practices with containers. You choose between the two at the top of the Practice page. The choice appears as soon as your CK-B contains such questions. Everything else works without virtual machines.
+Some practice questions are about the machines of a cluster. They need three virtual machines, and stay locked for everybody who practices with containers. You choose between the two at the top of the Practice page. Everything else works without virtual machines.
 
 - **Linux**: Virtualization must be turned on in the BIOS. `ls /dev/kvm` shows the file when it is
 - **Windows**: WSL2 must allow nested virtualization. Nobody has tested this with CK-B yet

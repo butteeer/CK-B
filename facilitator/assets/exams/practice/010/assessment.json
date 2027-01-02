@@ -1,0 +1,411 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "title": "Bring a node back, also after a restart",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker1",
+      "question": "Since the last maintenance, the node `worker1` is `NotReady`.\n\n- Find out why, and bring the node back.\n- The node must also come back by itself after a restart of the machine. You don't have to restart it.",
+      "concepts": [
+        "kubelet",
+        "systemd",
+        "nodes",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The kubelet runs and worker1 is ready",
+          "verificationScriptFile": "q1_s1_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "The kubelet also starts after a restart of the machine",
+          "verificationScriptFile": "q1_s2_enabled.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Repair a node that uses swap",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Cluster maintenance",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker1",
+      "question": "Somebody has added swap to the machine `worker1`. Since then, its kubelet does not start any more, and the node is `NotReady`.\n\n- Turn off the swap and bring the node back.\n- No swap may come back after a restart of the machine. You don't have to restart it.\n\nDo not change the configuration of the kubelet: in this cluster, no node may use swap.",
+      "concepts": [
+        "kubelet",
+        "swap",
+        "nodes",
+        "cluster-installation"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "worker1 is ready and does not use swap",
+          "verificationScriptFile": "q2_s1_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "No swap comes back after a restart of the machine",
+          "verificationScriptFile": "q2_s2_restart.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Find out why a running kubelet does not help",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker2",
+      "question": "The node `worker2` is `NotReady`, although its kubelet runs and says that it is healthy.\n\n- Find out why, and bring the node back.\n- New Pods must start on `worker2` again.\n- The kubelet keeps its own account, `system:node:worker2`. Do not give it the rights of an administrator.",
+      "concepts": [
+        "kubelet",
+        "kubeconfig",
+        "nodes",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "worker2 is ready and starts new Pods",
+          "verificationScriptFile": "q3_s1_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The kubelet still signs in with its own account",
+          "verificationScriptFile": "q3_s2_identity.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Repair a kubelet that stops right after its start",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker1",
+      "question": "A colleague has followed an old guide to set up the kubelet of `worker1`. Now the kubelet stops again right after every start, and the node is `NotReady`.\n\n- Repair the kubelet. There can be more than one mistake.\n- New Pods on `worker1` must be able to resolve the names of Services. The DNS Service of the cluster has the address `10.96.0.10`.",
+      "concepts": [
+        "kubelet",
+        "dns",
+        "nodes",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The kubelet keeps running and worker1 is ready",
+          "verificationScriptFile": "q4_s1_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "New Pods on worker1 use the DNS of the cluster",
+          "verificationScriptFile": "q4_s2_dns.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Repair a container runtime that refuses the kubelet",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker2",
+      "question": "The node `worker2` is `NotReady`. The service `containerd` runs there, but the kubelet can't work with it.\n\n- Correct the configuration of containerd, and bring the node back.\n- New Pods must start on `worker2` again.\n- Keep the other settings of containerd. It must still let systemd manage the cgroups.",
+      "concepts": [
+        "containerd",
+        "cri",
+        "nodes",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "containerd answers the kubelet and worker2 is ready",
+          "verificationScriptFile": "q5_s1_runtime.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "New Pods start on worker2",
+          "verificationScriptFile": "q5_s2_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "containerd still lets systemd manage the cgroups",
+          "verificationScriptFile": "q5_s3_cgroups.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Let a node start a Pod by itself",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker1",
+      "question": "The kubelet of `worker1` is supposed to run the Pod `beacon` by itself, as a static Pod, so that it also runs when the API server is down. A colleague has already put the manifest into the folder that this kubelet watches, but the Pod does not appear.\n\n- Find the manifest and the reason, and correct the manifest.\n- The Pod runs as a static Pod in the namespace `default`.\n- Its container has the environment variables `MODE` and `INTERVAL` with the same values as in the ConfigMap `beacon-settings`.",
+      "concepts": [
+        "static-pods",
+        "kubelet",
+        "configmap",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The kubelet of worker1 runs the Pod by itself",
+          "verificationScriptFile": "q6_s1_static.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The container has both settings",
+          "verificationScriptFile": "q6_s2_settings.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Save the state of the cluster",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Cluster maintenance",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "cp1",
+      "question": "Before the next upgrade, the state of this cluster is to be saved. Its etcd runs as a static Pod on `cp1`. `etcdctl` and `etcdutl` are installed there.\n\n- Save a snapshot of etcd to `/opt/backup/cluster.db` on `cp1`.\n- Write the revision of this snapshot to `/opt/backup/revision.txt`, only the number.",
+      "concepts": [
+        "etcd",
+        "backup",
+        "certificates",
+        "cluster-maintenance"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The snapshot is complete and can be restored",
+          "verificationScriptFile": "q7_s1_snapshot.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The file contains the revision of the snapshot",
+          "verificationScriptFile": "q7_s2_revision.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Update an old configuration file of kubeadm",
+      "category": "CKA",
+      "difficulty": "Easy",
+      "topic": "Cluster maintenance",
+      "needs": "vm",
+      "start": "upgrade",
+      "namespace": "default",
+      "machineHostname": "cp1",
+      "question": "The file `/home/candidate/kubeadm-old.yaml` on `cp1` describes another cluster. It uses the version `v1beta3` of the kubeadm configuration, which kubeadm 1.37 does not accept any more.\n\n- Write the same configuration in the version `v1beta4` to `/home/candidate/kubeadm-new.yaml`. Keep all settings.\n- Add the name `k8s.example.com` to the names in the certificate of the API server.\n\nYou only write the file. Do not change this cluster.",
+      "concepts": [
+        "kubeadm",
+        "certificates",
+        "cluster-installation"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "kubeadm accepts the new file without a warning about its version",
+          "verificationScriptFile": "q8_s1_valid.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "All settings of the old file are still there",
+          "verificationScriptFile": "q8_s2_settings.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The certificate gets the new name and keeps the old ones",
+          "verificationScriptFile": "q8_s3_names.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Load an AppArmor profile where the Pod runs",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "needs": "vm",
+      "namespace": "gallery",
+      "machineHostname": "cp1",
+      "question": "The Deployment `resizer` in the namespace `gallery` runs on `worker1`. Its container only reads files, and AppArmor is to make sure that it never writes any. The profile `gallery-readonly` is ready in the file `/home/candidate/gallery-readonly` on `worker1`, but it is not loaded yet.\n\n- Load the profile on `worker1`, so that it is enforced. It must also be loaded after a restart of the machine.\n- Let the container `resizer` use the profile. Use the field in the security context.\n- The Pod runs, can still read files, and can't write any.",
+      "concepts": [
+        "apparmor",
+        "security-context",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "worker1 enforces the profile, also after a restart",
+          "verificationScriptFile": "q9_s1_loaded.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The container uses the profile: it can read files, but not write them",
+          "verificationScriptFile": "q9_s2_enforced.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Filter system calls on a whole node",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "needs": "vm",
+      "namespace": "legacy",
+      "machineHostname": "worker1",
+      "question": "On `worker1`, containers can use every system call unless their Pod chooses a seccomp profile. This is to change for the whole node.\n\n- Set the kubelet of `worker1` so that every new container without a seccomp profile of its own gets the default profile of the container runtime.\n- The Pods of the Deployment `reports` in the namespace `legacy` run on this node. They must be filtered, too. Do not add a seccomp profile to the Deployment.",
+      "concepts": [
+        "seccomp",
+        "kubelet",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "New containers on worker1 get the default filter",
+          "verificationScriptFile": "q10_s1_node.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The Pods of reports are filtered without a setting of their own",
+          "verificationScriptFile": "q10_s2_reports.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Close an open kubelet",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker2",
+      "question": "A scan has found that the kubelet of `worker2` answers everybody in the network. Anyone can list the Pods of the node, and even run commands in their containers. Correct its settings:\n\n- Requests without valid credentials are refused.\n- The API server decides what a user may do on the kubelet.\n- The port `10255`, which has no protection at all, is closed.\n\nThe node must stay ready, and administrators must still be able to read the logs of its Pods.",
+      "concepts": [
+        "kubelet",
+        "authentication",
+        "authorization",
+        "cis-benchmark"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The kubelet refuses requests without credentials",
+          "verificationScriptFile": "q11_s1_anonymous.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "The API server decides what a user may do on the kubelet",
+          "verificationScriptFile": "q11_s2_authorization.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "The port without protection is closed, and the node is ready",
+          "verificationScriptFile": "q11_s3_port.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Let root in a container be nobody on the node",
+      "category": "CKS",
+      "difficulty": "Easy",
+      "topic": "Security",
+      "needs": "vm",
+      "namespace": "workshop",
+      "machineHostname": "cp1",
+      "question": "The container of the Deployment `builder` in the namespace `workshop` has to run as `root`. If an attacker breaks out of it, they would also be `root` on the node.\n\n- Run the Pod in a user namespace of its own, so that `root` in the container is a user without rights on the node.\n- Inside the container, the process must still run as `root`.",
+      "concepts": [
+        "user-namespaces",
+        "security-context",
+        "container-isolation"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "root in the container is a user without rights on the node",
+          "verificationScriptFile": "q12_s1_mapped.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    }
+  ]
+}
