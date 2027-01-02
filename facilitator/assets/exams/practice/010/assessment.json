@@ -821,6 +821,54 @@
           "weightage": 2
         }
       ]
+    },
+    {
+      "id": "25",
+      "title": "Find out which network plugin a node really uses",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Networking",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "The network between Pods comes from a plugin, and every cluster can use a different one. On the node `worker1`, somebody has tried several plugins and left their files behind. Find out what this node really uses, and write each answer to a file on the terminal:\n\n- `/tmp/exam/network/runtime.txt`: the container runtime of `worker1` with its version, as Kubernetes reports it.\n- `/tmp/exam/network/file.txt`: the full path of the network configuration file that the container runtime of `worker1` uses.\n- `/tmp/exam/network/plugin.txt`: the `type` of the first plugin in this file.\n- `/tmp/exam/network/daemonset.txt`: the DaemonSet that installs this plugin on the nodes, as `namespace/name`.\n\nYou can log in to the node with `ssh worker1`. Do not change anything there.",
+      "concepts": [
+        "cni",
+        "cri",
+        "crictl",
+        "networking",
+        "nodes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The container runtime is correct",
+          "verificationScriptFile": "q25_s1_runtime.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "2",
+          "description": "The configuration file is the one that the node uses",
+          "verificationScriptFile": "q25_s2_file.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The network plugin is the one that the node uses",
+          "verificationScriptFile": "q25_s3_plugin.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "4",
+          "description": "The DaemonSet is the one that installs the plugin",
+          "verificationScriptFile": "q25_s4_daemonset.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
     }
   ]
 }

@@ -640,3 +640,76 @@ exit
 ```
 
 The certificates are valid for a year. The kubelets then send new requests, which somebody has to approve again.
+
+## Question 25: Find out which network plugin a node really uses
+
+Kubernetes has no network of its own. A plugin provides it, and every cluster can use a different one. These steps work for all of them.
+
+### Container runtime
+
+```bash
+kubectl get nodes -o wide
+kubectl get node worker1 -o jsonpath='{.status.nodeInfo.containerRuntimeVersion}{"\n"}' > /tmp/exam/network/runtime.txt
+```
+
+### Configuration file
+
+The container runtime reads the configuration of the plugin from a folder on the node. Ask the runtime for this folder, and look into it:
+
+```bash
+ssh worker1
+sudo crictl info | grep -i confdir
+sudo ls /etc/cni/net.d
+exit
+```
+
+There are files of three plugins, but containerd uses only one. It takes the **first** file in alphabetical order that ends in `.conf`, `.conflist` or `.json`:
+
+- `00-weave.conflist.old` comes first, but its ending is wrong.
+- `10-calico.conflist` is the one.
+- `20-flannel.conflist` comes too late. It is left from an older plugin.
+
+```bash
+echo /etc/cni/net.d/10-calico.conflist > /tmp/exam/network/file.txt
+```
+
+### Plugin
+
+The first `type` in this file is the plugin. The entries after it, like `portmap`, only help.
+
+```bash
+ssh worker1
+sudo cat /etc/cni/net.d/10-calico.conflist
+sudo crictl info | jq -r '.cniconfig.Networks[] | select(.IFName == "eth0") | .Config.Plugins[0].Network.type'
+exit
+```
+
+The last command shows what containerd has really loaded. You can use it to check your answer, or to find the plugin without looking at the files.
+
+```bash
+echo calico > /tmp/exam/network/plugin.txt
+```
+
+### DaemonSet
+
+A plugin has to be on every node, so a DaemonSet usually installs it:
+
+```bash
+kubectl get daemonsets -A
+echo kube-system/calico-node > /tmp/exam/network/daemonset.txt
+```
+
+`kube-proxy` is a DaemonSet too, but it takes care of Services, not of the network between Pods.
+
+### Other plugins
+
+| Plugin | Usual file | First `type` | DaemonSet |
+|---|---|---|---|
+| Calico | `10-calico.conflist` | `calico` | `calico-node` |
+| Flannel | `10-flannel.conflist` | `flannel` | `kube-flannel-ds` |
+| Cilium | `05-cilium.conflist` | `cilium-cni` | `cilium` |
+| kindnet, in clusters made by kind | `10-kindnet.conflist` | `ptp` | `kindnet` |
+
+- The `type` is the name of a program in `/opt/cni/bin`. It is not always the name of the product, as kindnet shows. The DaemonSet then tells you more.
+- An older file that ends in `.conf` has only one plugin. Its `type` is at the top, without a list of `plugins`.
+- k3s has Flannel built in, so there is no DaemonSet. It keeps the file in `/var/lib/rancher/k3s/agent/etc/cni/net.d`.
