@@ -75,7 +75,7 @@ Some practice questions are about the machines of a cluster. They need three vir
 - **Windows**: WSL2 must allow nested virtualization. Nobody has tested this with CK-B yet
 - **Mac**: Not possible with an Apple processor
 
-The first start downloads Ubuntu and Kubernetes, and makes the machines. After that, they start from a saved state within seconds. They only run while such a question is open. To get the disk space back, delete the volume `vm-data`:
+The first start downloads Ubuntu and Kubernetes, and makes the machines. After that, they start from a saved state within seconds. They only run while such a question is open. Two questions, about kube-bench and gVisor, download their tool from its official site when you open them for the first time. To get the disk space back, delete the volume `vm-data`:
 
 ```bash
 docker compose rm -sf vm-cluster && docker volume rm ck-b_vm-data && docker compose up -d

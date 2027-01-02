@@ -275,6 +275,7 @@ Some tasks need real nodes, for example repairing a kubelet, restoring etcd or u
 - **Access**: Setup and check scripts run on the terminal, like for other questions. They reach a node with `ssh cp1 sudo ...`. In a loop, use `ssh -n`, or it swallows the rest of the script. `kubectl` uses the cluster of the machines
 - **Faults**: Kubernetes needs up to a minute to notice a broken node. A setup should wait until the fault is visible, and fail when it never is
 - **Reset**: The machines go back to their saved state before every question, so a setup doesn't have to clean anything on them
+- **Shared functions**: In `practice/010`, `. "$(dirname "$0")/../vm.sh"` loads functions for all scripts of this set: `on` runs commands on a node, `broken` waits until a node is `NotReady`, `test_pod` starts a Pod on a node, and `has` checks JSON and fails without any input. `download` fetches a file with a fixed checksum and keeps it for the next time. Use it only for tools that are not on the machines, because the question then needs the internet
 
 The versions and the saved states are in `vm-cluster/vmctl.py`, and the programs on the nodes in `vm-cluster/guest/node.sh`.
 

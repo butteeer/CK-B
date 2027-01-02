@@ -56,3 +56,19 @@ test_pod() {
     --overrides='{"spec": {"nodeName": "'"$1"'"}}' -- sleep 600 > /dev/null || return 1
   timeout 90 kubectl wait -n default --for=condition=Ready "pod/$pod" --timeout=80s > /dev/null
 }
+
+# download URL SHA256: keeps the file on this machine for the next time, and prints its path
+download() {
+  local file=/var/cache/vm-questions/$2
+  mkdir -p /var/cache/vm-questions
+  if ! sha256sum --quiet -c <<< "$2  $file" > /dev/null 2>&1; then
+    curl -sfL --retry 2 --max-time 240 -o "$file" "$1" && sha256sum --quiet -c <<< "$2  $file" >&2 || return 1
+  fi
+  echo "$file"
+}
+
+# send FILE NODE PATH: copies a file to a node
+send() {
+  timeout 120 ssh -q -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no \
+    -o UserKnownHostsFile=/dev/null "candidate@$2" "sudo tee '$3' > /dev/null" < "$1"
+}

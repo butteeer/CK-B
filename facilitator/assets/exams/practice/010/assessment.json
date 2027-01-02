@@ -406,6 +406,421 @@
           "weightage": 4
         }
       ]
+    },
+    {
+      "id": "13",
+      "title": "Find out why Pods on one node never start",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "parcels",
+      "machineHostname": "cp1",
+      "question": "The Pods of the Deployment `courier` in the namespace `parcels` have to run on `worker2`, but they never start. All nodes are `Ready`, and the Pods that were already there still run.\n\n- Find the reason on `worker2` and remove it.\n- Both Pods of `courier` run on `worker2`.\n- New Pods on `worker2` are part of the network of the cluster: the other nodes can reach them.\n\nDo not change the Deployment.",
+      "concepts": [
+        "cni",
+        "networking",
+        "nodes",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Pods of courier run on worker2, and so do new ones",
+          "verificationScriptFile": "q13_s1_pods.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The Pods on worker2 use the network of the cluster",
+          "verificationScriptFile": "q13_s2_network.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Give a node its identity back",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker1",
+      "question": "While cleaning up, somebody has deleted files on `worker1`. Since then, its kubelet does not start any more, and the node is `NotReady`.\n\n- Find out what the kubelet is missing, and bring the node back.\n- The kubelet signs in with its own account again: the user `system:node:worker1` in the group `system:nodes`. Do not give it more rights than other nodes have.\n\nThe files of the certificate authority are on `cp1`.",
+      "concepts": [
+        "kubelet",
+        "certificates",
+        "kubeconfig",
+        "nodes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "worker1 is ready and starts new Pods",
+          "verificationScriptFile": "q14_s1_ready.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The kubelet has its own account, without more rights than other nodes",
+          "verificationScriptFile": "q14_s2_account.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "Take a machine from an old cluster into this one",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Cluster maintenance",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker2",
+      "question": "The machine `worker2` used to belong to another cluster, which does not exist any more. Its old files are still there.\n\n- Make `worker2` a node of this cluster. It is `Ready` and starts Pods.\n- Its Pods are part of the network of this cluster: the other nodes can reach them. Nothing of the old cluster's network is left in use.\n- Tokens for joining the cluster are valid for two hours at most.",
+      "concepts": [
+        "kubeadm",
+        "cluster-installation",
+        "cni",
+        "nodes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "worker2 is a ready node of this cluster and starts Pods",
+          "verificationScriptFile": "q15_s1_joined.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Pods on worker2 use the network of the cluster",
+          "verificationScriptFile": "q15_s2_network.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "3",
+          "description": "No token for joining is valid for more than two hours",
+          "verificationScriptFile": "q15_s3_tokens.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "title": "Find out why no Pod gets a node",
+      "category": "CKA",
+      "difficulty": "Hard",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "farm",
+      "machineHostname": "cp1",
+      "question": "The Pods of the Deployment `harvest` in the namespace `farm` stay `Pending`. They have no events, and the nodes have enough room.\n\n- Find the component that does not do its work, and repair it.\n- New Pods get a node again, and both Pods of `harvest` run. Do not choose the nodes yourself.\n- The component signs in with its own account, and will be able to do so for at least 30 more days.",
+      "concepts": [
+        "scheduler",
+        "certificates",
+        "control-plane",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "New Pods get a node, and the Pods of harvest run",
+          "verificationScriptFile": "q16_s1_scheduled.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The scheduler signs in with its own account, for at least 30 more days",
+          "verificationScriptFile": "q16_s2_account.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "title": "Find out why nothing happens after a Deployment",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Troubleshooting",
+      "needs": "vm",
+      "namespace": "harbour",
+      "machineHostname": "cp1",
+      "question": "The Deployment `crane` in the namespace `harbour` was created without an error, but it has no Pods, and no events either. Other new Deployments have the same problem.\n\n- Find the component that does not do its work, and repair it.\n- New Deployments get their Pods again.\n- The Pod of `crane` runs. Keep this Deployment, do not create it again.",
+      "concepts": [
+        "controller-manager",
+        "static-pods",
+        "control-plane",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "New Deployments get their Pods",
+          "verificationScriptFile": "q17_s1_new.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The Deployment crane was kept, and its Pod runs",
+          "verificationScriptFile": "q17_s2_crane.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "title": "Renew a certificate of a running API server",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Cluster maintenance",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "cp1",
+      "question": "One certificate of the control plane on `cp1` is only valid for a few more days. Without it, nobody could use the cluster any more.\n\n- Find this certificate and renew it, so that it is valid for about a year.\n- The running API server must use the new certificate.\n- Leave all other certificates and kubeconfig files as they are.",
+      "concepts": [
+        "certificates",
+        "kubeadm",
+        "api-server",
+        "cluster-maintenance"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The API server uses a certificate that is valid for most of a year",
+          "verificationScriptFile": "q18_s1_served.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "The other certificates are still the same",
+          "verificationScriptFile": "q18_s2_others.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "title": "Change a kubelet setting for good",
+      "category": "CKA",
+      "difficulty": "Medium",
+      "topic": "Cluster maintenance",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "cp1",
+      "question": "The nodes of this cluster are small. No node may run more than `60` Pods, instead of 110.\n\n- All three nodes use the new limit, and they are `Ready`.\n- The limit must stay after the next upgrade with kubeadm, and nodes that join later get it, too. So also store it where kubeadm keeps the settings of the kubelets.",
+      "concepts": [
+        "kubeadm",
+        "kubelet",
+        "nodes",
+        "cluster-maintenance"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The setting is stored in the cluster, for upgrades and new nodes",
+          "verificationScriptFile": "q19_s1_cluster.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        },
+        {
+          "id": "2",
+          "description": "Every node runs at most 60 Pods and is ready",
+          "verificationScriptFile": "q19_s2_nodes.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "title": "Correct what a CIS scan finds on the control plane",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "cp1",
+      "question": "`kube-bench` is installed on `cp1`. It compares a cluster with the security recommendations of the CIS benchmark. Scan the control plane and the kubelet of `cp1` with the benchmark `cis-2.0`, and correct these four points:\n\n- `1.1.15`\n- `1.3.2`\n- `1.4.1`\n- `4.1.9`\n\nAfterwards, the scan reports `PASS` for all four, and the components still work. The other findings can stay as they are. Do not change the API server.",
+      "concepts": [
+        "cis-benchmark",
+        "control-plane",
+        "system-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The controller manager and the scheduler run without profiling",
+          "verificationScriptFile": "q20_s1_profiling.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        },
+        {
+          "id": "2",
+          "description": "Only root can read the two files",
+          "verificationScriptFile": "q20_s2_files.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The scan reports no problem for the four points",
+          "verificationScriptFile": "q20_s3_scan.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        }
+      ]
+    },
+    {
+      "id": "21",
+      "title": "Find the program that was changed",
+      "category": "CKS",
+      "difficulty": "Easy",
+      "topic": "Supply chain",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker1",
+      "question": "Somebody had access to the machine `worker1`, and has replaced one of its programs. It still works as usual. The file `/home/candidate/checksums.txt` on `worker1` contains the original SHA-256 checksums of the six most important programs.\n\n- Write the name of the changed program to `/home/candidate/changed.txt` on `worker1`.\n- Replace it with the original. You find the same version on `worker2`.\n- Make sure that the original program is also the one that runs. The node stays `Ready`.",
+      "concepts": [
+        "binary-verification",
+        "kubelet",
+        "supply-chain"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The file names the changed program",
+          "verificationScriptFile": "q21_s1_name.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "worker1 runs the original program again",
+          "verificationScriptFile": "q21_s2_original.sh",
+          "expectedOutput": "0",
+          "weightage": 4
+        }
+      ]
+    },
+    {
+      "id": "22",
+      "title": "Give a Pod its own kernel",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "needs": "vm",
+      "namespace": "sandbox",
+      "machineHostname": "worker2",
+      "question": "The Deployment `untrusted` in the namespace `sandbox` runs code that nobody has checked. It is to run in gVisor, so that it does not use the kernel of the node directly. The programs of gVisor are already in `/usr/local/bin` on `worker2`, but containerd does not know them yet.\n\n- Add a runtime with the name `runsc` and the type `io.containerd.runsc.v1` to containerd on `worker2`.\n- Create a RuntimeClass with the name `gvisor` that uses this runtime.\n- The Pods of `untrusted` use this RuntimeClass and run.\n- Other Pods on `worker2` still run without gVisor.",
+      "concepts": [
+        "gvisor",
+        "runtimeclass",
+        "containerd",
+        "container-isolation"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The Pods of untrusted run on the kernel of gVisor",
+          "verificationScriptFile": "q22_s1_sandbox.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        },
+        {
+          "id": "2",
+          "description": "Other Pods on worker2 still use the kernel of the node",
+          "verificationScriptFile": "q22_s2_normal.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "23",
+      "title": "Close the old ways into a node",
+      "category": "CKS",
+      "difficulty": "Medium",
+      "topic": "Security",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "worker1",
+      "question": "The machine `worker1` has been in use for a long time. Three things on it are not needed any more, and make an attack easier:\n\n- A program shares files on the port `2121`. Remove the package that it belongs to.\n- `root` can sign in over SSH. Forbid this completely. The account `candidate` must still be able to sign in the same way as now.\n- The account `helper` can become `root` with `sudo`. Take this right away, but keep the account.",
+      "concepts": [
+        "system-hardening",
+        "ssh",
+        "least-privilege",
+        "attack-surface"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "The old program and its package are gone",
+          "verificationScriptFile": "q23_s1_package.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "root cannot sign in over SSH, candidate still can",
+          "verificationScriptFile": "q23_s2_ssh.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "The account helper still exists, but cannot become root",
+          "verificationScriptFile": "q23_s3_sudo.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "24",
+      "title": "Let the cluster sign the certificates of the kubelets",
+      "category": "CKS",
+      "difficulty": "Hard",
+      "topic": "Security",
+      "needs": "vm",
+      "namespace": "default",
+      "machineHostname": "cp1",
+      "question": "Every kubelet of this cluster has signed the certificate of its port `10250` itself. Nobody can check whether a kubelet is the real one.\n\n- All three kubelets, `cp1`, `worker1` and `worker2`, use a certificate that is signed by the CA of the cluster. They request it from the cluster, and you approve the requests.\n- Also store the setting where kubeadm keeps the settings of the kubelets, so that it stays after an upgrade.\n- All nodes are `Ready`.",
+      "concepts": [
+        "kubelet",
+        "certificates",
+        "kubeadm",
+        "cluster-hardening"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "All three kubelets show a certificate from the CA of the cluster",
+          "verificationScriptFile": "q24_s1_signed.sh",
+          "expectedOutput": "0",
+          "weightage": 5
+        },
+        {
+          "id": "2",
+          "description": "The setting is stored in the cluster, and the nodes are ready",
+          "verificationScriptFile": "q24_s2_cluster.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
     }
   ]
 }
